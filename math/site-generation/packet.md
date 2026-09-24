@@ -6,7 +6,7 @@ register: hypothesis
 state: draft
 actor: agent
 confidence: 0.5
-superseded_by:
+superseded_by: site-generation-v2
 beneficiary: developer
 ---
 
