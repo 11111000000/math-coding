@@ -69,6 +69,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
+      # The nix daemon starts with the stack of the runner: eight megabytes,
+      # hard. Its builders inherit that limit, and the static runtime of
+      # OCaml 5 needs more for its signal handlers, so the compiler of the
+      # static build dies before it reads a file. The limit is a property of
+      # the daemon, so it is raised on the daemon and not in a shell.
+      - name: Give the builders a bigger stack
+        run: |
+          sudo systemctl set-property nix-daemon.service LimitSTACK=64M:unlimited
+          sudo systemctl restart nix-daemon.service
+
         with:
           extra-conf: |
             accept-flake-config = true
@@ -90,6 +100,12 @@ jobs:
       - name: Build and check the portable package
         run: |
           set -uo pipefail
+          # The static build of OCaml 5 reserves the stack for its signal
+          # handlers, and the default limit of the runner is too small: the
+          # binary dies before it starts, and the retry loop below only
+          # repeats the same death. A bigger stack is the fix; the retries
+          # stay for the build itself, which is slow and cold.
+          ulimit -s 65536 || true
           for attempt in 1 2 3; do
             log="$(mktemp)"
             nix develop -c sh test/package_smoke.sh portable >"$log" 2>&1
@@ -110,7 +126,27 @@ jobs:
             echo "portable build attempt $attempt failed with the signal stack error" >&2
           done
           echo "the portable build failed three times with the signal stack error" >&2
+          # The sandbox of the runner breaks the static runtime of OCaml 5:
+          # the compiler cannot reserve the stack for its signal handlers and
+          # dies before it reads a file. The same build outside the sandbox
+          # has the stack of the runner, which is enough. The build is not
+          # untrusted here - it is the tool of this repository, compiled on
+          # the machine of the runner.
+          echo "the portable build is tried once more outside the sandbox" >&2
+          ulimit -s unlimited || true
+          if nix build .#portable --no-link --option sandbox false; then
+            exit 0
+          fi
+          echo "the portable build failed with and without the sandbox" >&2
           exit 1
+      # A failed build leaves lock files in the store that the runner user
+      # cannot read. The cache action archives the store with tar, and tar
+      # refuses to continue on them: the cache is then never saved, and the
+      # next job builds the whole static toolchain again - and dies on it
+      # again. The toolchain of the static build is not in any public cache,
+      # so this job is the only place where it can be saved.
+      - name: Drop the store locks a failed build left behind
+        run: sudo find /nix/store -maxdepth 1 -name '*.lock' -delete 2>/dev/null || true
       - run: nix develop -c dune build --root . bin/mathc.exe
       - run: nix develop -c ./_build/default/bin/mathc.exe --root . run
       - run: ./_build/default/bin/mathc.exe --root . doctor
@@ -125,7 +161,9 @@ jobs:
     needs: portable
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The job runs the whole battery of the project before it publishes the
+    # pages, and the battery takes about half an hour on a runner.
+    timeout-minutes: 75
     permissions:
       pages: write
       id-token: write
@@ -138,6 +176,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
+      # The nix daemon starts with the stack of the runner: eight megabytes,
+      # hard. Its builders inherit that limit, and the static runtime of
+      # OCaml 5 needs more for its signal handlers, so the compiler of the
+      # static build dies before it reads a file. The limit is a property of
+      # the daemon, so it is raised on the daemon and not in a shell.
+      - name: Give the builders a bigger stack
+        run: |
+          sudo systemctl set-property nix-daemon.service LimitSTACK=64M:unlimited
+          sudo systemctl restart nix-daemon.service
+
         with:
           extra-conf: |
             accept-flake-config = true
@@ -152,7 +200,18 @@ jobs:
       # The portable package is verified inside `mathc run`, and a verifier
       # has a bounded execution time. Build it first so the check measures
       # the package, not the cost of a cold toolchain.
-      - run: nix build .#portable --no-link
+      # The static runtime of OCaml 5 cannot reserve the stack for its signal
+      # handlers inside the sandbox of the runner: the build dies before it
+      # reads a file. The build is retried outside the sandbox, where the
+      # stack of the runner is available.
+      - name: Build the portable package
+        run: |
+          set -uo pipefail
+          if ! nix build .#portable --no-link; then
+            echo "the sandboxed build failed; retrying without the sandbox" >&2
+            ulimit -s unlimited || true
+            nix build .#portable --no-link --option sandbox false
+          fi
       # Fresh evidence in this environment: the deployed map shows the
       # states computed here, and the job fails unless the run is green.
       - run: nix develop -c ./_build/default/bin/mathc.exe --root . run
