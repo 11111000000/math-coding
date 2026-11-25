@@ -3,6 +3,7 @@ import { readFile, stat } from "node:fs/promises";
 import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  type AgentResult,
   binaryFromPreferences,
   ConsoleOperations,
   type OperationsHost,
@@ -86,7 +87,18 @@ class LocalOperationsHost implements OperationsHost {
       binary: binaryFromPreferences(values),
       allowRunChecks: values.allowRunChecks,
       allowHumanDecisions: values.allowHumanDecisions,
+      upgradeProvider: values.upgradeProvider,
     };
+  }
+
+  /**
+   * The local page cannot open an agent of Paseo.
+   *
+   * It says so, and the console carries the brief to the human by hand: the
+   * brief is the whole of the work, and it can be pasted into any agent.
+   */
+  async openAgent(): Promise<AgentResult> {
+    return { opened: false, agentId: null };
   }
 }
 
@@ -326,6 +338,21 @@ async function handleRpc(
       const output = rpcSchemas.humanDecision.output.safeParse(result);
       if (!output.success) {
         sendError(response, 500, `The decision does not match its contract: ${issueText(output.error)}`);
+        return;
+      }
+      sendJson(response, 200, output.data);
+      return;
+    }
+    if (name === "mathcoding.upgrade") {
+      const input = rpcSchemas.upgrade.input.safeParse(body);
+      if (!input.success) {
+        sendError(response, 400, issueText(input.error));
+        return;
+      }
+      const result = await context.operations.upgrade(context.host, input.data);
+      const output = rpcSchemas.upgrade.output.safeParse(result);
+      if (!output.success) {
+        sendError(response, 500, `The upgrade does not match its contract: ${issueText(output.error)}`);
         return;
       }
       sendJson(response, 200, output.data);

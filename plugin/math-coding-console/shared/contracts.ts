@@ -50,5 +50,6 @@ export const evidencePageRpc = defineRpc(rpcSchemas.evidence);
 export const runChecksRpc = defineRpc(rpcSchemas.run);
 export const filePreviewRpc = defineRpc(rpcSchemas.file);
 export const humanDecisionRpc = defineRpc(rpcSchemas.humanDecision);
+export const upgradeRpc = defineRpc(rpcSchemas.upgrade);
 
 export const preferences = defineSettings(preferencesDefinition);

@@ -70,7 +70,9 @@ function ReadySettings({ theme, settings }: { theme: ConsoleTheme; settings: Rea
   const { SettingsAction, SettingsInput, SettingsSelect, SettingsSwitch } = useHost();
   const t = useT();
   const [binaryPath, setBinaryPath] = useState(settings.values.binaryPath);
+  const [upgradeProvider, setUpgradeProvider] = useState(settings.values.upgradeProvider);
   const saveBinary = () => void settings.save({ ...settings.values, binaryPath: binaryPath.trim() }, settings.revision);
+  const saveProvider = () => void settings.save({ ...settings.values, upgradeProvider: upgradeProvider.trim() }, settings.revision);
   const reset = () => void settings.reset().then((saved) => { if (saved) setBinaryPath(""); });
   return (
     <>
@@ -81,6 +83,14 @@ function ReadySettings({ theme, settings }: { theme: ConsoleTheme; settings: Rea
         onChangeText={setBinaryPath}
         placeholder="mathc"
       />
+      <SettingsInput
+        label={t("settings.upgrade_provider_label")}
+        hint={t("settings.upgrade_provider_hint")}
+        initialValue={settings.values.upgradeProvider}
+        onChangeText={setUpgradeProvider}
+        placeholder="provider/model"
+      />
+      <SettingsAction label={t("settings.upgrade_provider_label")} actionLabel={t("common.save")} onPress={saveProvider} disabled={settings.saving || upgradeProvider.trim() === settings.values.upgradeProvider} />
       <SettingsSelect
         label={t("settings.locale_label")}
         hint={t("settings.locale_hint")}

@@ -1,6 +1,6 @@
 ---
 name: math-coding
-description: Link ADR and requirements to fresh, independently checked evidence. Use when integrating mathc into a repository, checking what is actually verified, handling a changed ADR, or reviewing an agent's completion claim.
+description: Link ADR and requirements to fresh, independently checked evidence. Use when integrating mathc into a repository, checking what is actually verified, handling a changed ADR, reviewing an agent's completion claim, or bringing a project that is written in an earlier schema to the current one.
 ---
 
 # math-coding v5
@@ -149,3 +149,21 @@ mathc-stand --help
 
 Если установленный `mathc --version` не печатает `mathc 5`, сообщи об этом, а
 не смешивай команды старой и новой версий.
+
+## Обновление проекта до текущей схемы
+
+Проект может быть написан в схеме прошлого поколения. Обновление переносит
+его в текущую схему, и порядок задан методом:
+
+1. программа текущей линии должна быть на месте **до** переноса формата;
+2. формат переносит программа: `mathc migrate`;
+3. наблюдения переделываются заново: после миграции `mathc run` выполняется
+   заново;
+4. страница для агентов: `mathc install`;
+5. работа идёт в ветке, слияние — за человеком.
+
+Полный протокол, включая проекты поколений без номера, у которых в
+программе нет мигратора: `references/UPGRADE.md`.
+
+Шаги выполняет программа: спецификацию и журнал руками не пишут. Если
+программа отказала — сообщи, что она сказала, и остановись.

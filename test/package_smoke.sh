@@ -34,6 +34,7 @@ case "$mode" in
     test -f "$work/agent-skill/SKILL.md"
     test -f "$work/agent-skill/references/PROJECT-SETUP.md"
     test -f "$work/agent-skill/references/METHODOLOGY.md"
+    test -f "$work/agent-skill/references/UPGRADE.md"
     ;;
   *)
     printf 'usage: sh test/package_smoke.sh [default|portable]\n' >&2

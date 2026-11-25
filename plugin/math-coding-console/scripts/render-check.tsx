@@ -100,6 +100,8 @@ async function main() {
     onRun: () => undefined,
     running: false,
     runEnabled: true,
+    onUpgrade: () => undefined,
+    upgrading: false,
   };
   const humanActionsForFixture = humanActions(
     { claims: humanData.claims, states: humanData.map.states, policyConfigured: false },
@@ -186,6 +188,29 @@ async function main() {
     }
     process.stdout.write(`ok: ${name} rendered ${markup.length} bytes\n`);
   }
+  /**
+   * A project the program cannot read.
+   *
+   * The console names the generation of the project and offers the upgrade.
+   * It does not read a map the program did not write, and it does not open an
+   * agent by itself: the human presses the button.
+   */
+  const unmappedClient = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+  unmappedClient.setQueryData(["mathcoding-snapshot", "workspace-1"], {
+    status: "unmapped",
+    workspace: { id: "workspace-1", name: "Fixture", directory: "/tmp/fixture" },
+    generatedAt: "2026-11-14T00:00:00.000Z",
+    generation: 5,
+    current: 6,
+    reason: "schema v5: mathc: the standing specification is of the previous version of the format",
+  });
+  const unmappedMarkup = renderWithHost(
+    React(ConsolePanel, { theme, layout: { compact: false }, workspaceId: "workspace-1" }),
+    unmappedClient,
+  );
+  assert.ok(unmappedMarkup.includes("v5"), "the console does not name the generation of the project");
+  assert.ok(unmappedMarkup.includes("Upgrade the project"), "the console does not offer the upgrade of the project");
+  process.stdout.write(`ok: console panel of a project of an earlier generation rendered ${unmappedMarkup.length} bytes\n`);
   const brief = attentionBrief(humanAttention.needsHuman[0]!, humanContext);
   assert.ok(brief.includes("Goal: test the plugin"), "the brief carries the goal");
   assert.ok(brief.includes("Canonical verdict: red"), "the brief carries the verdict");

@@ -182,6 +182,25 @@ start_control \
   's|if (generation === 5) return `${root}/.math/v5/evidence.jsonl`;|if (generation === 5) return `${root}/.math/v6/evidence.jsonl`;|' \
   "test/project.test.ts"
 
+# The brief is the contract between the console and the agent. A brief that
+# drops the rule of the method lets an agent invent a verdict or write the
+# specification by hand.
+start_control \
+  control_check \
+  "the brief of the upgrade cannot lose the rules of the method" \
+  "shared/upgrade.ts" \
+  's|lines.push("- Do not invent a verdict, a state or a reason: they come from `mathc map --json`.");||' \
+  "test/upgrade.test.ts"
+
+# The console does not choose the model of the agent. A console that opens an
+# agent of a model it picked by itself is an agent the human did not ask for.
+start_control \
+  control_check \
+  "the console cannot open an agent of a model it chose itself" \
+  "server/paseo/service.ts" \
+  's|if (provider === "") throw new CodedError("upgrade_provider_missing");|if (false) throw new CodedError("upgrade_provider_missing");|' \
+  "test/upgrade.test.ts"
+
 start_control \
   control_check \
   "a record of an unknown producer cannot be refused" \

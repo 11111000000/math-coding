@@ -30,6 +30,7 @@ import { QueueView } from "./queue-view";
 import { RunConfirmation } from "./run-confirmation";
 import { runScale } from "./run-scale";
 import { verdictKey } from "./vocabulary";
+import { generationName } from "../shared/schema";
 
 const VIEWS = [
   { value: "attention", labelKey: "panel.tab_queue", icon: "UserRoundCheck" },
@@ -51,7 +52,7 @@ export interface ConsolePanelProps {
 
 export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) {
   const compact = layout.compact;
-  const { Modal, openSettings, useRpc, useSettings, useToast } = useHost();
+  const { Modal, copyText, openSettings, useRpc, useSettings, useToast } = useHost();
   const t = useT();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -59,6 +60,7 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
   const fetchEvidence = useRpc(rpcSchemas.evidence);
   const runChecks = useRpc(rpcSchemas.run);
   const applyDecision = useRpc(rpcSchemas.humanDecision);
+  const requestUpgrade = useRpc(rpcSchemas.upgrade);
   const settings = useSettings(preferencesDefinition);
   const [view, setView] = useState("attention");
   const [exploreView, setExploreView] = useState("claims");
@@ -94,6 +96,25 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
       void queryClient.invalidateQueries({ queryKey: ["mathcoding-claim", workspaceId] });
       void queryClient.invalidateQueries({ queryKey: ["mathcoding-evidence", workspaceId] });
       void queryClient.invalidateQueries({ queryKey: ["mathcoding-queue-evidence", workspaceId] });
+    },
+  });
+  /**
+   * The upgrade of the project to the current schema.
+   *
+   * The console does not upgrade anything: it hands the brief of the work to
+   * an agent and lets the agent and the program do it. A host that cannot
+   * open an agent (the local page) returns the brief, and the console copies
+   * it for the human.
+   */
+  const upgrade = useMutation({
+    mutationFn: () => requestUpgrade({ workspaceId }),
+    onSuccess: async (result) => {
+      if (result.opened) {
+        toast.show(t("panel.upgrade_started"), { variant: "info" });
+        return;
+      }
+      await copyText(result.brief);
+      toast.show(t("panel.upgrade_brief_copied"), { variant: "info" });
     },
   });
   const snapshotQuery = useQuery({
@@ -228,11 +249,20 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
             <Mono theme={theme}>mathc init</Mono>
           </Card>
         </View>
+      ) : snapshotQuery.data?.status === "unmapped" ? (
+        <View style={{ padding: compact ? 14 : 22, gap: 12 }}>
+          <Card theme={theme} compact={compact}>
+            <Empty theme={theme} title={t("panel.unmapped_title")} detail={t("panel.unmapped_detail", { generation: generationName(snapshotQuery.data.generation) })} icon="RefreshCw" />
+            <Note theme={theme} tone="warn">{snapshotQuery.data.reason}</Note>
+            <Button theme={theme} label={t("panel.upgrade_button")} icon="Sparkles" variant="primary" onPress={() => upgrade.mutate()} disabled={upgrade.isPending} />
+            <Body theme={theme} muted>{t("panel.upgrade_hint")}</Body>
+          </Card>
+        </View>
       ) : snapshot && attention && briefContext ? (
         <View style={{ flex: 1, flexDirection: compact ? "column" : "row" }}>
           <View style={{ flex: 1 }}>
             <ScrollView nestedScrollEnabled contentContainerStyle={{ padding: compact ? 10 : 16, gap: 10 }}>
-              <InstrumentFrame theme={theme} compact={compact} snapshot={snapshot} attention={attention} onRefresh={refresh} refreshing={snapshotQuery.isFetching} onRun={() => setConfirmRun(true)} running={run.isPending} runEnabled={runEnabled} />
+              <InstrumentFrame theme={theme} compact={compact} snapshot={snapshot} attention={attention} onRefresh={refresh} refreshing={snapshotQuery.isFetching} onRun={() => setConfirmRun(true)} running={run.isPending} runEnabled={runEnabled} onUpgrade={() => upgrade.mutate()} upgrading={upgrade.isPending} />
               <PermissionsCard theme={theme} compact={compact} runEnabled={runEnabled} decisionsEnabled={decisionsEnabled} onOpenSettings={openSettings} />
               <Segmented theme={theme} options={views} value={view} onChange={(value) => { setView(value); if (value !== "explore") setShowScopeGraph(false); }} />
               {view === "attention" && queue && briefContext && (

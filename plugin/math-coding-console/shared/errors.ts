@@ -23,6 +23,7 @@ export const ERROR_CODES = [
   "binary_not_mathc5",
   "program_cannot_map_project",
   "schema_generations_differ",
+  "upgrade_provider_missing",
   "map_inconsistent",
   "claim_sets_differ",
   "goals_differ",
@@ -66,6 +67,7 @@ export const ERROR_KEYS: Record<ErrorCode, MessageKey> = {
   binary_not_mathc5: "error.binary_not_mathc5",
   program_cannot_map_project: "error.program_cannot_map_project",
   schema_generations_differ: "error.schema_generations_differ",
+  upgrade_provider_missing: "error.upgrade_provider_missing",
   map_inconsistent: "error.map_inconsistent",
   claim_sets_differ: "error.claim_sets_differ",
   goals_differ: "error.goals_differ",
@@ -130,4 +132,25 @@ export function readCodedError(error: unknown): { code: ErrorCode; detail: strin
   const head = separator === -1 ? message : message.slice(0, separator);
   if (!isErrorCode(head)) return null;
   return { code: head, detail: separator === -1 ? undefined : message.slice(separator + 2) };
+}
+
+/**
+ * Whether the failure carries the given code.
+ *
+ * The operations work with the failure itself, not with its text: a code
+ * says what happened, and the sentence that carries it is for the human.
+ */
+export function isCoded(error: unknown, code: ErrorCode): boolean {
+  return error instanceof CodedError && error.code === code;
+}
+
+/**
+ * What the failure says about itself.
+ *
+ * The detail is what the program said; without a detail the code itself is
+ * the whole of the news.
+ */
+export function detailOf(error: unknown): string {
+  if (error instanceof CodedError) return error.detail ?? error.code;
+  return error instanceof Error ? error.message : String(error);
 }

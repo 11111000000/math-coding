@@ -30,6 +30,8 @@ test("the frame names the program that produced the map", async () => {
     onRun: () => undefined,
     running: false,
     runEnabled: true,
+    onUpgrade: () => undefined,
+    upgrading: false,
   }));
   assert.ok(
     markup.includes(`tool ${data.map.tool.class}`),

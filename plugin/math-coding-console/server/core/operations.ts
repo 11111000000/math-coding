@@ -1,4 +1,4 @@
-import { CodedError } from "../../shared/errors";
+import { CodedError, detailOf, isCoded } from "../../shared/errors";
 import { isAbsolute, join } from "node:path";
 import type {
   ClaimDetail,
@@ -9,9 +9,12 @@ import type {
   Preferences,
   Snapshot,
   SnapshotReady,
+  UpgradeOutput,
 } from "../../shared/schemas";
 import { evidencePage, newestFirst } from "../evidence";
 import { pathExists } from "../files";
+import { readProjectFacts, readUpgradeFacts } from "../upgrade";
+import { upgradeBranch, upgradeBrief, upgradeTitle } from "../../shared/upgrade";
 import { applyHumanDecision } from "./human-decision";
 import { loadProject, type ProjectSnapshot } from "../project";
 import { readWorkspaceEntry } from "../workspace-file";
@@ -32,6 +35,31 @@ export interface RuntimeSettings {
    * by default and opened by the human in the settings of the host.
    */
   allowHumanDecisions: boolean;
+  /**
+   * The model of the agent that upgrades a project.
+   *
+   * The console does not choose a model on its own: the human names one in
+   * the settings of the host, in the form `provider/model`.
+   */
+  upgradeProvider: string;
+}
+
+/** The request to open an agent that does the work. */
+export interface AgentRequest {
+  /** The workspace the agent works in. */
+  workspaceId: string;
+  /** The title of the agent. */
+  title: string;
+  /** The brief the agent receives. */
+  prompt: string;
+  /** The branch the agent works on. */
+  branch: string;
+}
+
+/** The answer of the host: an agent was opened, or it could not be. */
+export interface AgentResult {
+  opened: boolean;
+  agentId: string | null;
 }
 
 /**
@@ -49,6 +77,13 @@ export interface RuntimeSettings {
 export interface OperationsHost {
   resolveWorkspace(workspaceId: string): Promise<WorkspaceInfo>;
   resolveRuntime(workspace: WorkspaceInfo): Promise<RuntimeSettings>;
+  /**
+   * Opens an agent that does the work the console cannot do itself.
+   *
+   * A host that cannot open an agent says so and returns that it did not open
+   * one; the console then carries the brief to the human by hand.
+   */
+  openAgent(request: AgentRequest): Promise<AgentResult>;
 }
 
 export function binaryFromPreferences(values: Preferences): string {
@@ -104,8 +139,24 @@ export class ConsoleOperations {
         return { status: "not-initialized", workspace, generatedAt: new Date().toISOString() };
       }
       const runtime = await host.resolveRuntime(workspace);
-      const project = await loadProject(workspace.directory, runtime.binary);
-      return readySnapshot(workspace, project);
+      try {
+        const project = await loadProject(workspace.directory, runtime.binary);
+        return readySnapshot(workspace, project);
+      } catch (error) {
+        if (!isCoded(error, "program_cannot_map_project")) throw error;
+        // The program refused the project: it is written in another format.
+        // The console names the generation and offers the upgrade, and it does
+        // not read a map the program did not write.
+        const facts = await readProjectFacts(workspace.directory, runtime.binary);
+        return {
+          status: "unmapped",
+          workspace,
+          generatedAt: new Date().toISOString(),
+          generation: facts.generation,
+          current: facts.current,
+          reason: detailOf(error),
+        };
+      }
     });
   }
 
@@ -206,6 +257,38 @@ export class ConsoleOperations {
       }
       const result = await applyHumanDecision(workspace.directory, runtime.binary, input);
       return { snapshot: readySnapshot(workspace, result.snapshot), message: result.message };
+    });
+  }
+
+  /**
+   * The upgrade of a project to the current schema.
+   *
+   * The console reads the project, builds the brief of the agent that does
+   * the work and asks the host to open that agent. It does not change the
+   * project itself: the program moves the format, and the human decides
+   * whether the result lands.
+   */
+  async upgrade(host: OperationsHost, input: { workspaceId: string }): Promise<UpgradeOutput> {
+    const workspace = await host.resolveWorkspace(input.workspaceId);
+    return this.exclusive(workspace.directory, async () => {
+      const runtime = await host.resolveRuntime(workspace);
+      const facts = await readUpgradeFacts(workspace.directory, runtime.binary);
+      const brief = upgradeBrief(facts);
+      const title = upgradeTitle(facts);
+      const agent = await host.openAgent({
+        workspaceId: workspace.id,
+        title,
+        prompt: brief,
+        branch: upgradeBranch(facts),
+      });
+      return {
+        generation: facts.generation,
+        current: facts.current,
+        title,
+        brief,
+        opened: agent.opened,
+        agentId: agent.agentId,
+      };
     });
   }
 }

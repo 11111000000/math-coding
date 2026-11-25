@@ -7,6 +7,7 @@ import {
   preferences,
   runChecksRpc,
   snapshotRpc,
+  upgradeRpc,
 } from "./shared/contracts";
 import { ConsoleOperations } from "./server/core/operations";
 import { PaseoOperationsHost } from "./server/paseo/service";
@@ -26,5 +27,7 @@ export default function contribute(server: PluginServerContext) {
     operations.filePreview(new PaseoOperationsHost(paseo, settings), input));
   server.handle(humanDecisionRpc, async (input, { paseo }) =>
     operations.humanDecision(new PaseoOperationsHost(paseo, settings), input));
+  server.handle(upgradeRpc, async (input, { paseo }) =>
+    operations.upgrade(new PaseoOperationsHost(paseo, settings), input));
   return () => {};
 }

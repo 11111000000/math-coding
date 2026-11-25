@@ -6,6 +6,8 @@ The plugin is a view over Math Coding. It does not calculate a second verdict. V
 
 The plugin reads the project in the schema its own generation wrote it in: the current one, the previous release line, and the two generations before that, which did not number their files. The frame names the generation it read. What a generation does not carry stays unknown: a map without the digest of the program that wrote it is read as a map of an unknown observer, a record without an environment is read as a record of an unknown environment, and the words of a state the current method does not have are kept as that generation wrote them.
 
+For a project of an earlier generation the panel offers the upgrade. It does not upgrade anything itself: it reads the project, builds the brief of the agent that does the work, and opens that agent in the workspace on a branch of its own. The program moves the format, the agent runs the checks again and reports what broke, and the human decides whether the change lands. The model of the agent is named by the human in the settings; the console never picks one.
+
 ## What it shows
 
 The workspace panel has three top-level views:

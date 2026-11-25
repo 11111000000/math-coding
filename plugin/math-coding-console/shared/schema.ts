@@ -55,6 +55,15 @@ export function generationName(generation: Generation): string {
 }
 
 /**
+ * The generation the console reads as the current one.
+ *
+ * The console belongs to the line of the current method, so the current
+ * generation is the one its own reader was written for. A project of an
+ * earlier generation is shown as it is, and can be brought to this one.
+ */
+export const CURRENT_GENERATION: Generation = 6;
+
+/**
  * The failure of a file that does not hold what its generation promises.
  *
  * The message names the file and the reason, so the human can act on it. It

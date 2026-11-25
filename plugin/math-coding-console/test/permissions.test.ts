@@ -117,6 +117,8 @@ test("the frame names the switch that opens a closed run", () => {
       onRun: () => undefined,
       running: false,
       runEnabled: false,
+      onUpgrade: () => undefined,
+      upgrading: false,
     }),
   );
   assert.ok(markup.includes("Run checks are closed."), "the frame does not say that the run is closed");

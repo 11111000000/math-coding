@@ -78,6 +78,7 @@ export const host: HostContextValue = {
     status: "ready",
     values: {
       binaryPath: "",
+      upgradeProvider: "",
       allowRunChecks: false,
       allowHumanDecisions: false,
       autoRefreshSeconds: 30,

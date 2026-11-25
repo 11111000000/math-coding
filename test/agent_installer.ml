@@ -35,6 +35,12 @@ let () =
         check "canonical methodology is installed verbatim"
           (Io.read_file installed_methodology
            = Io.read_file (Filename.concat project "skills/math-coding/references/METHODOLOGY.md"));
+      let installed_upgrade = Filename.concat skill_dir "references/UPGRADE.md" in
+      check "the protocol of the upgrade is installed" (Sys.file_exists installed_upgrade);
+      if Sys.file_exists installed_upgrade then
+        check "the protocol of the upgrade is installed verbatim"
+          (Io.read_file installed_upgrade
+           = Io.read_file (Filename.concat project "skills/math-coding/references/UPGRADE.md"));
       let version = Process.run ~root:work (Filename.quote installed ^ " --version") in
       check "installed binary runs" (version.code = 0 && contains version.stdout "mathc 5");
       check "installation is idempotent" ((install "").code = 0);

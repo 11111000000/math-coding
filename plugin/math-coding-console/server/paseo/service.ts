@@ -1,8 +1,11 @@
 import { isAbsolute } from "node:path";
 import type { PluginHandlerContext, PluginSettings } from "@getpaseo/plugin/server";
+import { CodedError } from "../../shared/errors";
 import { preferencesDefinition, type Preferences } from "../../shared/schemas";
 import {
   binaryFromPreferences,
+  type AgentRequest,
+  type AgentResult,
   type OperationsHost,
   type RuntimeSettings,
   type WorkspaceInfo,
@@ -47,6 +50,29 @@ export class PaseoOperationsHost implements OperationsHost {
       binary: binaryFromPreferences(values),
       allowRunChecks: values.allowRunChecks,
       allowHumanDecisions: values.allowHumanDecisions,
+      upgradeProvider: values.upgradeProvider,
     };
+  }
+
+  /**
+   * Opens an agent in the workspace of the project.
+   *
+   * The agent works on a branch of its own, so the human sees the change of
+   * the project before it lands. The console does not choose the model: the
+   * human names it in the settings of the host, and without a name the
+   * console says what is missing instead of opening an agent of an unknown
+   * model.
+   */
+  async openAgent(request: AgentRequest): Promise<AgentResult> {
+    const values = await preferenceValues(this.settings);
+    const provider = values.upgradeProvider.trim();
+    if (provider === "") throw new CodedError("upgrade_provider_missing");
+    const handle = await this.paseo.workspaces.ref(request.workspaceId).agents.create({
+      config: { provider },
+      prompt: request.prompt,
+      title: request.title,
+      worktree: { mode: "branch-off", newBranch: request.branch },
+    });
+    return { opened: true, agentId: handle.id };
   }
 }
