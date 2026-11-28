@@ -85,10 +85,25 @@ workspace is the one aspect that needs a control to be written.
 
 ## What it costs and what it buys
 
-The four claims of the console pay for their aspect twice, and the battery of
-the console is paid once instead of four times. The measurement of the price
-is the run of the battery with the new verifiers; the number of this document
-is the price before the change.
+The whole battery of the console was measured on this machine on 2026-11-28:
+three runs, 58 s, 55 s and 58 s, all of them green. The price of one claim of
+the console in the runner is 105.1 s to 135.1 s, and that is the battery paid
+twice - once for the check in the tree and once for the control in the copy.
+
+Four claims pay it twice each: eight batteries, and the four claims carry
+505.9 s of the 786.2 s of the battery of the project.
+
+After the change the four claims pay for their own aspect twice, and the
+battery is paid once, by a claim of its own:
+
+| | Before | After |
+|---|---:|---:|
+| battery of the console | 8 x 58 s ≈ 464 s | 4 aspects x 2 x ~12 s + 1 x 2 x 58 s ≈ 212 s |
+| share of the battery of the project | 64 % | about 27 % |
+
+The measurement of the price after the change is the run of the battery with
+the new verifiers; the number of this document is the price before the
+change.
 
 The floor of the gate does not move with this: the slowest single claim
 (135.1 s) cannot be divided between the jobs of the runner, and the claims of
