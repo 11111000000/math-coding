@@ -110,3 +110,10 @@
   golden_corpus/p-empty/spec.json
   golden_corpus/p-empty/expected.json
   golden_corpus/p-empty/subject.txt))
+
+(test
+ (name killed_step)
+ (modules killed_step)
+ (libraries mathc_test_helpers mathcoding_adapter)
+ (deps ../test/killed_step.sh
+  ../plugin/math-coding-console/scripts/console-steps.sh))
