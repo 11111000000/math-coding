@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. The owner decides.
+Accepted. The owner decided on 2026-11-29: the rule holds for the five checks of the console, and every claim of the console keeps its own aspect while the battery of the console became a claim of its own.
 
 ## Context
 
