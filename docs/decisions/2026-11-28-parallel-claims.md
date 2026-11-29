@@ -2,9 +2,10 @@
 
 ## Status
 
-Proposed. The owner decides. Nothing in this document changes the method: the
-claims still run one after another, and the evidence still says where it was
-produced.
+Accepted. The owner chose the second way on 2026-11-29: the claims of one
+run go at the same time, each in a copy of the tree. The choice was made
+with the weights of the owner - the time the gate takes over the price of
+the work, the risk and the correspondence to the rules.
 
 ## Context
 
@@ -110,3 +111,27 @@ may, which of the two ways the method accepts:
 The first way is the work of the tool and the workflow. The second way is a
 change of the method, and it goes with the ritual of the change of the
 build.
+
+## Decision
+
+The owner accepted the second way. The run keeps a pool of two workers, and
+every claim runs in a copy of the tree of its own. The report of the run
+keeps the order of the claims: the workers gather their results by position
+and the read-back is the order of the specification. The journal stays
+append-only, and the observations enter it under one lock, so two workers
+cannot interleave a record.
+
+The statement the method makes changes with this: the check of a claim no
+longer runs in the working tree, it runs in a copy of the tree as it was at
+the head commit. The digests do not change - the copy holds the content of
+the tree - and the evidence binds to the same subject it always bound to.
+The live check of a high-risk claim and the unmodified-copy check of the old
+control phase were the same work done twice; the copy now observes the
+subject once, mutates it and observes it once more, so a high-risk claim
+costs three checks where it cost four.
+
+What is lost with the working tree is the order between the claims: a check
+that reads another claim's observation out of the journal is order-dependent,
+and two workers give no order. Such a claim is not guaranteed by the method
+any more; a project that needs an order carries it in the claims themselves
+or waits for the groups of the first way.

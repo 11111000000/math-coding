@@ -190,44 +190,36 @@ let run ?(changed = false) ?(limit = default_limit) root json =
   let emit = Trail.append root in
   let started_at = Execution.now () in
   let started = Unix.gettimeofday () in
-  let durations = ref [] in
   let stop = ref false in
   let stop_reason = ref None in
   let previous_term, previous_int = install_stop_handler stop stop_reason in
-  (* The work of the run goes claim by claim. The run stops between the claims
-     when it is asked to or when its own limit is reached; the claim in flight
-     is stopped with it. *)
-  let rec work remaining =
-    match remaining with
-    | [] -> ()
-    | claim :: rest ->
-        if !stop then ()
-        else if Unix.gettimeofday () -. started > limit then (
-          stop := true;
-          stop_reason :=
-            Some (Printf.sprintf "the limit of the run (%d s) was reached" (int_of_float limit)))
-        else (
-          (* The environment of the claim is its own when it declares one, and the
-             environment of the specification otherwise. It covers the check and
-             its negative control alike. *)
-          let environment = effective_environment spec claim in
-          let claim_started = Unix.gettimeofday () in
-          List.iter
-            (fun requirement ->
-              ignore (Execution.execute_requirement ~files ~quiet:json ~environment ~cancel:stop root claim emit requirement))
-            claim.requirements;
-          (* The price of the claim is measured around all of its work: the check,
-             its negative control and the check once more. *)
-          let seconds = Unix.gettimeofday () -. claim_started in
-          let cost = { scale = Wall_clock_seconds; value = seconds;
-                        observed_at = Execution.now (); observed_by = "mathc" } in
-          durations := { claim_id = claim.id; cost } :: !durations;
-          work rest)
+  let emit_lock = Mutex.create () in
+  let emit_synced evidence = Mutex.protect emit_lock (fun () -> emit evidence) in
+  let work_one index =
+    let claim = List.nth claims index in
+    (* The environment of the claim is its own when it declares one, and the
+       environment of the specification otherwise. It covers the check and
+       its negative control alike. *)
+    let environment = effective_environment spec claim in
+    let claim_started = Unix.gettimeofday () in
+    List.iter
+      (fun requirement ->
+        ignore (Execution.execute_requirement ~files ~quiet:json ~environment ~cancel:stop root claim emit_synced requirement))
+      claim.requirements;
+    (* The price of the claim is measured around all of its work: the check,
+       its negative control and the check once more. *)
+    let seconds = Unix.gettimeofday () -. claim_started in
+    let cost = { scale = Wall_clock_seconds; value = seconds;
+                  observed_at = Execution.now (); observed_by = "mathc" } in
+    { claim_id = claim.id; cost }
   in
-  work claims;
+  let durations = Workers.run ~stop ~limit ~started claims work_one in
+  (* The run names a limit it reached: a signal names itself in the handler,
+     and the pool has no words of its own. *)
+  if !stop && !stop_reason = None then
+    stop_reason := Some (Printf.sprintf "the limit of the run (%d s) was reached" (int_of_float limit));
   ignore (Sys.signal Sys.sigterm previous_term);
   ignore (Sys.signal Sys.sigint previous_int);
-  let durations = List.rev !durations in
   let machine_seconds =
     List.fold_left (fun sum (priced : Run_log.priced_claim) -> sum +. priced.cost.value) 0.0 durations
   in

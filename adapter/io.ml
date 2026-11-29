@@ -19,8 +19,13 @@ let temp_dir prefix =
   let base = Filename.get_temp_dir_name () in
   let rec choose n =
     let path = Filename.concat base (Printf.sprintf "%s-%d-%d" prefix (Unix.getpid ()) n) in
-    if Sys.file_exists path then choose (n + 1)
-    else (Unix.mkdir path 0o700; path)
+    (* Two workers of one run can reach for a directory of the same name at
+       the same moment: to look first and to create after is a race, so the
+       creation itself is the test, and a name that exists is not taken but
+       retried. *)
+    match Unix.mkdir path 0o700 with
+    | () -> path
+    | exception Unix.Unix_error (Unix.EEXIST, _, _) -> choose (n + 1)
   in
   choose 0
 
@@ -47,6 +52,23 @@ let rec remove_tree path =
       try Unix.rmdir path with _ -> ())
     else
       try Sys.remove path with _ -> ())
+
+(* The copy of a directory is made file by file: symlinks are refused like
+   copy_file refuses them, and a directory is walked, not linked. *)
+let rec copy_tree source destination =
+  (* The destination may already exist: an overlay that walked the tree
+     before us can have made it. Existing files are overwritten in place,
+     which is what a copy of the same content does anyway. *)
+  (try Unix.mkdir destination 0o700 with Unix.Unix_error (Unix.EEXIST, _, _) -> ());
+  Array.iter
+    (fun name ->
+      let source_child = Filename.concat source name in
+      let destination_child = Filename.concat destination name in
+      match (Unix.lstat source_child).Unix.st_kind with
+      | Unix.S_DIR -> copy_tree source_child destination_child
+      | Unix.S_LNK -> failwith ("refusing to copy a symlink: " ^ source_child)
+      | _ -> copy_file source_child destination_child)
+    (Sys.readdir source)
 
 (* A run killed outright leaves its control copy behind: the cleanup runs in
    a protected handler, and SIGKILL runs no handler. The sweep removes the
