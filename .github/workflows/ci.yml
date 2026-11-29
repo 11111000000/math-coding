@@ -132,10 +132,17 @@ jobs:
       # OCaml 5 needs more for its signal handlers, so the compiler of the
       # static build dies before it reads a file. The limit is a property of
       # the daemon, so it is raised on the daemon and not in a shell.
+      #
+      # Sixty-four megabytes were not enough: the build of the static package
+      # died with the same error on the runner of 2026-11-29, three times in
+      # the sandbox and once without it. The daemon of the machine that can
+      # build it has no limit at all (LimitSTACK=infinity), and the build
+      # succeeds there - so the daemon of the runner is given the same limit
+      # instead of a guess.
       - name: Give the builders a bigger stack
         run: |
           sudo mkdir -p /etc/systemd/system/nix-daemon.service.d
-          printf '[Service]\nLimitSTACK=64M\n' | sudo tee /etc/systemd/system/nix-daemon.service.d/limits.conf >/dev/null
+          printf '[Service]\nLimitSTACK=infinity\n' | sudo tee /etc/systemd/system/nix-daemon.service.d/limits.conf >/dev/null
           sudo systemctl daemon-reload
           sudo systemctl restart nix-daemon.service
       # The static toolchain is not in the public binary cache: it is built
@@ -223,17 +230,6 @@ jobs:
           extra-conf: |
             accept-flake-config = true
             experimental-features = nix-command flakes
-      # The nix daemon starts with the stack of the runner: eight megabytes,
-      # hard. Its builders inherit that limit, and the static runtime of
-      # OCaml 5 needs more for its signal handlers, so the compiler of the
-      # static build dies before it reads a file. The limit is a property of
-      # the daemon, so it is raised on the daemon and not in a shell.
-      - name: Give the builders a bigger stack
-        run: |
-          sudo mkdir -p /etc/systemd/system/nix-daemon.service.d
-          printf '[Service]\nLimitSTACK=64M\n' | sudo tee /etc/systemd/system/nix-daemon.service.d/limits.conf >/dev/null
-          sudo systemctl daemon-reload
-          sudo systemctl restart nix-daemon.service
       # The site is built from the tree and from the evidence of the battery.
       # The static package of the project is not built here: the site needs the
       # dev shell, and the dev shell comes from the public cache. The static
