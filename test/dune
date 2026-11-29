@@ -116,3 +116,10 @@
  (modules control_library)
  (libraries mathc_test_helpers mathcoding_adapter)
  (deps ../scripts/control-library.sh ../test/control_library.sh))
+
+(test
+ (name killed_step)
+ (modules killed_step)
+ (libraries mathc_test_helpers mathcoding_adapter)
+ (deps ../test/killed_step.sh
+  ../plugin/math-coding-console/scripts/console-steps.sh))
