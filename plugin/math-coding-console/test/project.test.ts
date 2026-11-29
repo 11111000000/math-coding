@@ -21,7 +21,7 @@ import type { MathMap } from "../shared/domain";
 async function fixture(t: TestContext, initial = map([claim()])) {
   const root = await mkdtemp(join(tmpdir(), "mathc-plugin-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const spec = { schema_version: 6, goal: initial.goal, claims: [claim()] };
+  const spec = { schema_version: 7, goal: initial.goal, claims: [claim()] };
   await writeFile(join(root, "spec.json"), JSON.stringify(spec));
   const binary = join(root, "fake-mathc.js");
   await setMap(binary, root, initial);
@@ -63,7 +63,7 @@ async function setMap(
   const source = `#!/usr/bin/env node
 const fs = require("fs");
 if (process.argv[2] === "--version") { process.stdout.write(${JSON.stringify(`${version}\n`)}); process.exit(0); }
-if (process.argv[4] === "run") { fs.mkdirSync(${JSON.stringify(join(root, ".math", "v6"))}, { recursive: true }); fs.appendFileSync(${JSON.stringify(join(root, ".math", "v6", "evidence.jsonl"))}, JSON.stringify(${JSON.stringify(rawEvidence())}) + "\\n"); fs.appendFileSync(${JSON.stringify(marker)}, "run\\n"); }
+if (process.argv[4] === "run") { fs.mkdirSync(${JSON.stringify(join(root, ".math", "v7"))}, { recursive: true }); fs.appendFileSync(${JSON.stringify(join(root, ".math", "v7", "evidence.jsonl"))}, JSON.stringify(${JSON.stringify(rawEvidence())}) + "\\n"); fs.appendFileSync(${JSON.stringify(marker)}, "run\\n"); }
 if (${JSON.stringify(value)} === null) { process.stderr.write(${JSON.stringify(stderr)}); process.exit(${code}); }
 process.stdout.write(JSON.stringify(${JSON.stringify(value)}));
 process.exit(${(value as { exit?: number } | null)?.exit ?? 3});
@@ -98,8 +98,10 @@ test("rejects invocation errors, missing maps, malformed maps and wrong versions
   await assert.rejects(loadProject(root, binary), /exit 2/);
   await setMap(binary, root, { ...current, schema_version: 4 } as unknown as MathMap);
   await assert.rejects(loadProject(root, binary), /schema_version/);
-  await setMap(binary, root, { ...current, schema_version: 5 } as unknown as MathMap);
-  await assert.rejects(loadProject(root, binary), /validation/);
+  // A map of a generation the console knows is read, and the console then
+  // refuses to mix it with a project of another generation.
+  await setMap(binary, root, mapV5([claim()]));
+  await assert.rejects(loadProject(root, binary), /schema v5/);
   await setMap(binary, root, current, "mathc 4");
   await assert.rejects(loadProject(root, binary), coded("binary_not_mathc5"));
 });
@@ -117,8 +119,8 @@ test("a missing trail is empty and a corrupt trail rejects the whole detail", as
   const current = map([claim()]);
   const { root, binary } = await fixture(t, current);
   assert.deepEqual((await loadProject(root, binary, "map", true)).records, []);
-  const trail = join(root, ".math", "v6", "evidence.jsonl");
-  await mkdir(join(root, ".math", "v6"), { recursive: true });
+  const trail = join(root, ".math", "v7", "evidence.jsonl");
+  await mkdir(join(root, ".math", "v7"), { recursive: true });
   await writeFile(trail, `${JSON.stringify(rawEvidence())}\nbroken\n`, { flag: "w" });
   await assert.rejects(loadProject(root, binary, "map", true), /line 2/);
   await writeFile(trail, `${JSON.stringify(rawEvidence())}\n`);
@@ -224,7 +226,7 @@ test("the program of a previous generation is allowed to answer", async (t) => {
  * report it is refused before it runs against the project.
  */
 test("the program of the current line is still required to name itself", async (t) => {
-  const spec = { schema_version: 6, goal: null, claims: [claim()] };
+  const spec = { schema_version: 7, goal: null, claims: [claim()] };
   const { root, binary } = await fixtureOf(t, spec, map([claim()]), "mathc 4");
   await assert.rejects(loadProject(root, binary), coded("binary_not_mathc5"));
 });

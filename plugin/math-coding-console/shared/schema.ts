@@ -1,11 +1,14 @@
 import { z } from "zod";
 import {
+  CLAIM_RISKS,
   claimSchema,
+  coverageSchema,
   EVIDENCE_OUTCOMES,
   GENERATIONS,
   goalSchema,
   INDEPENDENCE_LEVELS,
   requirementSchema,
+  riskCoverageSchema,
   sourceSchema,
   waiverSchema,
   type Claim,
@@ -95,12 +98,65 @@ const goalFileSchema = z.strictObject({
   reason: z.string().nullable().default(null),
 });
 
-/** The specification of the current generation. */
+/**
+ * The claim of the generation before the current one.
+ *
+ * That generation named no risk for a claim, so the reader of that
+ * generation refuses a claim that carries one: a field of another
+ * generation is an error, not silence.
+ */
+const claimFileV6 = z.strictObject({
+  id: z.string().min(1),
+  text: z.string().min(1),
+  scope: z.array(z.string()),
+  source: sourceSchema.nullable().default(null),
+  owner: z.string().nullable().default(null),
+  requirements: z.array(requirementSchema),
+  falsifier: z.string().default(""),
+  register: z.enum(["fact", "hypothesis", "judgment", "unknown"]),
+  control: z.string().nullable().default(null),
+  waiver: waiverSchema.nullable().default(null),
+  environment: z.string().max(512).nullable().optional(),
+});
+
+/**
+ * The claim of the current generation.
+ *
+ * The current generation names the risk of a claim, says whether the claim
+ * is archived and names the semantic risks of the claim. A claim without a
+ * risk is not a claim of low risk: it is a claim whose risk is unknown.
+ */
+const claimFileV7 = z.strictObject({
+  id: z.string().min(1),
+  text: z.string().min(1),
+  scope: z.array(z.string()),
+  source: sourceSchema.nullable().default(null),
+  owner: z.string().nullable().default(null),
+  risk: z.enum(CLAIM_RISKS).nullable(),
+  archived: z.boolean(),
+  requirements: z.array(requirementSchema),
+  falsifier: z.string().default(""),
+  register: z.enum(["fact", "hypothesis", "judgment", "unknown"]),
+  control: z.string().nullable().default(null),
+  waiver: waiverSchema.nullable().default(null),
+  environment: z.string().max(512).nullable().optional(),
+  risks: z.array(z.string()),
+});
+
+/** The specification of the generation before the current one. */
 const specFileV6 = z.strictObject({
   schema_version: z.literal(6),
   environment: z.string().max(512).nullable().optional(),
   goal: goalFileSchema.nullable().default(null),
-  claims: z.array(claimSchema),
+  claims: z.array(claimFileV6),
+});
+
+/** The specification of the current generation. */
+const specFileV7 = z.strictObject({
+  schema_version: z.literal(7),
+  environment: z.string().max(512).nullable().optional(),
+  goal: goalFileSchema.nullable().default(null),
+  claims: z.array(claimFileV7),
 });
 
 /**
@@ -146,7 +202,61 @@ const mapFileV6 = z.strictObject({
   next: z.string(),
 });
 
-/** The record of the current generation. */
+/**
+ * The map of the current generation.
+ *
+ * The current generation adds a state and a reason of their own, counts the
+ * archived claims and names the risk of the map.
+ */
+const mapFileV7 = z.strictObject({
+  schema_version: z.literal(7),
+  verdict: z.enum(["green", "red", "unknown", "vacant"]),
+  exit: z.number().int(),
+  claims: z.number().int().nonnegative(),
+  archived_claims: z.number().int().nonnegative(),
+  goal: goalFileSchema.nullable().default(null),
+  tool: z.strictObject({ class: z.string().min(1), fingerprint: z.string().min(1) }),
+  states: z.array(
+    z.strictObject({
+      id: z.string().min(1),
+      state: z.enum([
+        "holds",
+        "refuted",
+        "inconclusive",
+        "outdated",
+        "never-checked",
+        "waived",
+        "observed",
+      ]),
+      source_changed: z.boolean(),
+      reason: z
+        .enum([
+          "current",
+          "never-checked",
+          "source-changed",
+          "materials-changed",
+          "definition-changed",
+          "verifier-changed",
+          "environment-changed",
+          "expired",
+          "not-run",
+          "inconclusive",
+          "infrastructure-error",
+          "refuted",
+          "waived",
+          "tool-changed",
+          "observed",
+        ])
+        .optional(),
+    }),
+  ),
+  uncovered: z.array(z.string()),
+  coverage: coverageSchema,
+  risk_coverage: riskCoverageSchema,
+  next: z.string(),
+});
+
+/** The record of the generation before the current one. */
 const evidenceFileV6 = z.strictObject({
   schema_version: z.literal(6),
   claim_id: z.string().min(1),
@@ -169,6 +279,9 @@ const evidenceFileV6 = z.strictObject({
   evidence_ref: z.string().nullable().default(null),
   control_reach: z.string().nullable().default(null),
 });
+
+/** The record of the current generation. */
+const evidenceFileV7 = evidenceFileV6.extend({ schema_version: z.literal(7) });
 
 // ---------------------------------------------------------------------------
 // The fifth generation.
@@ -413,10 +526,68 @@ const UNKNOWN_PRODUCER = { class: "mathc", fingerprint: "" } as const;
  */
 export function readSpec(json: unknown): GenerationRead<Spec> {
   const version = schemaVersionOf(json);
-  if (version === 6) return { generation: 6, value: parseWith(specFileV6, json, "spec.json") };
+  if (version === 7) return { generation: 7, value: readSpecV7(json) };
+  if (version === 6) return { generation: 6, value: readSpecV6(json) };
   if (version === 5 || version === 4) return { generation: version, value: readSpecV5(json) };
   if (version === undefined) return readSpecLegacy(json);
   throw new Error(`unsupported schema_version ${version}`);
+}
+
+/**
+ * The specification of the current generation.
+ *
+ * The claim of this generation names its risk, so the reader keeps that
+ * risk and the words of the claim as they are written.
+ */
+function readSpecV7(json: unknown): Spec {
+  const file = parseWith(specFileV7, json, "spec.json");
+  return {
+    schema_version: file.schema_version,
+    environment: file.environment,
+    goal: file.goal,
+    claims: file.claims.map(claimOfV7),
+  };
+}
+
+function claimOfV7(claim: z.output<typeof claimFileV7>): Claim {
+  return {
+    id: claim.id,
+    text: claim.text,
+    scope: claim.scope,
+    source: claim.source,
+    owner: claim.owner,
+    requirements: claim.requirements,
+    falsifier: claim.falsifier,
+    register: claim.register,
+    control: claim.control,
+    waiver: claim.waiver,
+    environment: claim.environment,
+    risk: claim.risk,
+    archived: claim.archived,
+    risks: claim.risks,
+  };
+}
+
+/**
+ * The specification of the generation before the current one.
+ *
+ * That generation named no risk for a claim and kept no archived claim, so
+ * the reader carries both as what they were: an unknown risk and a claim
+ * that is not archived.
+ */
+function readSpecV6(json: unknown): Spec {
+  const file = parseWith(specFileV6, json, "spec.json");
+  return {
+    schema_version: file.schema_version,
+    environment: file.environment,
+    goal: file.goal,
+    claims: file.claims.map((claim) => ({
+      ...claim,
+      risk: null,
+      archived: false,
+      risks: [],
+    })),
+  };
 }
 
 /** The claim of the fifth generation, in the shape the console works with. */
@@ -431,6 +602,9 @@ function claimOfV5(claim: z.output<typeof claimFileV5>): Claim {
     falsifier: claim.falsifier,
     register: claim.register,
     control: claim.control,
+    risk: null,
+    archived: false,
+    risks: [],
     waiver: claim.waiver === null
       ? null
       : {
@@ -495,6 +669,9 @@ function claimOfLegacyV3(claim: z.output<typeof claimFileLegacyV3>): Claim {
     text: claim.subject,
     scope: claim.scope,
     source: null,
+    risk: null,
+    archived: false,
+    risks: [],
     // The only person that generation named for a claim is the person who
     // accepted it, so the owner of the claim is that person.
     owner: claim.accepted?.by ?? null,
@@ -512,6 +689,9 @@ function claimOfLegacyV4(claim: z.output<typeof claimFileLegacyV4>): Claim {
     text: claim.subject,
     scope: claim.scope,
     source: null,
+    risk: null,
+    archived: false,
+    risks: [],
     owner: claim.accepted?.by ?? null,
     requirements: claim.requirements,
     falsifier: claim.falsifier,
@@ -531,6 +711,7 @@ function claimOfLegacyV4(claim: z.output<typeof claimFileLegacyV4>): Claim {
  */
 export function readMap(json: unknown): GenerationRead<MathMap> {
   const version = schemaVersionOf(json);
+  if (version === 7) return { generation: 7, value: parseWith(mapFileV7, json, "mathc map") };
   if (version === 6) return { generation: 6, value: parseWith(mapFileV6, json, "mathc map") };
   if (version === 5) return { generation: 5, value: readMapV5(json) };
   if (version === undefined) return { generation: 4, value: readMapLegacy(json) };
@@ -606,6 +787,7 @@ const LEGACY_STATE_WORDS: Record<(typeof LEGACY_STATES)[number], MathMap["states
  */
 export function readEvidence(json: unknown, claims: Claim[]): GenerationRead<Evidence> {
   const version = schemaVersionOf(json);
+  if (version === 7) return { generation: 7, value: parseWith(evidenceFileV7, json, "evidence record") };
   if (version === 6) return { generation: 6, value: parseWith(evidenceFileV6, json, "evidence record") };
   if (version === 5) return { generation: 5, value: readEvidenceV5(json) };
   if (version === undefined) return readEvidenceLegacy(json, claims);
@@ -702,6 +884,7 @@ function secondsOf(value: string | number): number {
  * that was carried over is read as what it is.
  */
 export function journalPath(root: string, generation: Generation): string {
+  if (generation === 7) return `${root}/.math/v7/evidence.jsonl`;
   if (generation === 6) return `${root}/.math/v6/evidence.jsonl`;
   if (generation === 5) return `${root}/.math/v5/evidence.jsonl`;
   return `${root}/.math/trail.jsonl`;
