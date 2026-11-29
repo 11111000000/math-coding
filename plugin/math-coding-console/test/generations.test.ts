@@ -6,15 +6,21 @@ import {
   claimLegacyV3,
   claimLegacyV4,
   claimV5,
+  claimV7,
   evidenceLegacyV3,
   evidenceLegacyV4,
   evidenceV5,
+  evidenceV7,
   map,
   mapLegacy,
   mapV5,
+  mapV6,
+  mapV7,
   rawEvidence,
   specLegacy,
   specV5,
+  specV6,
+  specV7,
 } from "./fixtures";
 
 /**
@@ -28,10 +34,25 @@ import {
  */
 
 test("the specification of the current generation is read", () => {
-  const read = readSpec({ schema_version: 6, goal: null, claims: [claim()] });
-  assert.equal(read.generation, 6);
+  const read = readSpec(specV7());
+  assert.equal(read.generation, 7);
   assert.equal(read.value.claims.length, 1);
   assert.equal(read.value.claims[0]?.id, "hello");
+  // The current generation names the risk of a claim, and the console keeps
+  // that name.
+  assert.equal(read.value.claims[0]?.risk, "high");
+  assert.equal(read.value.claims[0]?.archived, false);
+  assert.deepEqual(read.value.claims[0]?.risks, ["cli", "delivery"]);
+});
+
+test("the specification of the generation before the current one keeps an unknown risk", () => {
+  const read = readSpec(specV6());
+  assert.equal(read.generation, 6);
+  // That generation named no risk, so the console carries the risk as
+  // unknown and does not choose a level for the claim.
+  assert.equal(read.value.claims[0]?.risk, null);
+  assert.equal(read.value.claims[0]?.archived, false);
+  assert.deepEqual(read.value.claims[0]?.risks, []);
 });
 
 test("the specification of the fifth generation is read and its dead fields are dropped", () => {
@@ -72,8 +93,16 @@ test("a specification of the generations before the fifth without claims is the 
 });
 
 test("a specification of a generation the console does not know is refused", () => {
-  assert.throws(() => readSpec({ schema_version: 7, goal: null, claims: [] }), /unsupported schema_version 7/);
+  assert.throws(() => readSpec({ schema_version: 8, goal: null, claims: [] }), /unsupported schema_version 8/);
   assert.throws(() => readSpec({ schema_version: 2, goal: null, claims: [] }), /unsupported schema_version 2/);
+});
+
+test("a field of another generation is refused in the claim of every generation", () => {
+  // The risk belongs to the current generation: a specification of the
+  // generation before it that carries a risk is refused instead of read.
+  assert.throws(() => readSpec({ schema_version: 6, goal: null, claims: [claimV7()] }), /validation/);
+  assert.throws(() => readSpec({ schema_version: 7, goal: null, claims: [{ ...claimV7(), kind: "acceptance" }] }), /validation/);
+  assert.throws(() => readSpec({ schema_version: 7, goal: null, claims: [{ ...claimV7(), phase: "pre-merge" }] }), /validation/);
 });
 
 test("a field of another generation is refused instead of ignored", () => {
@@ -84,9 +113,29 @@ test("a field of another generation is refused instead of ignored", () => {
 
 test("the map of the current generation is read with the observer it names", () => {
   const read = readMap(map([claim()]));
-  assert.equal(read.generation, 6);
+  assert.equal(read.generation, 7);
   assert.equal(read.value.tool.class, "mathc");
   assert.equal(read.value.tool.fingerprint.length, 64);
+  // The current generation counts the archived claims and names the risk.
+  assert.equal(read.value.archived_claims, 0);
+  assert.equal(read.value.coverage?.high, 1);
+  assert.deepEqual(read.value.risk_coverage?.high_risk_open, ["hello"]);
+});
+
+test("the state the current generation added is read as a state of its own", () => {
+  const read = readMap(mapV7());
+  assert.equal(read.generation, 7);
+  assert.equal(read.value.states[0]?.state, "observed");
+  assert.equal(read.value.states[0]?.reason, "observed");
+});
+
+test("the map of the generation before the current one is read as it is", () => {
+  const read = readMap(mapV6());
+  assert.equal(read.generation, 6);
+  assert.equal(read.value.tool.class, "mathc");
+  // That map counts no archived claim and names no risk.
+  assert.equal(read.value.archived_claims, undefined);
+  assert.equal(read.value.coverage, undefined);
 });
 
 test("a map of the current generation without the digest of the program is refused", () => {
@@ -127,12 +176,12 @@ test("the map of the fourth generation keeps the words of that generation", () =
 });
 
 test("a map of a generation the console does not know is refused", () => {
-  assert.throws(() => readMap({ ...map([claim()]), schema_version: 7 }), /unsupported schema_version 7/);
+  assert.throws(() => readMap({ ...map([claim()]), schema_version: 8 }), /unsupported schema_version 8/);
 });
 
 test("the record of the current generation is read with the producer it names", () => {
-  const read = readEvidence(rawEvidence(), [claim()]);
-  assert.equal(read.generation, 6);
+  const read = readEvidence(evidenceV7(), [claim()]);
+  assert.equal(read.generation, 7);
   assert.equal(read.value.tool.fingerprint.length, 64);
   assert.equal(read.value.independence, "fresh-context");
 });
@@ -168,10 +217,11 @@ test("the record of the fourth generation names its condition and its reach", ()
 });
 
 test("a record of a generation the console does not know is refused", () => {
-  assert.throws(() => readEvidence({ ...rawEvidence(), schema_version: 7 }, [claim()]), /unsupported evidence schema_version 7/);
+  assert.throws(() => readEvidence({ ...rawEvidence(), schema_version: 8 }, [claim()]), /unsupported evidence schema_version 8/);
 });
 
 test("the journal of a project is read in the place of its generation", () => {
+  assert.equal(journalPath("/project", 7), "/project/.math/v7/evidence.jsonl");
   assert.equal(journalPath("/project", 6), "/project/.math/v6/evidence.jsonl");
   assert.equal(journalPath("/project", 5), "/project/.math/v5/evidence.jsonl");
   assert.equal(journalPath("/project", 4), "/project/.math/trail.jsonl");

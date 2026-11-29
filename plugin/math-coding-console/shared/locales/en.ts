@@ -93,6 +93,7 @@ export const en = {
     claim_outdated: "outdated",
     claim_never_checked: "never checked",
     claim_waived: "waived",
+    claim_observed: "observed",
     claim_not_checkable: "not checkable",
     claim_accepted_by_person: "accepted by a person",
     outcome_pass: "pass",
@@ -124,6 +125,7 @@ export const en = {
     reason_refuted: "A current observation contradicted the claim.",
     reason_waived: "A recorded waiver covers the gap of this claim.",
     reason_tool_changed: "The recorded evidence was produced by another build of the tool: it still applies, but the observer has changed.",
+    reason_observed: "An existing check observed this claim, but no negative control was carried, so the claim is observed and not held.",
     reason_not_checkable: "No check of this generation can settle this claim.",
     source_changed: "source changed",
     source_not_reported: "source state not reported",
@@ -550,7 +552,7 @@ export const en = {
   },
 
   run: {
-    body: "This executes the verifier and negative-control commands declared by the project and appends evidence to .math/v6/. Controls use isolated copies; verifiers still execute project code.",
+    body: "This executes the verifier and negative-control commands declared by the project and appends evidence to .math/v7/. Controls use isolated copies; verifiers still execute project code.",
     scale: "Scale: {{claims}} claim(s) and {{commands}} check command(s) will run for this workspace.",
     never_automatic: "Refresh, graph navigation and automatic polling never perform this action. The server also requires Run checks to be enabled in plugin settings.",
     failed: "Run failed: {{error}}",

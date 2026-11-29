@@ -143,7 +143,7 @@ start_control \
   control_check \
   "the canonical schema must name the current generation" \
   "shared/domain.ts" \
-  's/z.literal(6)/z.literal(5)/g' \
+  's/z.literal(7)/z.literal(6)/g' \
   "test/contracts.test.ts"
 
 start_control \
@@ -160,7 +160,7 @@ start_control \
   control_check \
   "a generation the console does not know cannot be accepted" \
   "shared/schema.ts" \
-  's/schema_version: z.literal(6)/schema_version: z.number().int()/; s/if (version === 6) return { generation: 6, value: parseWith(specFileV6, json, "spec.json") };/if (version === 6 || version === 7) return { generation: 6, value: parseWith(specFileV6, json, "spec.json") };/' \
+  's/schema_version: z.literal(7)/schema_version: z.number().int()/g; s/if (version === 7) return { generation: 7, value: readSpecV7(json) };/if (version >= 7) return { generation: 7, value: readSpecV7(json) };/' \
   "test/generations.test.ts"
 
 # The map of a previous generation names no observer. The console says that
