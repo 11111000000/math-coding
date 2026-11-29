@@ -3,27 +3,10 @@
   "goal": {
     "text": "v7 makes evidence risk-scaled, portable, and useful for development",
     "scope": [
-      "lib/",
-      "format/",
-      "adapter/",
-      "bin/",
-      "test/",
-      "spec.json",
-      "flake.nix",
-      "GOAL.md",
-      "PHILOSOPHY.md",
-      "AXIOMS.md",
-      "README.md",
-      "AGENTS.md",
-      "docs/",
-      "dune-project",
-      "install.sh",
-      "skills/",
-      ".github/",
-      "site/",
-      "plugin/",
-      "console/",
-      "scripts/"
+      "lib/", "format/", "adapter/", "bin/", "test/", "spec.json",
+      "flake.nix", "GOAL.md", "PHILOSOPHY.md", "AXIOMS.md", "README.md",
+      "AGENTS.md", "docs/", "dune-project", "install.sh", "skills/",
+      ".github/", "site/", "plugin/", "console/", "scripts/"
     ],
     "by": "owner",
     "at": 1795387670,
@@ -33,25 +16,23 @@
     {
       "id": "core-laws",
       "text": "pure verdict laws and freshness",
-      "scope": [
-        "lib/",
-        "test/laws.ml"
-      ],
+      "scope": [ "lib/", "test/laws.ml" ],
       "source": {
         "kind": "madr",
         "path": "AXIOMS.md",
         "section": null,
-        "digest": "1a1f10208b5ae0314e8d0f8790650f21bccc573df6225d514750e2e421c40070",
+        "digest": "1236b66aa62d0a9a7ce4e2bf23cf70ceac7169a902ecdeb1001901909f922fa1",
         "review": {
           "by": "owner",
-          "reason": "the contract now names risk and observed states",
-          "at": 1795624542,
-          "previous_digest": "0e35be6987c5a1a59b52440e2805a456a8212e362e1fe1deea6b8ceae79b5984"
+          "reason": "the axioms of the seventh generation add the state Observed, the risk of the claim and the approval of the environment; the laws of the verdict and of the freshness stayed pure and the test of the laws covers the new states",
+          "at": 1795938996,
+          "previous_digest": "1a1f10208b5ae0314e8d0f8790650f21bccc573df6225d514750e2e421c40070"
         }
       },
       "owner": "owner",
       "risk": "high",
       "archived": false,
+      "risks": [ "verdict", "freshness" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -62,29 +43,28 @@
       "register": "fact",
       "control": "sh scripts/control-library.sh invert-boolean lib/verdict.ml",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": [
-        "verdict",
-        "freshness"
-      ]
+      "environment": "nix develop -c"
     },
     {
       "id": "strict-codecs",
       "text": "strict versioned JSON codecs",
-      "scope": [
-        "format/",
-        "test/spec_format.ml"
-      ],
+      "scope": [ "format/", "test/spec_format.ml" ],
       "source": {
         "kind": "madr",
         "path": "docs/ENGINEERING-PRACTICES.md",
         "section": null,
-        "digest": "ba8a5beb4b49d39eca7cba22a8bd470f59b7eff416bbb4cd10a7999468a152ed",
-        "review": null
+        "digest": "421ac55425fd359536de8bb780c93617e482167920c1b044dc315b01753d46cd",
+        "review": {
+          "by": "owner",
+          "reason": "the engineering practices were written after the claim; they name the strict codecs and the release ritual, and the codecs of the seventh generation refuse the unknown, the duplicate and the legacy field as the claim says",
+          "at": 1795938996,
+          "previous_digest": "ba8a5beb4b49d39eca7cba22a8bd470f59b7eff416bbb4cd10a7999468a152ed"
+        }
       },
       "owner": "owner",
       "risk": "high",
       "archived": false,
+      "risks": [ "format" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -95,23 +75,17 @@
       "register": "fact",
       "control": "sh scripts/control-library.sh drop-check format/json_helpers.ml",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": [
-        "format"
-      ]
+      "environment": "nix develop -c"
     },
     {
       "id": "cli-evidence",
       "text": "the CLI produces fresh independent evidence",
-      "scope": [
-        "bin/",
-        "adapter/",
-        "test/cli.ml"
-      ],
+      "scope": [ "bin/", "adapter/", "test/cli.ml" ],
       "source": null,
       "owner": "owner",
       "risk": "high",
       "archived": false,
+      "risks": [ "evidence", "cli" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -120,26 +94,19 @@
       ],
       "falsifier": "a claim holds without current independent evidence",
       "register": "fact",
-      "control": "sh scripts/control-library.sh invert-boolean bin/execution.ml",
+      "control": "sed -i 's/let changed = source_changed root claim in/let changed = source_changed root claim \\&\\& false in/' bin/evaluation.ml",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": [
-        "evidence",
-        "cli"
-      ]
+      "environment": "nix develop -c"
     },
     {
       "id": "adr-junit",
       "text": "ADR and JUnit are imported read-only with provenance",
-      "scope": [
-        "adapter/adr.ml",
-        "adapter/junit.ml",
-        "test/adr_junit.ml"
-      ],
+      "scope": [ "adapter/adr.ml", "adapter/junit.ml", "test/adr_junit.ml" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -150,26 +117,28 @@
       "register": "fact",
       "control": "sed -i 's/Omd.of_string (Io.read_file full_path)/Omd.of_string \"\"/' adapter/adr.ml",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": []
+      "environment": "nix develop -c"
     },
     {
       "id": "mcp-contract",
       "text": "MCP returns typed JSON-RPC results and actionable errors",
-      "scope": [
-        "bin/mcp.ml",
-        "test/mcp.ml"
-      ],
+      "scope": [ "bin/mcp.ml", "test/mcp.ml" ],
       "source": {
         "kind": "madr",
         "path": "docs/decisions/2026-11-26-risk-scaled-method.md",
         "section": null,
-        "digest": "8961a58da50bedcac0180d998bebc3d8a37a5bfd2d9a5fbba06a9ecbbbde62b0",
-        "review": null
+        "digest": "9ff8dfec0af8499e461b753b8bc429f8e375f69252d4cbc6c8da7146b7a371fc",
+        "review": {
+          "by": "owner",
+          "reason": "the risk-scaled method was decided after the claim and says nothing about the protocol of the MCP; the typed results and the actionable errors are proved by the test of the claim",
+          "at": 1795938996,
+          "previous_digest": "8961a58da50bedcac0180d998bebc3d8a37a5bfd2d9a5fbba06a9ecbbbde62b0"
+        }
       },
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [ "security", "agent-boundary" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -180,31 +149,31 @@
       "register": "fact",
       "control": "sed -i 's/let protocol_version = \"2026-07-28\"/let protocol_version = \"broken\"/' bin/mcp.ml",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": [
-        "security",
-        "agent-boundary"
-      ]
+      "environment": "nix develop -c"
     },
     {
       "id": "protected-stand",
       "text": "protected transitions and the measurement stand work on installed tools",
       "scope": [
-        "adapter/policy.ml",
-        "bin/stand.ml",
-        "test/policy.ml",
+        "adapter/policy.ml", "bin/stand.ml", "test/policy.ml",
         "test/stand.ml"
       ],
       "source": {
         "kind": "madr",
         "path": "docs/decisions/2026-11-26-risk-scaled-method.md",
         "section": null,
-        "digest": "8961a58da50bedcac0180d998bebc3d8a37a5bfd2d9a5fbba06a9ecbbbde62b0",
-        "review": null
+        "digest": "9ff8dfec0af8499e461b753b8bc429f8e375f69252d4cbc6c8da7146b7a371fc",
+        "review": {
+          "by": "owner",
+          "reason": "the risk-scaled method was decided after the claim; the protected transitions and the stand that finds the installed tool are proved by the tests of the claim",
+          "at": 1795938996,
+          "previous_digest": "8961a58da50bedcac0180d998bebc3d8a37a5bfd2d9a5fbba06a9ecbbbde62b0"
+        }
       },
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [ "security", "protected-transition" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -215,79 +184,55 @@
       "register": "fact",
       "control": "sed -i 's/match Sys.getenv_opt \"MATHC\" with/match Some \"\\/definitely-missing-mathc\" with/' bin/stand.ml",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": [
-        "security",
-        "protected-transition"
-      ]
+      "environment": "nix develop -c"
     },
     {
       "id": "flake-binary",
       "text": "installed mathc and stand work together",
-      "scope": [
-        "flake.nix",
-        "test/package_smoke.sh"
-      ],
+      "scope": [ "flake.nix", "test/package_smoke.sh" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/package_smoke.sh"
-        }
+        { "kind": "verifier", "spec": "sh test/package_smoke.sh" }
       ],
       "falsifier": "an installed tool cannot run or stand cannot find mathc",
       "register": "fact",
       "control": "sed -i 's/dune build --root . ${target}/dune build --root . missing-target/' flake.nix",
-      "waiver": null,
-      "risks": []
+      "waiver": null
     },
     {
       "id": "portable-package",
       "text": "portable mathc and stand run outside the Nix store",
-      "scope": [
-        "flake.nix",
-        "test/package_smoke.sh"
-      ],
+      "scope": [ "flake.nix", "test/package_smoke.sh" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [ "delivery", "portability" ],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/package_smoke.sh portable"
-        }
+        { "kind": "verifier", "spec": "sh test/package_smoke.sh portable" }
       ],
       "falsifier": "a portable binary needs Nix store paths or cannot run",
       "register": "fact",
       "control": "sed -i 's/dune build --root . bin\\/mathc.exe bin\\/stand.exe/dune build --root . missing-target/' flake.nix",
-      "waiver": null,
-      "risks": [
-        "delivery",
-        "portability"
-      ]
+      "waiver": null
     },
     {
       "id": "repository-lints",
       "text": "the repository keeps the shape the method needs: every module has its interface, the format layer loses no error silently, the legacy implementation is absent and the practices are written",
       "scope": [
-        "lib/",
-        "format/",
-        "adapter/",
-        "docs/ENGINEERING-PRACTICES.md",
-        "test/dune",
-        "test/helpers.ml",
-        "test/helpers.mli",
-        "test/repository_lints.ml",
-        "test/repository_control.ml"
+        "lib/", "format/", "adapter/", "docs/ENGINEERING-PRACTICES.md",
+        "test/dune", "test/helpers.ml", "test/helpers.mli",
+        "test/repository_lints.ml", "test/repository_control.ml"
       ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [ "method-shape" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -298,50 +243,34 @@
       "register": "fact",
       "control": "printf 'let broken = 0\\n' > lib/without_interface.ml",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": [
-        "method-shape"
-      ]
+      "environment": "nix develop -c"
     },
     {
       "id": "style-bounds",
       "text": "the size of the code stays within the bounds of the practices: the core, the format layer and the split CLI",
-      "scope": [
-        "lib/",
-        "format/",
-        "bin/",
-        "test/style_bounds.sh"
-      ],
+      "scope": [ "lib/", "format/", "bin/", "test/style_bounds.sh" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [ "maintainability" ],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/style_bounds.sh"
-        }
+        { "kind": "verifier", "spec": "sh test/style_bounds.sh" }
       ],
       "falsifier": "the core, the format layer or a module of them outgrows its bound",
       "register": "fact",
       "control": "printf 'val x : int\\n' > lib/long_module.mli && printf 'let x = 0\\n' > lib/long_module.ml && for i in $(seq 1 300); do printf 'let v%d = %d\\n' $i $i >> lib/long_module.ml; done",
-      "waiver": null,
-      "risks": [
-        "maintainability"
-      ]
+      "waiver": null
     },
     {
       "id": "agent-installer",
       "text": "local binaries, agent skill, and canonical methodology install cleanly",
-      "scope": [
-        "install.sh",
-        "skills/",
-        "test/agent_installer.ml"
-      ],
+      "scope": [ "install.sh", "skills/", "test/agent_installer.ml" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -352,19 +281,17 @@
       "register": "fact",
       "control": "sed -i 's|\"$skill_dir/references/METHODOLOGY.md\" 0644|\"$skill_dir/references/MISSING.md\" 0644|' install.sh",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": []
+      "environment": "nix develop -c"
     },
     {
       "id": "external-onboarding",
       "text": "an installed agent can integrate no-ADR and MADR projects",
-      "scope": [
-        "test/agent_onboarding.sh"
-      ],
+      "scope": [ "test/agent_onboarding.sh" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -375,20 +302,17 @@
       "register": "fact",
       "control": "sed -i 's/source_changed_marker=\"source changed\"/source_changed_marker=\"not found\"/' test/agent_onboarding.sh",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": []
+      "environment": "nix develop -c"
     },
     {
       "id": "ci-contract",
       "text": "the delivery workflow is valid",
-      "scope": [
-        ".github/workflows/ci.yml",
-        "scripts/build-package.sh"
-      ],
+      "scope": [ ".github/workflows/ci.yml", "scripts/build-package.sh" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [ "delivery" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -399,78 +323,65 @@
       "register": "fact",
       "control": "sed -i 's/^on:/onn:/' .github/workflows/ci.yml",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": [
-        "delivery"
-      ]
+      "environment": "nix develop -c"
     },
     {
       "id": "site-render",
       "text": "the published pages show the map of the tool - the verdict, the states, the coverage, the build that computed them and the legend of the reasons - and every published page names itself, both languages and the preview",
-      "scope": [
-        "site/"
-      ],
+      "scope": [ "site/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
-      "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh site/check.sh"
-        }
-      ],
+      "risks": [ "presentation" ],
+      "requirements": [ { "kind": "verifier", "spec": "sh site/check.sh" } ],
       "falsifier": "a claim is missing from the rendered map, a page shows a state that mathc map does not report, or a published page lacks its address, its alternates or its preview",
       "register": "fact",
       "control": "sed -i 's/(escape claim.id)/(escape \"tampered\")/' site/render.ml",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": [
-        "presentation"
-      ]
+      "environment": "nix develop -c"
     },
     {
       "id": "site-interface",
       "text": "on a phone screen the navigation keeps every item and every frame in both themes, the text and the state pills keep their measured contrast, and the English and the Russian pages are drawn by the same typefaces",
-      "scope": [
-        "site/"
-      ],
+      "scope": [ "site/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh site/check-ui.sh"
-        }
+        { "kind": "verifier", "spec": "sh site/check-ui.sh" }
       ],
       "falsifier": "a navigation item or a button is cut off on a phone screen, the text or a pill in one of the themes falls below the measured contrast, or the English and the Russian pages are drawn by different typefaces",
       "register": "fact",
       "control": "printf '\\nnav.site-nav .nav-inner { overflow: hidden; max-height: 26px; }\\n' >> site/src/assets/style.css",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": []
+      "environment": "nix develop -c"
     },
     {
       "id": "field-measurement",
       "text": "the apparatus of the field measurement is whole and runnable: the ledger accepts consistent records and rejects inconsistent comparisons, and the protocol declares what the measurement needs",
       "scope": [
-        "docs/measurements/",
-        "docs/UTILITY-MEASUREMENT.md",
-        "test/measurement_ledger.ml",
-        "test/dune"
+        "docs/measurements/", "docs/UTILITY-MEASUREMENT.md",
+        "test/measurement_ledger.ml", "test/dune"
       ],
       "source": {
         "kind": "madr",
         "path": "docs/measurements/BENCHMARK-PROTOCOL.md",
         "section": null,
-        "digest": "08879e16d373a75ef8f9f1b0cb888300f5511cbf50ecfa2661f50c3a76a6e60c",
-        "review": null
+        "digest": "28d738fd8b88514150b166ca0320a3045d0d63f1c1f50546bd30b963233ae1d3",
+        "review": {
+          "by": "owner",
+          "reason": "the protocol of the field measurement now declares the preregistration, the ledger and the pilot kit; the apparatus of the measurement is whole and runnable as the claim says",
+          "at": 1795939001,
+          "previous_digest": "08879e16d373a75ef8f9f1b0cb888300f5511cbf50ecfa2661f50c3a76a6e60c"
+        }
       },
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [ "usefulness", "measurement" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -485,11 +396,7 @@
       "register": "fact",
       "control": "sed -i 's/^## 2\\. Экспериментальные руки/## 2. Руки сравнения/' docs/measurements/BENCHMARK-PROTOCOL.md",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": [
-        "usefulness",
-        "measurement"
-      ]
+      "environment": "nix develop -c"
     },
     {
       "id": "console-trust-boundary",
@@ -502,6 +409,7 @@
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -511,20 +419,17 @@
       "falsifier": "the shared interface imports the host package directly, or the contracts of the host and of the page drift apart",
       "register": "fact",
       "control": "printf \"\\nimport { Icon } from \\\"@getpaseo/plugin/client/ui\\\";\\n\" >> plugin/math-coding-console/client/parts.tsx",
-      "waiver": null,
-      "risks": []
+      "waiver": null
     },
     {
       "id": "shell-output",
       "text": "the development shell keeps stdout free of prose, so the machine interface stays machine readable",
-      "scope": [
-        "test/shell_output.ml",
-        "flake.nix"
-      ],
+      "scope": [ "test/shell_output.ml", "flake.nix" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -535,20 +440,17 @@
       "register": "fact",
       "control": "sed -i 's/ >&2//' flake.nix",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": []
+      "environment": "nix develop -c"
     },
     {
       "id": "process-latency",
       "text": "the runner notices a finished child at once and never adds a delay of its own",
-      "scope": [
-        "adapter/process.ml",
-        "test/process.ml"
-      ],
+      "scope": [ "adapter/process.ml", "test/process.ml" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -559,19 +461,17 @@
       "register": "fact",
       "control": "sed -i 's/let pause = ref 0.002/let pause = ref 0.05/' adapter/process.ml",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": []
+      "environment": "nix develop -c"
     },
     {
       "id": "human-queue",
       "text": "the console opens with the queue of the human, and the queue takes the verdict and the state of every claim from the canonical map and computes neither",
-      "scope": [
-        "plugin/math-coding-console/client/"
-      ],
+      "scope": [ "plugin/math-coding-console/client/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -581,19 +481,17 @@
       "falsifier": "the queue derives the acceptance of the result or the state of a claim on its own",
       "register": "fact",
       "control": "sed -i 's/snapshot.map.verdict === \"green\"/snapshot.map.states.length > 0 \\&\\& snapshot.map.states.every((state) => state.state === \"holds\")/' plugin/math-coding-console/client/human-queue.ts",
-      "waiver": null,
-      "risks": []
+      "waiver": null
     },
     {
       "id": "workspace-preview",
       "text": "the console reads the files of the subject inside the repository and reads no file outside it",
-      "scope": [
-        "plugin/math-coding-console/server/"
-      ],
+      "scope": [ "plugin/math-coding-console/server/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -603,73 +501,64 @@
       "falsifier": "the console reads a file outside the repository",
       "register": "fact",
       "control": "sed -i 's/^  refuseOutside(rootReal, targetReal);$/  void targetReal;/' plugin/math-coding-console/server/workspace-file.ts",
-      "waiver": null,
-      "risks": []
+      "waiver": null
     },
     {
       "id": "dev-shell-ready",
       "text": "the development shell is ready for work: its tools come from the store, the node of the shell is taken from the binary cache, and the shell stays in the store",
       "scope": [
-        "flake.nix",
-        "scripts/keep-dev-shell.sh",
-        "test/dev_shell_smoke.sh"
+        "flake.nix", "scripts/keep-dev-shell.sh", "test/dev_shell_smoke.sh"
       ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/dev_shell_smoke.sh"
-        }
+        { "kind": "verifier", "spec": "sh test/dev_shell_smoke.sh" }
       ],
       "falsifier": "the node of the development shell is compiled from the sources, or the collector of garbage takes the shell away",
       "register": "fact",
       "control": "sed -i '/getOutput \"npm\"/d' flake.nix",
-      "waiver": null,
-      "risks": []
+      "waiver": null
     },
     {
       "id": "local-page",
       "text": "the local browser page is one interface: the bundle holds one copy of the shared interface and one copy of the data layer, and the page renders the queue of the human",
-      "scope": [
-        "console/",
-        "plugin/math-coding-console/"
-      ],
+      "scope": [ "console/", "plugin/math-coding-console/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh console/scripts/check-page.sh"
-        }
+        { "kind": "verifier", "spec": "sh console/scripts/check-page.sh" }
       ],
       "falsifier": "the page carries a second copy of the interface or of the data layer, or the page does not render the queue of the human",
       "register": "fact",
       "control": "sed -i 's/, \"@tanstack\\/react-query\"//' console/vite.config.ts",
-      "waiver": null,
-      "risks": []
+      "waiver": null
     },
     {
       "id": "human-decisions",
       "text": "the console shows the manual steps of the method and performs them through the program itself: the human decides, the program records",
-      "scope": [
-        "plugin/math-coding-console/",
-        "console/"
-      ],
+      "scope": [ "plugin/math-coding-console/", "console/" ],
       "source": {
         "kind": "madr",
         "path": "docs/decisions/2026-11-26-risk-scaled-method.md",
         "section": null,
-        "digest": "8961a58da50bedcac0180d998bebc3d8a37a5bfd2d9a5fbba06a9ecbbbde62b0",
-        "review": null
+        "digest": "9ff8dfec0af8499e461b753b8bc429f8e375f69252d4cbc6c8da7146b7a371fc",
+        "review": {
+          "by": "owner",
+          "reason": "the risk-scaled method keeps the decision of the human a decision of the human; the console shows the manual steps and performs them through the program as the claim says",
+          "at": 1795939001,
+          "previous_digest": "8961a58da50bedcac0180d998bebc3d8a37a5bfd2d9a5fbba06a9ecbbbde62b0"
+        }
       },
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [ "human-boundary" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -679,22 +568,17 @@
       "falsifier": "the console performs a step the canonical map does not offer, or it performs a decision without the explicit confirmation of the human",
       "register": "fact",
       "control": "sed -i 's/if (input.confirmation !== \"APPLY_HUMAN_DECISION\")/if (false)/' plugin/math-coding-console/server/core/operations.ts",
-      "waiver": null,
-      "risks": [
-        "human-boundary"
-      ]
+      "waiver": null
     },
     {
       "id": "host-sheet",
       "text": "the console opens the sheet of the host with the surface of the host inside it: the claim detail of the queue, the confirmation of a run, the decision of the method and the preview of a file stay readable in the host",
-      "scope": [
-        "plugin/math-coding-console/",
-        "console/"
-      ],
+      "scope": [ "plugin/math-coding-console/", "console/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -704,43 +588,36 @@
       "falsifier": "the sheet of the host draws a view that the host cannot draw, or the surface of the host is missing inside the sheet",
       "register": "fact",
       "control": "sed -i 's|<HostProvider value={host}>||; s|</HostProvider>||' plugin/math-coding-console/client/host/sheet.tsx",
-      "waiver": null,
-      "risks": []
+      "waiver": null
     },
     {
       "id": "i18n-report",
       "text": "the report of the bilingual console is in step with the work it describes: it keeps the sections it promises, names the catalogue of every language the console ships, and states the number of claims the project has",
       "scope": [
-        "docs/PLUGIN-I18N-REPORT-AND-PLAN.md",
-        "test/i18n_report.sh"
+        "docs/PLUGIN-I18N-REPORT-AND-PLAN.md", "test/i18n_report.sh"
       ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/i18n_report.sh"
-        }
+        { "kind": "verifier", "spec": "sh test/i18n_report.sh" }
       ],
       "falsifier": "the report states a number of claims, a language or a section the project does not have",
       "register": "fact",
       "control": "sed -i -E 's/[0-9]+ утверждени/0 утверждени/' docs/PLUGIN-I18N-REPORT-AND-PLAN.md",
-      "waiver": null,
-      "risks": []
+      "waiver": null
     },
     {
       "id": "console-permissions",
       "text": "the console names the permission that is closed and opens the settings of the host, so a closed button is never a button without a reason",
-      "scope": [
-        "plugin/math-coding-console/",
-        "console/"
-      ],
+      "scope": [ "plugin/math-coding-console/", "console/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -750,29 +627,22 @@
       "falsifier": "the console leaves a closed action unexplained, or offers no way to the settings that open it",
       "register": "fact",
       "control": "sed -i 's/switchLabel={t(\"settings.allow_run\")}/switchLabel=\"Run checks\"/' plugin/math-coding-console/client/permissions.tsx",
-      "waiver": null,
-      "risks": []
+      "waiver": null
     },
     {
       "id": "canon-integrity",
       "text": "the canonical documents of the method are intact: their numbered lists run from one to the last without a gap and without a repeat, and every document the canon names is there",
       "scope": [
-        "AXIOMS.md",
-        "PHILOSOPHY.md",
-        "GOAL.md",
-        "AGENTS.md",
-        "spec.json",
+        "AXIOMS.md", "PHILOSOPHY.md", "GOAL.md", "AGENTS.md", "spec.json",
         "skills/math-coding/references/METHODOLOGY.md",
-        "skills/math-coding/SKILL.md",
-        "docs/ENGINEERING-PRACTICES.md",
-        "docs/V5-DEFECT-CATALOG.md",
-        "test/canon.ml",
-        "test/dune"
+        "skills/math-coding/SKILL.md", "docs/ENGINEERING-PRACTICES.md",
+        "docs/V5-DEFECT-CATALOG.md", "test/canon.ml", "test/dune"
       ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -783,15 +653,13 @@
       "register": "fact",
       "control": "sed -i 's/^1\\. /2. /' AXIOMS.md",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": []
+      "environment": "nix develop -c"
     },
     {
       "id": "golden-corpus",
       "text": "the frozen corpus gives the same map on every build",
       "scope": [
-        "test/golden_corpus.ml",
-        "test/golden_corpus/p-green/spec.json",
+        "test/golden_corpus.ml", "test/golden_corpus/p-green/spec.json",
         "test/golden_corpus/p-green/subject.txt",
         "test/golden_corpus/p-green/evidence.jsonl",
         "test/golden_corpus/p-green/expected.json",
@@ -809,6 +677,7 @@
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -819,21 +688,19 @@
       "register": "fact",
       "control": "sed -i 's/\"verdict\": \"green\"/\"verdict\": \"red\"/' test/golden_corpus/p-green/expected.json",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": []
+      "environment": "nix develop -c"
     },
     {
       "id": "format-migration",
       "text": "a project of the previous version of the format is moved to this version, and no record of the journal is lost or invented",
       "scope": [
-        "adapter/migration.ml",
-        "bin/migrate.ml",
-        "test/migrate.ml"
+        "adapter/migration.ml", "bin/migrate.ml", "test/migrate.ml"
       ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -844,19 +711,17 @@
       "register": "fact",
       "control": "sed -i \"s/let evidence = Migration.rebind_definitions spec journals.evidence in/let evidence = [] in/\" bin/migrate.ml",
       "waiver": null,
-      "environment": "nix develop -c",
-      "risks": []
+      "environment": "nix develop -c"
     },
     {
       "id": "console-generations",
       "text": "the console reads the project in the schema of its own generation, names the generation it read, and fills nothing that the generation did not write",
-      "scope": [
-        "plugin/math-coding-console/shared/"
-      ],
+      "scope": [ "plugin/math-coding-console/shared/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -866,20 +731,17 @@
       "falsifier": "the console reads a generation as another one, or invents what that generation did not write",
       "register": "fact",
       "control": "sed -i 's/fingerprint: \"\" } as const;/fingerprint: \"a\".repeat(64) } as const;/' plugin/math-coding-console/shared/schema.ts",
-      "waiver": null,
-      "risks": []
+      "waiver": null
     },
     {
       "id": "console-as-a-whole",
       "text": "the console holds as a whole: the type checks of both projects, the whole suite of the plugin, the render check, the tests of the page and the build of the page pass together",
-      "scope": [
-        "plugin/math-coding-console/",
-        "console/"
-      ],
+      "scope": [ "plugin/math-coding-console/", "console/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [ "maintainability" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -889,27 +751,28 @@
       "falsifier": "a part of the console that no claim of an aspect covers fails while every part of it passes alone",
       "register": "fact",
       "control": "printf '\\nconst broken = ;\\n' >> console/src/main.tsx",
-      "waiver": null,
-      "risks": [
-        "maintainability"
-      ]
+      "waiver": null
     },
     {
       "id": "method-usefulness",
       "text": "the method measurably helps development",
-      "scope": [
-        "docs/measurements/BENCHMARK-PROTOCOL.md"
-      ],
+      "scope": [ "docs/measurements/BENCHMARK-PROTOCOL.md" ],
       "source": {
         "kind": "madr",
         "path": "docs/measurements/BENCHMARK-PROTOCOL.md",
         "section": null,
-        "digest": "08879e16d373a75ef8f9f1b0cb888300f5511cbf50ecfa2661f50c3a76a6e60c",
-        "review": null
+        "digest": "28d738fd8b88514150b166ca0320a3045d0d63f1c1f50546bd30b963233ae1d3",
+        "review": {
+          "by": "owner",
+          "reason": "the protocol of the field measurement was extended; the owner re-reads the preregistration as it is written now and attests that the field pilot stands as it is",
+          "at": 1795939001,
+          "previous_digest": "08879e16d373a75ef8f9f1b0cb888300f5511cbf50ecfa2661f50c3a76a6e60c"
+        }
       },
       "owner": "owner",
       "risk": "medium",
       "archived": false,
+      "risks": [ "usefulness" ],
       "requirements": [
         {
           "kind": "review",
@@ -920,61 +783,51 @@
       "falsifier": "the preregistered field pilot does not meet the acceptance criteria",
       "register": "judgment",
       "control": null,
-      "waiver": null,
-      "risks": [
-        "usefulness"
-      ]
+      "waiver": null
     },
     {
       "id": "control-library",
       "text": "the library of negative controls mutates common subjects",
       "scope": [
-        "scripts/control-library.sh",
-        "test/control_library.sh",
+        "scripts/control-library.sh", "test/control_library.sh",
         "test/control_library.ml"
       ],
       "source": null,
       "owner": "owner",
       "risk": "high",
       "archived": false,
+      "risks": [ "negative-control" ],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/control_library.sh"
-        }
+        { "kind": "verifier", "spec": "sh test/control_library.sh" }
       ],
       "falsifier": "a control leaves the subject unchanged",
       "register": "fact",
-      "control": "sh scripts/control-library.sh break-string test/control_library.sh",
-      "waiver": null,
-      "environment": null,
-      "risks": [
-        "negative-control"
-      ]
+      "control": "sed -i 's|if not condition/,+1d|if never condition/,+1d|' scripts/control-library.sh",
+      "waiver": null
     },
     {
       "id": "risk-lifecycle-adoption",
       "text": "the owner accepts risk-scaled claims and a bounded active lifecycle",
       "scope": [
-        "docs/decisions/2026-11-26-risk-scaled-method.md",
-        "lib/domain.ml",
-        "format/spec.ml",
-        "bin/commands.ml"
+        "docs/decisions/2026-11-26-risk-scaled-method.md", "lib/domain.ml",
+        "format/spec.ml", "bin/commands.ml"
       ],
       "source": {
         "kind": "madr",
         "path": "docs/decisions/2026-11-26-risk-scaled-method.md",
         "section": null,
-        "digest": "8961a58da50bedcac0180d998bebc3d8a37a5bfd2d9a5fbba06a9ecbbbde62b0",
-        "review": null
+        "digest": "9ff8dfec0af8499e461b753b8bc429f8e375f69252d4cbc6c8da7146b7a371fc",
+        "review": {
+          "by": "owner",
+          "reason": "the risk-scaled method was accepted on 2026-11-26 and implemented in the seventh generation; the owner re-attests the decision and the budget of the active claims as they are",
+          "at": 1795939001,
+          "previous_digest": "8961a58da50bedcac0180d998bebc3d8a37a5bfd2d9a5fbba06a9ecbbbde62b0"
+        }
       },
       "owner": "owner",
       "risk": "high",
       "archived": false,
-      "risks": [
-        "method",
-        "human-boundary"
-      ],
+      "risks": [ "method", "human-boundary" ],
       "requirements": [
         {
           "kind": "review",
@@ -985,8 +838,7 @@
       "falsifier": "the owner rejects risk scaling or the active-claim budget",
       "register": "judgment",
       "control": null,
-      "waiver": null,
-      "environment": null
+      "waiver": null
     }
   ]
 }
