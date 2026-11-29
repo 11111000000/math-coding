@@ -128,7 +128,7 @@ async function attempt(
   const reportsMathc5 = versionLines[0] === "mathc 5" &&
     (versionLines.length === 1 ||
       (versionLines.length === 2 && /^build [0-9a-f]{64}$/.test(versionLines[1] ?? "")));
-  if (!reportsMathc5 && generation === 6) {
+  if (!reportsMathc5 && generation === 7) {
     // The program of the current line reports its version. A program that
     // does not report it is not that program, and the console refuses it
     // before it runs it against the project.
