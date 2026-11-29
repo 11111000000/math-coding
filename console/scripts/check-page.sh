@@ -13,6 +13,7 @@
 #
 # Exit 0 - the page is one interface and it renders.
 # Exit 1 - the page carries a second copy or does not render.
+# Exit 3 - a step was killed and the page was not measured.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
@@ -34,18 +35,46 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
 # not touched again while a check runs, and the check does not spend the
 # network on every run.
 . "$ROOT/plugin/math-coding-console/scripts/console-packages.sh"
-console_packages_install "$PLUGIN"
-console_packages_install "$PAGE"
 
-(cd "$PAGE" && npm run build >/dev/null)
+# The rule of a step that was killed lives in one place: the death of a step
+# is not a measurement of the subject.
+. "$ROOT/plugin/math-coding-console/scripts/console-steps.sh"
+
+package_status=0
+page_status=0
+console_packages_install "$PLUGIN" || package_status=$?
+console_packages_install "$PAGE" || page_status=$?
+if [ "$package_status" -ne 0 ] || [ "$page_status" -ne 0 ]; then
+  console_step_note "check-page: the packages are not installed" "$package_status" "$page_status"
+  exit "$(console_step_exit "$package_status" "$page_status")"
+fi
+
+status=0
+(cd "$PAGE" && npm run build >/dev/null) || status=$?
+if [ "$status" -ne 0 ]; then
+  console_step_note "check-page: the build of the page failed" "$status"
+  exit "$(console_step_exit "$status")"
+fi
 
 # --- one copy of every package of the interface -----------------------------
 
 # The build with a source map names every module of the bundle and the
 # directory it came from. The script counts the directories one package was
 # taken from: one is enough.
-(cd "$PAGE" && npx vite build --sourcemap true --outDir "$work/dist" --emptyOutDir >/dev/null)
-if ! node "$PAGE/scripts/bundle-copies.mjs" "$work/dist/assets"; then
+status=0
+(cd "$PAGE" && npx vite build --sourcemap true --outDir "$work/dist" --emptyOutDir >/dev/null) || status=$?
+if [ "$status" -ne 0 ]; then
+  console_step_note "check-page: the build with a source map failed" "$status"
+  exit "$(console_step_exit "$status")"
+fi
+
+status=0
+node "$PAGE/scripts/bundle-copies.mjs" "$work/dist/assets" || status=$?
+if [ "$status" -ne 0 ]; then
+  if console_step_killed "$status"; then
+    console_step_note "check-page: the copies of the packages could not be counted" "$status"
+    exit 3
+  fi
   failures=$((failures + 1))
 fi
 
@@ -117,6 +146,11 @@ else
         fail "the page did not render the queue of the human"
       fi
     else
+      browser_status=$?
+      if console_step_killed "$browser_status"; then
+        console_step_note "check-page: the browser was killed and the page was not measured" "$browser_status"
+        exit 3
+      fi
       fail "the browser could not load the page"
     fi
   fi

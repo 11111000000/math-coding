@@ -25,6 +25,10 @@ export function verdictColor(theme: ConsoleTheme, verdict: Verdict): string {
 export function claimStateColor(theme: ConsoleTheme, state: ClaimState): string {
   switch (state) {
     case "holds": return theme.colors.statusSuccess;
+    // The observed state is neither a proof nor a gap: the check observed
+    // the claim without a negative control. It takes the colour of an
+    // information, not the colour of a success.
+    case "observed": return theme.colors.accent;
     case "refuted": return theme.colors.statusDanger;
     case "outdated":
     case "waived":
@@ -48,6 +52,7 @@ export function outcomeColor(theme: ConsoleTheme, outcome: EvidenceOutcome): str
 export function claimStateIcon(state: ClaimState): string {
   switch (state) {
     case "holds": return "Check";
+    case "observed": return "ScanSearch";
     case "refuted": return "X";
     case "inconclusive": return "CircleHelp";
     case "outdated": return "Clock3";
@@ -77,7 +82,8 @@ export function stateOrder(state: ClaimState): number {
     case "never-checked": return 4;
     case "waived": return 5;
     case "accepted-by-a-person": return 6;
-    case "holds": return 7;
+    case "observed": return 7;
+    case "holds": return 8;
   }
 }
 
@@ -104,6 +110,7 @@ const REASON_KEYS: Record<StateReason, MessageKey> = {
   refuted: "state.reason_refuted",
   waived: "state.reason_waived",
   "tool-changed": "state.reason_tool_changed",
+  "observed": "state.reason_observed",
   "not-checkable": "state.reason_not_checkable",
 };
 
@@ -153,6 +160,7 @@ const CLAIM_STATE_KEYS: Record<ClaimState, MessageKey> = {
   outdated: "state.claim_outdated",
   "never-checked": "state.claim_never_checked",
   waived: "state.claim_waived",
+  observed: "state.claim_observed",
   "not-checkable": "state.claim_not_checkable",
   "accepted-by-a-person": "state.claim_accepted_by_person",
 };
