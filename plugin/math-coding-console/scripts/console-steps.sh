@@ -1,0 +1,72 @@
+#!/bin/sh
+# The steps of a check can end without the subject being broken: the machine
+# kills a step when it runs out of budget, and the host kills build and test
+# work when the host is saturated. The death of a step is not a measurement
+# of the subject.
+#
+# The canon says what the code of a verifier means:
+#
+#   "Код verifier 0 означает pass, 1 — fail, 2 или 3 — inconclusive,
+#    126 или 127 — not-run. Сигнал, тайм-аут и другие коды —
+#    infrastructure-error."
+#
+# A check that turns the death of a step into its own code 1 refutes a claim
+# that is whole. The scripts keep the code of the step instead: the claim
+# stays unknown, and the next action of the map names it.
+#
+# Usage:
+#   . "$ROOT/plugin/math-coding-console/scripts/console-steps.sh"
+#   console_step_note "the message of the step" "$status"
+#   exit "$(console_step_exit "$status")"
+
+# console_step_exit STATUS...
+#   The exit code the script ends with. A measurement that was not completed
+#   - a step that could not start (126, 127) or a step that was killed (128
+#   and more) - ends with 3, so that the claim stays unknown. Otherwise the
+#   first code that is not zero is the exit code of the script.
+
+console_step_exit() {
+  result=0
+  incomplete=0
+  for status in "$@"; do
+    case "$status" in
+      0) ;;
+      126|127) incomplete=1 ;;
+      *)
+        if [ "$status" -ge 128 ]; then
+          incomplete=1
+        elif [ "$result" -eq 0 ]; then
+          result=$status
+        fi ;;
+    esac
+  done
+  if [ "$incomplete" -eq 1 ]; then
+    echo 3
+  else
+    echo "$result"
+  fi
+}
+
+# console_step_note MESSAGE STATUS...
+#   Says what happened to a step that did not pass. The message names the step
+#   the way the script names it. A step that was killed, or that could not
+#   start, did not measure the subject, and the message says so.
+
+console_step_note() {
+  message=$1
+  shift
+  printf '%s' "$message" >&2
+  for status in "$@"; do
+    case "$status" in
+      126|127)
+        printf '; the step could not start and the subject was not measured\n' >&2
+        return 0 ;;
+    esac
+    if [ "$status" -ge 128 ]; then
+      printf '; the step was killed by the signal %s and the subject was not measured\n' \
+        "$((status - 128))" >&2
+      return 0
+    fi
+  done
+  printf '\n' >&2
+}

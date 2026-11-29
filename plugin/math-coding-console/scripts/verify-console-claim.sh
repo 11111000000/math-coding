@@ -14,14 +14,18 @@ ROOT=$(CDPATH= cd -- "$(dirname "$0")/../../.." && pwd)
 PLUGIN="$ROOT/plugin/math-coding-console"
 PAGE="$ROOT/console"
 
+# The rule of a step that was killed lives in one place: the death of a step
+# is not a measurement of the subject.
+. "$ROOT/plugin/math-coding-console/scripts/console-steps.sh"
+
 status=0
 
 # The audit is a rule of the build: the shared interface may not name the host
 # package. It needs no packages, so a broken subject stops here.
-(cd "$PLUGIN" && npm run audit:client) || status=1
+(cd "$PLUGIN" && npm run audit:client) || status=$?
 if [ "$status" -ne 0 ]; then
-  echo "verify-console: the client audit failed" >&2
-  exit 1
+  console_step_note "verify-console: the client audit failed" "$status"
+  exit "$(console_step_exit "$status")"
 fi
 
 # The packages of both projects are installed one after another, the way
@@ -31,57 +35,63 @@ fi
 # not touched again while a check runs, and the check does not spend the
 # network on every run.
 . "$ROOT/plugin/math-coding-console/scripts/console-packages.sh"
-status=0
-console_packages_install "$PLUGIN" || status=1
-console_packages_install "$PAGE" || status=1
-if [ "$status" -ne 0 ]; then
-  echo "verify-console: the packages are not installed" >&2
-  exit 1
+plugin_status=0
+page_status=0
+console_packages_install "$PLUGIN" || plugin_status=$?
+console_packages_install "$PAGE" || page_status=$?
+if [ "$plugin_status" -ne 0 ] || [ "$page_status" -ne 0 ]; then
+  console_step_note "verify-console: the packages are not installed" "$plugin_status" "$page_status"
+  exit "$(console_step_exit "$plugin_status" "$page_status")"
 fi
 
 # The type checks do not read each other's results, so they run side by side.
-status=0
+plugin_status=0
+page_status=0
 (cd "$PLUGIN" && npm run typecheck) &
 plugin_typecheck=$!
 (cd "$PAGE" && npm run typecheck) &
 page_typecheck=$!
-wait "$plugin_typecheck" || status=1
-wait "$page_typecheck" || status=1
-if [ "$status" -ne 0 ]; then
-  echo "verify-console: a type check failed" >&2
-  exit 1
+wait "$plugin_typecheck" || plugin_status=$?
+wait "$page_typecheck" || page_status=$?
+if [ "$plugin_status" -ne 0 ] || [ "$page_status" -ne 0 ]; then
+  console_step_note "verify-console: a type check failed" "$plugin_status" "$page_status"
+  exit "$(console_step_exit "$plugin_status" "$page_status")"
 fi
 
 # The negative controls need the machine to themselves: each of them runs a
 # copy of the subject, and they are bounded by their own script.
-(cd "$PLUGIN" && npm run test:negative) || {
-  echo "verify-console: a negative control failed" >&2
-  exit 1
-}
+status=0
+(cd "$PLUGIN" && npm run test:negative) || status=$?
+if [ "$status" -ne 0 ]; then
+  console_step_note "verify-console: a negative control failed" "$status"
+  exit "$(console_step_exit "$status")"
+fi
 
 # The tests of the plugin and the check of the page follow, two at a time.
-status=0
+plugin_status=0
+render_status=0
 (cd "$PLUGIN" && npm test) &
 plugin_test=$!
 (cd "$PLUGIN" && npm run test:render) &
 plugin_render=$!
-wait "$plugin_test" || status=1
-wait "$plugin_render" || status=1
-if [ "$status" -ne 0 ]; then
-  echo "verify-console: a test of the plugin failed" >&2
-  exit 1
+wait "$plugin_test" || plugin_status=$?
+wait "$plugin_render" || render_status=$?
+if [ "$plugin_status" -ne 0 ] || [ "$render_status" -ne 0 ]; then
+  console_step_note "verify-console: a test of the plugin failed" "$plugin_status" "$render_status"
+  exit "$(console_step_exit "$plugin_status" "$render_status")"
 fi
 
-status=0
+page_status=0
+build_status=0
 (cd "$PAGE" && npm test) &
 page_test=$!
 (cd "$PAGE" && npm run build) &
 page_build=$!
-wait "$page_test" || status=1
-wait "$page_build" || status=1
-if [ "$status" -ne 0 ]; then
-  echo "verify-console: a test or the build of the page failed" >&2
-  exit 1
+wait "$page_test" || page_status=$?
+wait "$page_build" || build_status=$?
+if [ "$page_status" -ne 0 ] || [ "$build_status" -ne 0 ]; then
+  console_step_note "verify-console: a test or the build of the page failed" "$page_status" "$build_status"
+  exit "$(console_step_exit "$page_status" "$build_status")"
 fi
 
 echo "verify-console: PASS"
