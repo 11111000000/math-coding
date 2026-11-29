@@ -52,7 +52,8 @@ let reason_clauses_en =
     "refuted", "the check rejected the claim";
     "waived", "an accepted risk is in force";
     "tool-changed", "the tool that wrote the evidence is not the tool that reads it";
-    "copy-failed", "the check could not run in the copy of the control" ]
+    "copy-failed", "the check could not run in the copy of the control";
+    "observed", "the check passed without a negative control, so the claim is observed and not held" ]
 
 let reason_clauses_ru =
   [ "current", "свежее доказательство и пройденная проверка";
@@ -69,7 +70,8 @@ let reason_clauses_ru =
     "refuted", "проверка отвергла обязательство";
     "waived", "действует принятый риск";
     "tool-changed", "инструмент, записавший доказательство, не тот, который читает";
-    "copy-failed", "проверка не прошла в копии контроля" ]
+    "copy-failed", "проверка не прошла в копии контроля";
+    "observed", "проверка прошла без отрицательного контроля — утверждение наблюдается, а не держится" ]
 
 let labels_en = {
   lang = "en";
