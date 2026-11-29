@@ -11,8 +11,11 @@ import type { Claim, ClaimState, Evidence, EvidenceRecord, MathMap, Requirement 
  * dropped them when it wrote the next format.
  */
 export function claimV5(): Record<string, unknown> {
+  // That generation named no risk and kept no archived claim, so the file it
+  // writes carries neither.
+  const { risk: _risk, archived: _archived, risks: _risks, ...rest } = claim();
   return {
-    ...claim(),
+    ...rest,
     kind: "invariant",
     phase: "pre-merge",
     review_on: ["docs/adr.md"],
@@ -98,6 +101,11 @@ export function claim(overrides: Partial<Claim> = {}): Claim {
     register: "fact",
     control: "sed -i s/hello/broken/ scripts/hello.sh",
     waiver: null,
+    // A claim of the generations before the current one named no risk and
+    // was not archived, and the console carries both as they were.
+    risk: null,
+    archived: false,
+    risks: [],
     ...overrides,
   };
 }
@@ -117,15 +125,60 @@ export const unknownTool = { class: "mathc", fingerprint: "" };
 export function map(claims: Claim[], state: ClaimState = "holds"): MathMap {
   const verdict = claims.length === 0 ? "vacant" : state === "refuted" ? "red" : state === "holds" ? "green" : "unknown";
   return {
-    schema_version: 6,
+    schema_version: 7,
     verdict,
     exit: verdict === "green" ? 0 : verdict === "red" ? 1 : 3,
+    claims: claims.length,
+    archived_claims: 0,
+    goal: { text: "test the plugin", scope: ["scripts/", "test/"], by: "owner", at: 1_790_000_000, reason: null },
+    tool,
+    states: claims.map((item) => ({
+      id: item.id,
+      state,
+      source_changed: false,
+      reason: state === "observed" ? "observed" : "current",
+    })),
+    uncovered: [],
+    coverage: {
+      active_claims: claims.length,
+      archived_claims: 0,
+      low: 0,
+      medium: 0,
+      high: claims.length,
+      high_risk_open: claims.map((item) => item.id),
+      claim_budget: 8,
+      claim_excess: 0,
+      observed: claims.filter((item) => item.risk === null).length,
+      file_uncovered: 0,
+      semantic_risks: [],
+    },
+    risk_coverage: {
+      low: 0,
+      medium: 0,
+      high: claims.length,
+      high_risk_open: claims.map((item) => item.id),
+    },
+    next: verdict === "green" ? "next: scope covered" : "next: check the claim",
+  };
+}
+
+/**
+ * The map of the generation before the current one.
+ *
+ * That map counts no archived claim and names no risk: the fields of the
+ * current generation did not exist when it was written.
+ */
+export function mapV6(claims: Claim[] = [claim()], state: ClaimState = "holds"): Record<string, unknown> {
+  return {
+    schema_version: 6,
+    verdict: claims.length === 0 ? "vacant" : state === "refuted" ? "red" : state === "holds" ? "green" : "unknown",
+    exit: state === "refuted" ? 1 : state === "holds" ? 0 : 3,
     claims: claims.length,
     goal: { text: "test the plugin", scope: ["scripts/", "test/"], by: "owner", at: 1_790_000_000, reason: null },
     tool,
     states: claims.map((item) => ({ id: item.id, state, source_changed: false })),
     uncovered: [],
-    next: verdict === "green" ? "next: scope covered" : "next: check the claim",
+    next: "next: scope covered",
   };
 }
 
@@ -184,13 +237,117 @@ export function nestedClaim(): Claim {
 }
 
 /**
+ * The claim of the current generation.
+ *
+ * The current generation names the risk of a claim, says whether the claim
+ * is archived and names the semantic risks of the claim.
+ */
+export function claimV7(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "hello",
+    text: "the command prints hello",
+    scope: ["scripts/", "test/"],
+    source: null,
+    owner: "owner",
+    risk: "high",
+    archived: false,
+    requirements: [{ kind: "verifier", spec: "sh test/check.sh" }],
+    falsifier: "another text is accepted",
+    register: "fact",
+    control: "sed -i s/hello/broken/ scripts/hello.sh",
+    waiver: null,
+    environment: "nix develop -c",
+    risks: ["cli", "delivery"],
+    ...overrides,
+  };
+}
+
+/**
+ * The claim of the generation before the current one, as that generation
+ * writes it.
+ *
+ * That generation names no risk and keeps no archived claim, so the file it
+ * writes carries neither: a file that carries them belongs to another
+ * generation and is refused.
+ */
+export function claimFileV6(overrides: Partial<Claim> = {}): Record<string, unknown> {
+  const { risk: _risk, archived: _archived, risks: _risks, ...rest } = claim(overrides);
+  return rest;
+}
+
+/** The specification of the generation before the current one. */
+export function specV6(claims: Record<string, unknown>[] = [claimFileV6()]): Record<string, unknown> {
+  return {
+    schema_version: 6,
+    goal: { text: "test the plugin", scope: ["scripts/"], by: "owner", at: 1_790_000_000 },
+    claims,
+  };
+}
+
+/** The specification of the current generation. */
+export function specV7(claims: Record<string, unknown>[] = [claimV7()]): Record<string, unknown> {
+  return {
+    schema_version: 7,
+    goal: { text: "test the plugin", scope: ["scripts/"], by: "owner", at: 1_790_000_000 },
+    claims,
+  };
+}
+
+/**
+ * The map of the current generation.
+ *
+ * That map knows the state the current generation added: a claim that an
+ * existing check observed without a negative control is observed and not
+ * held. The map also counts the archived claims and names the risk of the
+ * map.
+ */
+export function mapV7(claims: Record<string, unknown>[] = [claimV7()], state = "observed"): Record<string, unknown> {
+  return {
+    schema_version: 7,
+    verdict: "unknown",
+    exit: 3,
+    claims: claims.length,
+    archived_claims: 0,
+    goal: { text: "test the plugin", scope: ["scripts/"], by: "owner", at: 1_790_000_000, reason: null },
+    tool,
+    states: claims.map((item) => ({ id: item.id, state, source_changed: false, reason: "observed" })),
+    uncovered: [],
+    coverage: {
+      active_claims: claims.length,
+      archived_claims: 0,
+      low: 0,
+      medium: 0,
+      high: claims.length,
+      high_risk_open: claims.map((item) => item.id),
+      claim_budget: 8,
+      claim_excess: 0,
+      observed: claims.length,
+      file_uncovered: 0,
+      semantic_risks: [{ label: "cli", claims: claims.length, open: claims.length }],
+    },
+    risk_coverage: {
+      low: 0,
+      medium: 0,
+      high: claims.length,
+      high_risk_open: claims.map((item) => item.id),
+    },
+    next: "next: review the claim",
+  };
+}
+
+/** The record of the current generation. */
+export function evidenceV7(overrides: Partial<Evidence> = {}): Evidence {
+  return { ...rawEvidence(), schema_version: 7, ...overrides };
+}
+
+/**
  * The map of the fifth generation.
  *
  * That map names no observer: the program of that generation did not put
  * its own digest into the map it wrote.
  */
 export function mapV5(claims: Claim[] = [claim()], state: ClaimState = "holds"): Record<string, unknown> {
-  const current = map(claims, state);
+  const current = mapV6(claims, state);
   const { tool: _tool, ...withoutTool } = current;
   return { ...withoutTool, schema_version: 5 };
 }
