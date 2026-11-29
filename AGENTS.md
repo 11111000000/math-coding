@@ -143,7 +143,7 @@ Scope и source paths не могут быть absolute, traversal или symlin
 
 v7 makes evidence risk-scaled, portable, and useful for development
 
-34 claim(s).
+35 claim(s).
 
 ```sh
 mathc run
