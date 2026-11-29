@@ -7,8 +7,18 @@ let with_copy root f =
         let* () =
           match Git.head_commit root with
           | Some _ ->
+              (* The clone of the tree borrows the objects of the tree instead of
+                 copying them. A copy of a hundred megabytes of history took
+                 1.8 s, and the battery of the project makes a copy for every
+                 claim: the objects were the price of the gate, not the price
+                 of the isolation. Git lends the objects as links, never writes
+                 into an object that exists and never prunes an object that is
+                 lent, so the copy keeps the whole history, the objects it adds
+                 are its own, and the tree keeps its own store. A filesystem
+                 that cannot lend a link falls back to a copy of its own: the
+                 copy is then slower, never different. *)
               let clone = Process.run ~timeout:60.0 ~root
-                (Printf.sprintf "git clone --no-hardlinks --no-checkout %s %s"
+                (Printf.sprintf "git clone --local --no-checkout %s %s"
                    (Filename.quote root) (Filename.quote checkout)) in
               if clone.code <> 0 then Error ("cannot clone the control tree: " ^ clone.stderr)
               else
