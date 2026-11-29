@@ -100,67 +100,53 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel root claim emi
           emit evidence;
           Inconclusive
       | Some _ ->
-          (* The check on the subject, in the working tree. *)
-          (* `None` is a check that was stopped: it is not an observation, and
-             the claim keeps the observation it had. *)
-          let live () : Domain.outcome option =
-            let result = Process.run ~timeout:verifier_timeout ~cancel ~root
-                (command_in_environment environment command)
-            in
-            if result.interrupted then None
-            else (
-              report_failure command result;
-              Some (if result.truncated then Domain.Infrastructure_error else result.outcome))
-          in
-          (* The control phase. The copy is taken before the check runs in the
-             working tree, so that it is the subject as it was and not the
-             subject with the traces of the check. The check must be able to
-             run in that copy at all: a copy that cannot run the check proves
-             nothing by failing, and every control over it looks proven. This
-             is the field case of a project whose dependencies are not in the
-             repository - there every check fails, and every control looks
-             proven. *)
+          (* The claim runs in its own copy of the tree. The copy is the tree
+             as it was: the content that the evidence binds to, with none of
+             the traces a check of another claim leaves behind. One claim per
+             copy is also what lets the claims of one run go at the same time
+             (the decision of 2026-11-28): two claims cannot share one tree,
+             because the checks write into _build, into node_modules and into
+             the site. A copy that cannot run the check at all is a faithful
+             copy of a tree whose check cannot run, so its failure is the
+             claim's own observation and not a broken instrument. *)
           (* `None` is a check that was stopped: it is not an observation, and
              the claim keeps the observation it had. *)
           let observed : (Domain.outcome * string option) option =
-            match claim.control with
-            | None ->
-                (* A check without a control is never confirmed: the machine
-                   proof is not available. *)
-                (match live () with
-                 | None -> None
-                 | Some Domain.Pass -> Some (Domain.Pass, None)
-                 | Some outcome -> Some (outcome, None))
-            | Some control ->
-                (match Isolated_run.with_copy root (fun copy ->
-                    (* The control phase. The copy is taken before the check
-                       runs in the working tree, so that it is the subject as
-                       it was and not the subject with the traces of the
-                       check. *)
-                    let control_phase () =
-                      (* The check must be able to run in the copy at all: a
-                         copy that cannot run it proves nothing by failing,
-                         and every control over it looks proven. This is the
-                         field case of a project whose dependencies are not in
-                         the repository - there every check fails, and every
-                         control looks proven. *)
-                      let unmodified =
-                        Process.run ~timeout:verifier_timeout ~cancel ~root:copy
-                          (command_in_environment environment command)
-                      in
-                      if unmodified.interrupted then None
-                      else if unmodified.code <> 0 then (
-                        report_failure ("verifier on the unmodified copy: " ^ command) unmodified;
-                        Some ((Domain.Inconclusive : Domain.outcome), Some "copy-failed"))
+            match Isolated_run.with_copy root (fun copy ->
+                (* The live check runs in the copy before anything is
+                   mutated: the subject is observed as it was, and the same
+                   run proves that the copy can run the check at all. *)
+                let live_result =
+                  Process.run ~timeout:verifier_timeout ~cancel ~root:copy
+                    (command_in_environment environment command)
+                in
+                if live_result.interrupted then None
+                else (
+                  report_failure command live_result;
+                  let live_outcome =
+                    if live_result.truncated then Domain.Infrastructure_error else live_result.outcome
+                  in
+                  match claim.control with
+                  | None ->
+                      (* A check without a control is never confirmed: the
+                         machine proof is not available. *)
+                      Some (live_outcome, None)
+                  | Some control ->
+                      if live_result.code <> 0 then Some (live_outcome, None)
                       else (
+                        (* The control phase runs in the same copy. The live
+                           check above already ran on the unmodified subject,
+                           so the old unmodified-copy run is not repeated:
+                           the work of a claim is the live check, the
+                           mutation and the check once more. *)
                         let before = Git.digest_of_scope copy ~scope:claim.scope in
                         let mutation = Process.run ~timeout:control_timeout ~cancel ~root:copy
                             (command_in_environment environment control)
                         in
-                        let after = Git.digest_of_scope copy ~scope:claim.scope in
                         if mutation.interrupted then None
                         else (
                           report_failure ("negative control: " ^ control) mutation;
+                          let after = Git.digest_of_scope copy ~scope:claim.scope in
                           let reach = if before = after then "nothing" else "subject" in
                           let check = Process.run ~timeout:verifier_timeout ~cancel ~root:copy
                               (command_in_environment environment command)
@@ -169,23 +155,23 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel root claim emi
                           else (
                             report_failure ("verifier after negative control: " ^ command) check;
                             if reach = "subject" && check.code = 1 then Some (Domain.Pass, Some reach)
-                            else Some ((Domain.Inconclusive : Domain.outcome), Some reach))))
-                    in
-                    match live () with
-                    | None -> None
-                    | Some Domain.Pass -> control_phase ()
-                    | Some outcome -> Some (outcome, None))
-                  with
+                            else Some ((Domain.Inconclusive : Domain.outcome), Some reach))))))
+                with
                 | Error error ->
-                    Printf.eprintf "mathc: control setup failed: %s\n" error;
+                    Printf.eprintf "mathc: the copy of the tree failed: %s\n" error;
                     Some (Domain.Infrastructure_error, None)
-                | Ok result -> result)
+                | Ok result -> result
           in
           match observed with
           | None ->
               if not quiet then Printf.printf "%s: the check was stopped\n" claim.id;
               Domain.Inconclusive
           | Some (outcome, reach) ->
+              (* The evidence binds to the content of the tree. Nothing runs
+                 in the tree itself any more - every check of every claim
+                 runs in a copy - so the digests of the tree are the digests
+                 the copy carried through the check, and the record stands
+                 for the subject the observation was made against. *)
               let evidence = evidence_for ?files root claim requirement command outcome reach in
               emit evidence;
               if not quiet then (

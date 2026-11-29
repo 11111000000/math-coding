@@ -195,7 +195,8 @@ let measure ?limit root =
              overhead of the method. *)
           let comparable =
             match protocol_work root before with
-            | Some protocol -> same_work protocol price_work
+            | Some protocol ->
+                same_work protocol price_work
             | None -> false
           in
           Some {

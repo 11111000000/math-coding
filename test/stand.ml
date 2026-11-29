@@ -64,10 +64,13 @@ let () =
       let stand = Filename.concat (Filename.dirname Sys.executable_name) "../bin/stand.exe" in
       let result = Process.run ~root (Printf.sprintf "%s %s" (Filename.quote stand) (Filename.quote root)) in
       check "stand measures the project" (result.code = 0);
-      (* The protocol runs the check of the claim once in the tree; the price arm
-         has to run it once more, inside the very same environment. *)
+      (* The protocol runs the check of the claim in a copy of the tree (the
+         decision of 2026-11-28), and the copy dies with the check, so the
+         marker of the protocol never reaches the tree. The price arm runs
+         the check once more, inside the very same environment, and its
+         marker is the one line the tree holds. *)
       check "the price arm runs the check inside the environment of the claim"
-        (written_lines (Filename.concat root "marker-own") = 2);
+        (written_lines (Filename.concat root "marker-own") = 1);
       (* A claim without an environment runs the check as it is declared. The
          price arm must not invent one, so the marker stays empty. *)
       check "the price arm does not invent an environment where none is declared"
@@ -149,26 +152,41 @@ let () =
          stops there as well, so the second alternative is run by neither. *)
       check "the second alternative is not measured"
         (written_lines (Filename.concat root "marker-second") = 0);
+      (* The protocol's line lives in the copy of the tree and dies with it;
+         the line in the tree is the price arm's. *)
       check "the first alternative is measured by both arms"
-        (written_lines (Filename.concat root "marker-first") = 2);
+        (written_lines (Filename.concat root "marker-first") = 1);
       check "the ratio is computed over the same work"
         (contains result.stdout "cost:");
       print_endline "stand-same-work: PASS")
 
-(* The two arms can still drift apart: a check that does not give the same
-   answer twice is measured differently by the protocol and by the price arm.
-   The measurement then says so instead of reporting a difference that is not
-   the overhead of the method. *)
+(* The two arms can still drift apart: the protocol runs the check in a copy
+   of the tree, and the copy does not carry the files the tree ignores. A
+   check that reads ignored state answers one question in the copy and
+   another in the tree, and the measurement says so instead of reporting a
+   difference that is not the overhead of the method. *)
 let () =
   with_repo (fun root ->
       ignore (run root "init");
       write root "subject.txt" "expected\n";
+      (* The ignored file is the state of the tree alone: a copy stages what
+         git tracks and nothing else. *)
+      write root ".gitignore" "marker-flaky\n";
+      write root "marker-flaky" "the state of the tree\n";
+      (* The arms have to drift on the state the copy does not carry. The
+         claim carries no control, so the protocol observes the first
+         alternative inside the copy - where the ignored file does not
+         exist - and stops there. The price arm runs the same first
+         alternative in the tree, where the ignored file does exist, fails
+         on it and has to run the second one. The sets of the checks the
+         two arms ran differ, and the measurement says so instead of
+         reporting a difference that is not the overhead of the method. *)
       let spec =
         { goal = Some { text = "the arms have to do the same work";
                         scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None };
-          claims = [ alternatives "one"
-                       "test ! -f marker-flaky && touch marker-flaky"
-                       "echo second >> marker-second; grep -q expected subject.txt" ];
+          claims = [ { (alternatives "one" "test ! -f marker-flaky"
+                          "echo second >> marker-second; grep -q expected subject.txt") with
+                       control = None } ];
           environment = None }
       in
       write root "spec.json" (Yojson.Safe.pretty_to_string (Spec.to_json spec));
