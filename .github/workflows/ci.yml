@@ -102,16 +102,30 @@ jobs:
       - name: Fetch the toolchain of the static build
         run: |
           set -uo pipefail
-          lock="${{ hashFiles('flake.lock') }}"
-          url="https://github.com/11111000000/math-coding/releases/download/ci-toolchain-$lock"
-          if curl -sfL "$url/static-toolchain-store.tar.zst" -o /tmp/store.tar.zst && \
-             curl -sfL "$url/ci-toolchain-db.tar.zst" -o /tmp/db.tar.zst; then
-            tar --use-compress-program='zstd -d' -xf /tmp/store.tar.zst -C /
-            nix-store --load-db < <(zstd -dc /tmp/db.tar.zst)
-            echo "the toolchain of the static build is imported"
-          else
+          # The closure of the static toolchain is published under the name of
+          # the lock it belongs to. Two names name the same file: the digest
+          # of the platform and the digest of the sum. The step takes the
+          # first one that is published, so the name a person gives the
+          # release and the name the platform computes can both be right.
+          hash="${{ hashFiles('flake.lock') }}"
+          sum=$(sha256sum flake.lock | cut -c1-12)
+          imported=no
+          for name in "$hash" "$sum"; do
+            url="https://github.com/11111000000/math-coding/releases/download/ci-toolchain-$name"
+            # The closure is imported through the daemon: the user of the
+            # runner cannot write into the store itself, and the daemon
+            # registers the paths it receives.
+            if curl -sfL "$url/static-toolchain-store-nar.tar.zst" -o /tmp/store.nar.zst &&
+               zstd -dc /tmp/store.nar.zst | nix-store --import; then
+              echo "the toolchain of the static build is imported ($name)"
+              imported=yes
+              break
+            fi
+          done
+          if [ "$imported" = "no" ]; then
             echo "the published toolchain is not there; the build falls back to the sandbox" >&2
           fi
+          true
 
       # The nix daemon starts with the stack of the runner: eight megabytes,
       # hard. Its builders inherit that limit, and the static runtime of
@@ -219,16 +233,30 @@ jobs:
       - name: Fetch the toolchain of the static build
         run: |
           set -uo pipefail
-          lock="${{ hashFiles('flake.lock') }}"
-          url="https://github.com/11111000000/math-coding/releases/download/ci-toolchain-$lock"
-          if curl -sfL "$url/static-toolchain-store.tar.zst" -o /tmp/store.tar.zst && \
-             curl -sfL "$url/ci-toolchain-db.tar.zst" -o /tmp/db.tar.zst; then
-            tar --use-compress-program='zstd -d' -xf /tmp/store.tar.zst -C /
-            nix-store --load-db < <(zstd -dc /tmp/db.tar.zst)
-            echo "the toolchain of the static build is imported"
-          else
+          # The closure of the static toolchain is published under the name of
+          # the lock it belongs to. Two names name the same file: the digest
+          # of the platform and the digest of the sum. The step takes the
+          # first one that is published, so the name a person gives the
+          # release and the name the platform computes can both be right.
+          hash="${{ hashFiles('flake.lock') }}"
+          sum=$(sha256sum flake.lock | cut -c1-12)
+          imported=no
+          for name in "$hash" "$sum"; do
+            url="https://github.com/11111000000/math-coding/releases/download/ci-toolchain-$name"
+            # The closure is imported through the daemon: the user of the
+            # runner cannot write into the store itself, and the daemon
+            # registers the paths it receives.
+            if curl -sfL "$url/static-toolchain-store-nar.tar.zst" -o /tmp/store.nar.zst &&
+               zstd -dc /tmp/store.nar.zst | nix-store --import; then
+              echo "the toolchain of the static build is imported ($name)"
+              imported=yes
+              break
+            fi
+          done
+          if [ "$imported" = "no" ]; then
             echo "the published toolchain is not there; the build falls back to the sandbox" >&2
           fi
+          true
 
       # The nix daemon starts with the stack of the runner: eight megabytes,
       # hard. Its builders inherit that limit, and the static runtime of
