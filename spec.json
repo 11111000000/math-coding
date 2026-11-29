@@ -94,7 +94,7 @@
       ],
       "falsifier": "a claim holds without current independent evidence",
       "register": "fact",
-      "control": "sh scripts/control-library.sh invert-boolean bin/execution.ml",
+      "control": "sed -i 's/let changed = source_changed root claim in/let changed = source_changed root claim \\&\\& false in/' bin/evaluation.ml",
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -802,7 +802,7 @@
       ],
       "falsifier": "a control leaves the subject unchanged",
       "register": "fact",
-      "control": "sh scripts/control-library.sh break-string test/control_library.sh",
+      "control": "sed -i 's|if not condition/,+1d|if never condition/,+1d|' scripts/control-library.sh",
       "waiver": null
     },
     {
