@@ -41,7 +41,7 @@
       ],
       "falsifier": "a broken verdict or freshness rule passes",
       "register": "fact",
-      "control": "sh scripts/control-library.sh invert-boolean lib/verdict.ml",
+      "control": "sed -i 's/| Red, _ | _, Red -> Red/| Red, _ | _, Red -> Unknown/' lib/verdict.ml",
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -73,7 +73,7 @@
       ],
       "falsifier": "an unknown, duplicate, or legacy-invalid field is accepted",
       "register": "fact",
-      "control": "sh scripts/control-library.sh drop-check format/json_helpers.ml",
+      "control": "sed -i 's/not (List.mem key allowed)/not (List.mem key allowed) \\&\\& false/' format/json_helpers.ml",
       "waiver": null,
       "environment": "nix develop -c"
     },
