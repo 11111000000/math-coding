@@ -47,6 +47,22 @@ console_step_exit() {
   fi
 }
 
+# console_step_killed STATUS
+#   0 when the step was killed or could not start, 1 when it failed on its
+#   own. A script asks it before it counts a defect: a step that was killed
+#   did not measure the subject, and a defect that was not measured must not
+#   refute a claim that is whole.
+
+console_step_killed() {
+  case "$1" in
+    126|127) return 0 ;;
+  esac
+  if [ "$1" -ge 128 ]; then
+    return 0
+  fi
+  return 1
+}
+
 # console_step_note MESSAGE STATUS...
 #   Says what happened to a step that did not pass. The message names the step
 #   the way the script names it. A step that was killed, or that could not
