@@ -12,7 +12,21 @@ trap 'rm -rf "$WORK"' EXIT
 # A filter names the check whose controls are wanted. Without it every control
 # of the plugin runs. The filter keeps a focused verifier to its own controls,
 # so the controls of one subject do not stand in for the controls of another.
+# The filter may name several checks, separated by spaces: a focused
+# verifier of an aspect may run the checks of more than one file.
 FILTER=${1:-}
+
+# filter_covers TARGET
+#   0 when the filter names the target. The filter names the checks of one
+#   aspect, and a control belongs to the aspect whose check it breaks.
+filter_covers() {
+  for wanted in $FILTER; do
+    if [ "$1" = "$wanted" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
 
 # The bound keeps the controls from crowding the machine they run on.
 MAX_JOBS=${MATHC_NEGATIVE_JOBS:-3}
@@ -102,7 +116,7 @@ start_control() {
   for argument in "$@"; do
     target=$argument
   done
-  if [ -n "$FILTER" ] && [ "$target" != "$FILTER" ]; then
+  if [ -n "$FILTER" ] && ! filter_covers "$target"; then
     return 0
   fi
   TOTAL=$((TOTAL + 1))
@@ -300,6 +314,16 @@ start_control \
   "shared/human-actions.ts" \
   's/"record", action.claimId, action.authority, "--by", by/"record", action.claimId, action.authority, "--who", by/' \
   "test/human-decision.test.ts"
+
+# The files of the subject live inside the repository, and the console reads
+# no file outside it. A console that reads a file of the machine would show
+# the state of something the project does not claim.
+start_control \
+  control_check \
+  "the console reads no file outside the workspace" \
+  "server/workspace-file.ts" \
+  's/^  refuseOutside(rootReal, targetReal);$/  void targetReal;/' \
+  "test/workspace-file.test.ts"
 
 # The acceptance of the result follows the verdict of the map. A panel that
 # derives it from the states of the claims would report a green conclusion
