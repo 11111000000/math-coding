@@ -21,9 +21,15 @@
 
 # console_step_exit STATUS...
 #   The exit code the script ends with. A measurement that was not completed
-#   - a step that could not start (126, 127) or a step that was killed (128
-#   and more) - ends with 3, so that the claim stays unknown. Otherwise the
-#   first code that is not zero is the exit code of the script.
+#   - a step that could not start (126, 127), a step that was killed (128
+#   and more) or a step that said it could not measure (3) - ends with 3, so
+#   that the claim stays unknown.
+#
+#   A step that failed on its own ends the script with 1, and the claim is
+#   refuted. The code of the step is not the code of the verifier: the type
+#   check of a project ends with 2 when it finds an error, and a script that
+#   ended with 2 would tell the method that it could not measure. It did
+#   measure, and it measured a broken subject.
 
 console_step_exit() {
   result=0
@@ -31,7 +37,8 @@ console_step_exit() {
   for status in "$@"; do
     case "$status" in
       0) ;;
-      126|127) incomplete=1 ;;
+      1|2) result=1 ;;
+      3|126|127) incomplete=1 ;;
       *)
         if [ "$status" -ge 128 ]; then
           incomplete=1

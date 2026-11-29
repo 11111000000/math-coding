@@ -25,7 +25,11 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
 . "$root/plugin/math-coding-console/scripts/console-steps.sh"
 [ "$(console_step_exit 0)" = 0 ]
 [ "$(console_step_exit 1)" = 1 ]
-[ "$(console_step_exit 2)" = 2 ]
+# A step that failed on its own refutes the claim, whatever code it ended
+# with: the type check of a project ends with 2 when it finds an error, and
+# a script that ended with 2 would tell the method that it could not
+# measure. It did measure, and it measured a broken subject.
+[ "$(console_step_exit 2)" = 1 ]
 [ "$(console_step_exit 3)" = 3 ]
 [ "$(console_step_exit 126)" = 3 ]
 [ "$(console_step_exit 143)" = 3 ]
@@ -81,6 +85,14 @@ kill_tsx() {
 #   The step of the copy of the plugin fails on its own.
 fail_tsx() {
   printf '#!/bin/sh\nexit 1\n' > "$1/plugin/math-coding-console/node_modules/.bin/tsx"
+  chmod +x "$1/plugin/math-coding-console/node_modules/.bin/tsx"
+}
+
+# fail_with_two_tsx COPY
+#   The step of the copy of the plugin fails with the code of the type check
+#   of a project that found an error.
+fail_with_two_tsx() {
+  printf '#!/bin/sh\nexit 2\n' > "$1/plugin/math-coding-console/node_modules/.bin/tsx"
   chmod +x "$1/plugin/math-coding-console/node_modules/.bin/tsx"
 }
 
@@ -184,6 +196,14 @@ for name in verify-console-permissions.sh verify-host-sheet.sh verify-human-deci
   fail_tsx "$copy"
   expect_failed "$copy/plugin/math-coding-console/scripts/$name" "$copy.log"
 done
+
+# The step failed with the code of a type check that found an error: the
+# claim is refuted as well, and the check does not say that it could not
+# measure.
+copy="$work/failed-with-two"
+make_copy "$copy" "exit 0" "exit 0"
+fail_with_two_tsx "$copy"
+expect_failed "$copy/plugin/math-coding-console/scripts/verify-console-generations.sh" "$copy.log"
 
 # --- the page ---------------------------------------------------------------
 
