@@ -17,6 +17,9 @@
 
 - `schema_version` спецификации и evidence — 7.
 - Журналы переезжают в `.math/v7/`.
+- Копия дерева для отрицательного контроля берёт объекты git у дерева
+  ссылками, а не копирует их: копия готовится за 0.15 с вместо 1.8 с, и
+  батарея (35 утверждений) теряет около минуты.
 - `map --json` показывает primary `coverage`: risk coverage, semantic risks,
   high-risk open claims, `Observed`, claim budget и advisory file coverage.
 - MCP `run` и `add` возвращают structured approval provenance и
