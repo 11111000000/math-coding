@@ -4,7 +4,7 @@ import { claimSchema, evidenceSchema, mapSchema, specSchema } from "../shared/do
 import { preferences, snapshotRpc } from "../shared/contracts";
 import { readMap, readSpec } from "../shared/schema";
 import { linkEvidence, parseTrail } from "../server/evidence";
-import { claim, evidence, map, nestedClaim, rawEvidence, unknownTool } from "./fixtures";
+import { claim, evidence, map, mapV6, nestedClaim, rawEvidence, unknownTool } from "./fixtures";
 
 /**
  * A waiver as the specification carries it.
@@ -52,8 +52,8 @@ test("rejects unknown fields and unsupported schema versions", () => {
  * notice.
  */
 test("a generation the console does not know is refused", () => {
-  assert.throws(() => readMap({ ...map([claim()]), schema_version: 7 }), /unsupported schema_version 7/);
-  assert.throws(() => readSpec({ schema_version: 7, goal: null, claims: [] }), /unsupported schema_version 7/);
+  assert.throws(() => readMap({ ...map([claim()]), schema_version: 8 }), /unsupported schema_version 8/);
+  assert.throws(() => readSpec({ schema_version: 8, goal: null, claims: [] }), /unsupported schema_version 8/);
 });
 
 /**
@@ -64,7 +64,7 @@ test("a generation the console does not know is refused", () => {
  * the project or naming a build of its own.
  */
 test("the map of a previous generation is read with an unknown observer", () => {
-  const { tool: _tool, ...withoutTool } = map([claim()]);
+  const { tool: _tool, ...withoutTool } = mapV6([claim()]);
   const parsed = readMap({ ...withoutTool, schema_version: 5 });
   assert.equal(parsed.generation, 5);
   assert.equal(parsed.value.tool.fingerprint, "");

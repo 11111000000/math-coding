@@ -9,6 +9,13 @@ export const CLAIM_STATES = [
   "never-checked",
   "waived",
   /**
+   * The current generation added a state the one before it did not know: a
+   * claim that an existing check observed without a negative control. It is
+   * not a proof and it is not a gap, so the console gives it its own word
+   * instead of borrowing the word of a proof or of a failure.
+   */
+  "observed",
+  /**
    * The generations before the current one knew a state the current one does
    * not: a claim that no check can settle. The console keeps the word of the
    * generation it read, because "nothing can check this" and "the check did
@@ -32,13 +39,22 @@ export const EVIDENCE_OUTCOMES = [
 export const INDEPENDENCE_LEVELS = ["self", "fresh-context", "external"] as const;
 
 /**
+ * The risk of a claim, as the current generation names it.
+ *
+ * A claim of the generations before the current one named no risk. The
+ * console carries that as unknown: it does not guess a level for a claim
+ * whose generation did not choose one.
+ */
+export const CLAIM_RISKS = ["low", "medium", "high"] as const;
+
+/**
  * The generations a project can be written in.
  *
- * The current generation is the sixth. The fifth is the line before it, and
- * the third and the fourth are the generations that wrote their files
- * without numbering them.
+ * The current generation is the seventh. The sixth is the line before it,
+ * the fifth is the line before that, and the third and the fourth are the
+ * generations that wrote their files without numbering them.
  */
-export const GENERATIONS = [3, 4, 5, 6] as const;
+export const GENERATIONS = [3, 4, 5, 6, 7] as const;
 
 export type Generation = (typeof GENERATIONS)[number];
 
@@ -48,6 +64,7 @@ export const generationSchema = z.union([
   z.literal(4),
   z.literal(5),
   z.literal(6),
+  z.literal(7),
 ]);
 
 /**
@@ -71,6 +88,9 @@ export const STATE_REASONS = [
   "refuted",
   "waived",
   "tool-changed",
+  // The current generation added this reason: the check observed the claim
+  // and carried no negative control, so the claim is observed and not held.
+  "observed",
   // The fifth generation knew this reason and the current one does not: a
   // claim that no check can settle.
   "not-checkable",
@@ -115,6 +135,41 @@ export const mapStateSchema = z.strictObject({
   reason: stateReasonSchema.optional(),
 });
 
+/**
+ * The coverage of a map of the current generation.
+ *
+ * The map of the generations before the current one carries no coverage:
+ * the console shows what the map says and does not count what it does not
+ * say.
+ */
+export const coverageSchema = z.strictObject({
+  active_claims: z.number().int().nonnegative(),
+  archived_claims: z.number().int().nonnegative(),
+  low: z.number().int().nonnegative(),
+  medium: z.number().int().nonnegative(),
+  high: z.number().int().nonnegative(),
+  high_risk_open: z.array(z.string()),
+  claim_budget: z.number().int().nonnegative(),
+  claim_excess: z.number().int().nonnegative(),
+  observed: z.number().int().nonnegative(),
+  file_uncovered: z.number().int().nonnegative(),
+  semantic_risks: z.array(
+    z.strictObject({
+      label: z.string().min(1),
+      claims: z.number().int().nonnegative(),
+      open: z.number().int().nonnegative(),
+    }),
+  ),
+});
+
+/** The coverage of the map by the risk of the claims. */
+export const riskCoverageSchema = z.strictObject({
+  low: z.number().int().nonnegative(),
+  medium: z.number().int().nonnegative(),
+  high: z.number().int().nonnegative(),
+  high_risk_open: z.array(z.string()),
+});
+
 export const mapSchema = z.strictObject({
   // The generation of the map. The map of a project of an earlier
   // generation carries the number of that generation, so the reader knows
@@ -132,6 +187,12 @@ export const mapSchema = z.strictObject({
   states: z.array(mapStateSchema),
   uncovered: z.array(z.string()),
   next: z.string(),
+  // The current generation counts the archived claims and names the risk of
+  // the map. The generations before it carry neither, and the console does
+  // not invent what a generation does not carry.
+  archived_claims: z.number().int().nonnegative().optional(),
+  coverage: coverageSchema.optional(),
+  risk_coverage: riskCoverageSchema.optional(),
 });
 
 const sourceReviewSchema = z.strictObject({
@@ -193,6 +254,15 @@ export const claimSchema = z.strictObject({
   // A claim may declare its own environment. The core owns its rules; the
   // host only carries it, and a claim without one stays without one.
   environment: z.string().max(512).nullable().optional(),
+  // The risk of the claim, as the current generation names it. A claim of
+  // the generations before it named no risk, and the console carries that
+  // as unknown instead of choosing a level for it.
+  risk: z.enum(CLAIM_RISKS).nullable().default(null),
+  // A claim may be archived: it left the active map and the run, and the
+  // console reads it as what it is.
+  archived: z.boolean().default(false),
+  // The semantic risks of the claim, as the current generation names them.
+  risks: z.array(z.string()).default([]),
 });
 
 export const specSchema = z.strictObject({
