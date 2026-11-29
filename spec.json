@@ -493,10 +493,10 @@
     },
     {
       "id": "console-trust-boundary",
-      "text": "the Math Coding console shows the canonical map only, keeps the host boundary explicit and refuses to invent a reason",
+      "text": "the shared interface of the console names no host package, and the contracts of the host and of the page are one contract",
       "scope": [
-        "plugin/math-coding-console/",
-        "console/"
+        "plugin/math-coding-console/client/",
+        "plugin/math-coding-console/shared/"
       ],
       "source": null,
       "owner": "owner",
@@ -505,10 +505,10 @@
       "requirements": [
         {
           "kind": "verifier",
-          "spec": "sh plugin/math-coding-console/scripts/verify-console-claim.sh"
+          "spec": "sh plugin/math-coding-console/scripts/verify-console-trust-boundary.sh"
         }
       ],
-      "falsifier": "the console computes a verdict or a claim state on its own, or the shared interface imports the host package directly",
+      "falsifier": "the shared interface imports the host package directly, or the contracts of the host and of the page drift apart",
       "register": "fact",
       "control": "printf \"\\nimport { Icon } from \\\"@getpaseo/plugin/client/ui\\\";\\n\" >> plugin/math-coding-console/client/parts.tsx",
       "waiver": null,
@@ -564,10 +564,9 @@
     },
     {
       "id": "human-queue",
-      "text": "the console opens with the queue of the human: the expectations, the checks, the evidence and the state come from the canonical map, and the queue never computes a state of its own",
+      "text": "the console opens with the queue of the human, and the queue takes the verdict and the state of every claim from the canonical map and computes neither",
       "scope": [
-        "plugin/math-coding-console/",
-        "console/"
+        "plugin/math-coding-console/client/"
       ],
       "source": null,
       "owner": "owner",
@@ -576,21 +575,20 @@
       "requirements": [
         {
           "kind": "verifier",
-          "spec": "sh plugin/math-coding-console/scripts/verify-console-claim.sh"
+          "spec": "sh plugin/math-coding-console/scripts/verify-human-queue.sh"
         }
       ],
-      "falsifier": "the queue shows a state that the canonical map does not state, or it hides a condition of a declared claim",
+      "falsifier": "the queue derives the acceptance of the result or the state of a claim on its own",
       "register": "fact",
-      "control": "sed -i 's/state: states.get(claim\\.id)?\\.state ?? \"never-checked\"/state: \"holds\"/' plugin/math-coding-console/client/human-queue.ts",
+      "control": "sed -i 's/snapshot.map.verdict === \"green\"/snapshot.map.states.length > 0 \\&\\& snapshot.map.states.every((state) => state.state === \"holds\")/' plugin/math-coding-console/client/human-queue.ts",
       "waiver": null,
       "risks": []
     },
     {
       "id": "workspace-preview",
-      "text": "the console shows the files of the subject inside the repository and reads no file outside it",
+      "text": "the console reads the files of the subject inside the repository and reads no file outside it",
       "scope": [
-        "plugin/math-coding-console/",
-        "console/"
+        "plugin/math-coding-console/server/"
       ],
       "source": null,
       "owner": "owner",
@@ -599,10 +597,10 @@
       "requirements": [
         {
           "kind": "verifier",
-          "spec": "sh plugin/math-coding-console/scripts/verify-console-claim.sh"
+          "spec": "sh plugin/math-coding-console/scripts/verify-workspace-preview.sh"
         }
       ],
-      "falsifier": "the panel reads a file outside the workspace, or it follows a symbolic link out of the repository",
+      "falsifier": "the console reads a file outside the repository",
       "register": "fact",
       "control": "sed -i 's/^  refuseOutside(rootReal, targetReal);$/  void targetReal;/' plugin/math-coding-console/server/workspace-file.ts",
       "waiver": null,
@@ -853,6 +851,28 @@
       "id": "console-generations",
       "text": "the console reads the project in the schema of its own generation, names the generation it read, and fills nothing that the generation did not write",
       "scope": [
+        "plugin/math-coding-console/shared/"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "sh plugin/math-coding-console/scripts/verify-console-generations.sh"
+        }
+      ],
+      "falsifier": "the console reads a generation as another one, or invents what that generation did not write",
+      "register": "fact",
+      "control": "sed -i 's/fingerprint: \"\" } as const;/fingerprint: \"a\".repeat(64) } as const;/' plugin/math-coding-console/shared/schema.ts",
+      "waiver": null,
+      "risks": []
+    },
+    {
+      "id": "console-as-a-whole",
+      "text": "the console holds as a whole: the type checks of both projects, the whole suite of the plugin, the render check, the tests of the page and the build of the page pass together",
+      "scope": [
         "plugin/math-coding-console/",
         "console/"
       ],
@@ -866,11 +886,13 @@
           "spec": "sh plugin/math-coding-console/scripts/verify-console-claim.sh"
         }
       ],
-      "falsifier": "the console refuses a project of a generation it knows, or it names what that generation did not name",
+      "falsifier": "a part of the console that no claim of an aspect covers fails while every part of it passes alone",
       "register": "fact",
-      "control": "sed -i 's/fingerprint: \"\" } as const;/fingerprint: \"a\".repeat(64) } as const;/' plugin/math-coding-console/shared/schema.ts",
+      "control": "printf '\\nconst broken = ;\\n' >> console/src/main.tsx",
       "waiver": null,
-      "risks": []
+      "risks": [
+        "maintainability"
+      ]
     },
     {
       "id": "method-usefulness",
