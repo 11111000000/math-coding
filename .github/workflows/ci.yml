@@ -223,41 +223,6 @@ jobs:
           extra-conf: |
             accept-flake-config = true
             experimental-features = nix-command flakes
-      # The static toolchain of the portable build is not in any public
-      # cache and the runner cannot build it reliably (the static runtime of
-      # OCaml 5 cannot reserve the stack for its signal handlers in the
-      # sandbox). The closure was built on the machine that can and is
-      # published with the release named ci-toolchain. It is fetched and
-      # imported before any build; if it is missing, the jobs fall back to
-      # building, which is slow and intermittent.
-      - name: Fetch the toolchain of the static build
-        run: |
-          set -uo pipefail
-          # The closure of the static toolchain is published under the name of
-          # the lock it belongs to. Two names name the same file: the digest
-          # of the platform and the digest of the sum. The step takes the
-          # first one that is published, so the name a person gives the
-          # release and the name the platform computes can both be right.
-          hash="${{ hashFiles('flake.lock') }}"
-          sum=$(sha256sum flake.lock | cut -c1-12)
-          imported=no
-          for name in "$hash" "$sum"; do
-            url="https://github.com/11111000000/math-coding/releases/download/ci-toolchain-$name"
-            # The closure is imported through the daemon: the user of the
-            # runner cannot write into the store itself, and the daemon
-            # registers the paths it receives.
-            if curl -sfL "$url/static-toolchain-store-nar.tar.zst" -o /tmp/store.nar.zst &&
-               zstd -dc /tmp/store.nar.zst | nix-store --import; then
-              echo "the toolchain of the static build is imported ($name)"
-              imported=yes
-              break
-            fi
-          done
-          if [ "$imported" = "no" ]; then
-            echo "the published toolchain is not there; the build falls back to the sandbox" >&2
-          fi
-          true
-
       # The nix daemon starts with the stack of the runner: eight megabytes,
       # hard. Its builders inherit that limit, and the static runtime of
       # OCaml 5 needs more for its signal handlers, so the compiler of the
@@ -269,23 +234,13 @@ jobs:
           printf '[Service]\nLimitSTACK=64M\n' | sudo tee /etc/systemd/system/nix-daemon.service.d/limits.conf >/dev/null
           sudo systemctl daemon-reload
           sudo systemctl restart nix-daemon.service
-      # The same cache as the portable job: the static toolchain is already
-      # in it, so the package here is a lookup and not a build.
-      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569
-        with:
-          primary-key: nix-${{ runner.os }}-portable-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-
-      - run: nix develop -c dune build --root .
-      # The portable package is verified inside `mathc run`, and a verifier
-      # has a bounded execution time. Build it first so the check measures
-      # the package, not the cost of a cold toolchain.
-      # The static runtime of OCaml 5 cannot reserve the stack for its signal
-      # handlers inside the sandbox of the runner: the build dies before it
-      # reads a file. The build is retried by the rule of the build, which
-      # tries it once more outside the sandbox, where the stack of the runner
-      # is available.
-      - name: Build the portable package
-        run: sh scripts/build-package.sh portable
+      # The site is built from the tree and from the evidence of the battery.
+      # The static package of the project is not built here: the site needs the
+      # dev shell, and the dev shell comes from the public cache. The static
+      # toolchain of the portable build is the whole cost of the portable job,
+      # and the pages job does not pay it: it fetched 228 MB of closure and
+      # built a package that the site never reads.
+      - run: nix develop -c dune build --root . bin/mathc.exe
       # The battery of the project ran in the portable job, on this commit,
       # in this environment. Its evidence travels here: the map of the
       # published site is the map of that run, and the site is not published
