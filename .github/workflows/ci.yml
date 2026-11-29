@@ -109,17 +109,23 @@ jobs:
           # release and the name the platform computes can both be right.
           hash="${{ hashFiles('flake.lock') }}"
           sum=$(sha256sum flake.lock | cut -c1-12)
+          imported=no
           for name in "$hash" "$sum"; do
             url="https://github.com/11111000000/math-coding/releases/download/ci-toolchain-$name"
-            if curl -sfL "$url/static-toolchain-store.tar.zst" -o /tmp/store.tar.zst &&
-               curl -sfL "$url/ci-toolchain-db.tar.zst" -o /tmp/db.tar.zst; then
-              tar --use-compress-program='zstd -d' -xf /tmp/store.tar.zst -C /
-              nix-store --load-db < <(zstd -dc /tmp/db.tar.zst)
+            # The closure is imported through the daemon: the user of the
+            # runner cannot write into the store itself, and the daemon
+            # registers the paths it receives.
+            if curl -sfL "$url/static-toolchain-store-nar.tar.zst" -o /tmp/store.nar.zst &&
+               zstd -dc /tmp/store.nar.zst | nix-store --import; then
               echo "the toolchain of the static build is imported ($name)"
-              exit 0
+              imported=yes
+              break
             fi
           done
-          echo "the published toolchain is not there; the build falls back to the sandbox" >&2
+          if [ "$imported" = "no" ]; then
+            echo "the published toolchain is not there; the build falls back to the sandbox" >&2
+          fi
+          true
 
       # The nix daemon starts with the stack of the runner: eight megabytes,
       # hard. Its builders inherit that limit, and the static runtime of
@@ -234,17 +240,23 @@ jobs:
           # release and the name the platform computes can both be right.
           hash="${{ hashFiles('flake.lock') }}"
           sum=$(sha256sum flake.lock | cut -c1-12)
+          imported=no
           for name in "$hash" "$sum"; do
             url="https://github.com/11111000000/math-coding/releases/download/ci-toolchain-$name"
-            if curl -sfL "$url/static-toolchain-store.tar.zst" -o /tmp/store.tar.zst &&
-               curl -sfL "$url/ci-toolchain-db.tar.zst" -o /tmp/db.tar.zst; then
-              tar --use-compress-program='zstd -d' -xf /tmp/store.tar.zst -C /
-              nix-store --load-db < <(zstd -dc /tmp/db.tar.zst)
+            # The closure is imported through the daemon: the user of the
+            # runner cannot write into the store itself, and the daemon
+            # registers the paths it receives.
+            if curl -sfL "$url/static-toolchain-store-nar.tar.zst" -o /tmp/store.nar.zst &&
+               zstd -dc /tmp/store.nar.zst | nix-store --import; then
               echo "the toolchain of the static build is imported ($name)"
-              exit 0
+              imported=yes
+              break
             fi
           done
-          echo "the published toolchain is not there; the build falls back to the sandbox" >&2
+          if [ "$imported" = "no" ]; then
+            echo "the published toolchain is not there; the build falls back to the sandbox" >&2
+          fi
+          true
 
       # The nix daemon starts with the stack of the runner: eight megabytes,
       # hard. Its builders inherit that limit, and the static runtime of
