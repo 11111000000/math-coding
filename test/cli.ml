@@ -385,6 +385,90 @@ let () =
       check "the live deletion is untouched" (not (Sys.file_exists (Filename.concat root "removed.txt")));
       print_endline "isolated-snapshot: PASS")
 
+(* The copy of the tree borrows the objects of the tree. The battery of the
+   project makes a copy for every claim, and copying the objects of the tree
+   was the price of the gate: 1.8 s of every claim went into a hundred
+   megabytes of history that were copied and never changed. Git lends the
+   objects as links, and the copy keeps the whole history, the objects it adds
+   are its own, and the tree keeps its own store. A filesystem that cannot
+   lend a link makes a copy of its own: the copy is then slower, never
+   different. *)
+let pack_of_copy copy =
+  let packs = Filename.concat copy ".git/objects/pack" in
+  let entries = try Array.to_list (Sys.readdir packs) with Sys_error _ -> [] in
+  match entries with
+  | entry :: _ -> Some (Filename.concat packs entry)
+  | [] -> None
+
+let loose_objects_of_copy copy =
+  let objects = Filename.concat copy ".git/objects" in
+  let dirs = try Array.to_list (Sys.readdir objects) with Sys_error _ -> [] in
+  List.concat_map
+    (fun dir ->
+      if String.length dir <> 2 then []
+      else
+        let path = Filename.concat objects dir in
+        let names = try Array.to_list (Sys.readdir path) with Sys_error _ -> [] in
+        List.map (fun name -> Filename.concat path name) names)
+    dirs
+
+let lends_objects copy =
+  if Sys.file_exists (Filename.concat copy ".git/objects/info/alternates") then true
+  else
+    let borrowed file =
+      try (Unix.stat file).st_nlink > 1 with Unix.Unix_error _ -> false
+    in
+    match loose_objects_of_copy copy with
+    | file :: _ -> borrowed file
+    | [] -> (match pack_of_copy copy with
+        | Some pack -> borrowed pack
+        | None -> false)
+
+let () =
+  with_repo (fun root ->
+      write root "subject.txt" "expected\n";
+      ignore (Process.run ~root
+        "git add subject.txt && git -c user.name=Test -c user.email=test@example.invalid commit -qm baseline");
+      (* Does this filesystem lend a link at all? *)
+      let lends =
+        match (try Unix.link (Filename.concat root "subject.txt") (Filename.concat root "probe"); Ok ()
+               with Unix.Unix_error _ -> Error ()) with
+        | Ok () -> Unix.unlink (Filename.concat root "probe"); true
+        | Error () -> false
+      in
+      let fact =
+        match Isolated_run.with_copy root (fun copy ->
+            let head = Process.run ~root:copy "git rev-parse HEAD" in
+            let tree_head = Process.run ~root "git rev-parse HEAD" in
+            let history = Process.run ~root:copy "git log --oneline" in
+            let tree_history = Process.run ~root "git log --oneline" in
+            (* The objects of the tree are lent: the copy either points at the
+               store of the tree or holds a link to its packs. *)
+            let lent = lends_objects copy in
+            (* The tree keeps its own store: the objects the copy adds are the
+               objects of the copy. *)
+            let before = Process.run ~root "git count-objects -v" in
+            write copy "added-in-the-copy.txt" "new\n";
+            ignore (Process.run ~root:copy "git add added-in-the-copy.txt");
+            let after = Process.run ~root "git count-objects -v" in
+            let staged = Process.run ~root:copy "git diff --cached --name-only" in
+            (head.code = 0 && head.stdout = tree_head.stdout,
+             history.stdout = tree_history.stdout,
+             lent,
+             before.stdout = after.stdout,
+             contains staged.stdout "added-in-the-copy.txt"))
+        with
+        | Ok value -> value
+        | Error error -> failwith error
+      in
+      let whole_head, whole_history, lent, own_store, staged = fact in
+      check "the copy holds the head of the tree" whole_head;
+      check "the copy holds the whole history of the tree" whole_history;
+      check "the tree keeps its own store" own_store;
+      check "the copy stages its own objects" staged;
+      if lends then check "the copy borrows the objects of the tree" lent;
+      print_endline "borrowed-objects: PASS")
+
 let () =
   with_repo (fun root ->
       write root "subject.sh" "#!/bin/sh\nif [ \"$1\" = expected ]; then printf 'expected\\n'; else exit 1; fi\n";
