@@ -41,35 +41,11 @@ jobs:
       - name: Build the packages of the project
         run: sh scripts/build-package.sh default
       - run: nix develop -c sh test/package_smoke.sh
-      # The packages of the two JavaScript projects are fetched once and are
-      # taken from the cache afterwards. The checks of the console run in
-      # copies of the tree, and every copy installs the packages again: the
-      # cache keeps the downloads out of the copies.
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
-        with:
-          path: ~/.npm
-          key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: npm-${{ runner.os }}-
-      - name: Verify the Paseo Math Coding plugin
-        run: |
-          nix develop -c bash -c '
-            cd plugin/math-coding-console
-            npm ci --ignore-scripts
-            npm run typecheck
-            npm test
-            npm run test:render
-            npm run test:negative
-            npm run audit:client
-          '
-      - name: Verify the local Math Coding console page
-        run: |
-          nix develop -c bash -c '
-            cd console
-            npm ci --ignore-scripts
-            npm run typecheck
-            npm test
-            npm run build
-          '
+      # The console is checked where its battery runs: the portable job
+      # installs the packages once and the claims of the battery exercise
+      # the plugin and the page in copies of the tree. This job does not
+      # repeat that work: it would be the same checks a second time, and
+      # the same failure would be named twice.
       - name: Exercise installed project onboarding
         run: >-
           nix build .#default .#stand --no-link &&
