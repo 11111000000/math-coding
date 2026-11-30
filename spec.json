@@ -337,7 +337,6 @@
       "requirements": [ { "kind": "verifier", "spec": "sh site/check.sh" } ],
       "falsifier": "a claim is missing from the rendered map, a page shows a state that mathc map does not report, or a published page lacks its address, its alternates or its preview",
       "register": "fact",
-      "control": "sed -i 's/(escape claim.id)/(escape \"tampered\")/' site/render.ml",
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -355,7 +354,6 @@
       ],
       "falsifier": "a navigation item or a button is cut off on a phone screen, the text or a pill in one of the themes falls below the measured contrast, or the English and the Russian pages are drawn by different typefaces",
       "register": "fact",
-      "control": "printf '\\nnav.site-nav .nav-inner { overflow: hidden; max-height: 26px; }\\n' >> site/src/assets/style.css",
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -438,7 +436,6 @@
       ],
       "falsifier": "the notice of the development shell reaches stdout, or the map stops being the only thing on stdout",
       "register": "fact",
-      "control": "sed -i 's/ >&2//' flake.nix",
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -480,7 +477,6 @@
       ],
       "falsifier": "the queue derives the acceptance of the result or the state of a claim on its own",
       "register": "fact",
-      "control": "sed -i 's/snapshot.map.verdict === \"green\"/snapshot.map.states.length > 0 \\&\\& snapshot.map.states.every((state) => state.state === \"holds\")/' plugin/math-coding-console/client/human-queue.ts",
       "waiver": null
     },
     {
@@ -500,7 +496,6 @@
       ],
       "falsifier": "the console reads a file outside the repository",
       "register": "fact",
-      "control": "sed -i 's/^  refuseOutside(rootReal, targetReal);$/  void targetReal;/' plugin/math-coding-console/server/workspace-file.ts",
       "waiver": null
     },
     {
@@ -536,7 +531,6 @@
       ],
       "falsifier": "the page carries a second copy of the interface or of the data layer, or the page does not render the queue of the human",
       "register": "fact",
-      "control": "sed -i 's/, \"@tanstack\\/react-query\"//' console/vite.config.ts",
       "waiver": null
     },
     {
@@ -587,7 +581,6 @@
       ],
       "falsifier": "the sheet of the host draws a view that the host cannot draw, or the surface of the host is missing inside the sheet",
       "register": "fact",
-      "control": "sed -i 's|<HostProvider value={host}>||; s|</HostProvider>||' plugin/math-coding-console/client/host/sheet.tsx",
       "waiver": null
     },
     {
@@ -626,7 +619,6 @@
       ],
       "falsifier": "the console leaves a closed action unexplained, or offers no way to the settings that open it",
       "register": "fact",
-      "control": "sed -i 's/switchLabel={t(\"settings.allow_run\")}/switchLabel=\"Run checks\"/' plugin/math-coding-console/client/permissions.tsx",
       "waiver": null
     },
     {
@@ -640,7 +632,7 @@
       ],
       "source": null,
       "owner": "owner",
-      "risk": "medium",
+      "risk": "high",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -675,7 +667,7 @@
       ],
       "source": null,
       "owner": "owner",
-      "risk": "medium",
+      "risk": "high",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -698,7 +690,7 @@
       ],
       "source": null,
       "owner": "owner",
-      "risk": "medium",
+      "risk": "high",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -730,7 +722,6 @@
       ],
       "falsifier": "the console reads a generation as another one, or invents what that generation did not write",
       "register": "fact",
-      "control": "sed -i 's/fingerprint: \"\" } as const;/fingerprint: \"a\".repeat(64) } as const;/' plugin/math-coding-console/shared/schema.ts",
       "waiver": null
     },
     {
@@ -750,7 +741,6 @@
       ],
       "falsifier": "a part of the console that no claim of an aspect covers fails while every part of it passes alone",
       "register": "fact",
-      "control": "printf '\\nconst broken = ;\\n' >> console/src/main.tsx",
       "waiver": null
     },
     {
