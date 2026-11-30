@@ -34,6 +34,11 @@ jobs:
         run: nix develop -c sh test/style_bounds.sh
       - name: Check the rule of the installation of the packages
         run: sh test/console_deps.sh
+      # The probe of the site reads every page in one browser now. The
+      # fixture holds that the pages are the same pages: the readings of the
+      # one browser and the readings of the many browsers are compared.
+      - name: Check that the probe reads the same in one browser
+        run: nix develop -c sh test/ui_probe_parity.sh
       # The packages of the project are built before they are checked. The
       # build of a package is the one thing the runner does not always get
       # right, and the rule of the build lives in one script: the script
