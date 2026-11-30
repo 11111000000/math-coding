@@ -15,6 +15,11 @@ type authorization = {
 (* The version of the format of the journal. *)
 let version = 7
 
+(* The version of the format of the journal of the previous version. The tool
+   of the previous version wrote its version into the journal of the
+   authorization, so the reader of that journal has to accept that field. *)
+let previous_version = 6
+
 let path root = Filename.concat root "policy.json"
 
 (* The journal of this version of the format. Every journal of the project
@@ -81,14 +86,25 @@ let read_previous_authorization root =
   if not (Sys.file_exists file) then Ok None
   else
     try
-      match object_ "authorization" [ "base_head"; "by"; "reason"; "changed"; "at" ]
+      (* The journal of the previous version carries the version of the format
+         it was written in: the tool of that version wrote it there itself, so
+         a record that the previous version wrote must not stop the migration.
+         The version is checked when it is there and accepted when it is not:
+         the earliest builds of the previous version did not write it. *)
+      match object_ "authorization" [ "schema_version"; "base_head"; "by"; "reason"; "changed"; "at" ]
               (Yojson.Safe.from_file file) with
       | Error error -> Error error
       | Ok pairs -> (
           match string "base_head" pairs, string "by" pairs, string "reason" pairs,
                 string_list "changed" pairs, int "at" pairs with
           | Ok base_head, Ok by, Ok reason, Ok changed, Ok at ->
-              Ok (Some { base_head; by; reason; changed; at })
+              (match List.assoc_opt "schema_version" pairs with
+               | None -> Ok (Some { base_head; by; reason; changed; at })
+               | Some (`Int found) ->
+                   if found <> previous_version then
+                     Error "authorization: the schema version is not the one of the previous method"
+                   else Ok (Some { base_head; by; reason; changed; at })
+               | Some _ -> Error "authorization: the schema version is not a number")
           | Error error, _, _, _, _ | _, Error error, _, _, _ | _, _, Error error, _, _
           | _, _, _, Error error, _ | _, _, _, _, Error error -> Error error)
     with

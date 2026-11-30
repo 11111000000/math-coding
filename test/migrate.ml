@@ -31,6 +31,17 @@ let v5_record =
   ^ "\"independence\":\"fresh-context\",\"outcome\":\"pass\",\"issued_at\":1,\"valid_until\":null,"
   ^ "\"evidence_ref\":null,\"control_reach\":\"subject\"}"
 
+(* The journal of the authorization of the previous version carries the version
+   of the format it was written in: the tool of that version wrote it there
+   itself. The migration has to accept such a record, or the migration of a
+   project that was authorized under the previous version stops on a file that
+   the previous version wrote. *)
+let v6_authorization version =
+  "{\"schema_version\":" ^ string_of_int version ^ ","
+  ^ "\"base_head\":\"head\",\"by\":\"owner\","
+  ^ "\"reason\":\"the owner ordered the migration of the project\","
+  ^ "\"changed\":[\"spec.json\"],\"at\":1}"
+
 let json_of_file root path = Yojson.Safe.from_string (Io.read_file (Filename.concat root path))
 
 let () =
@@ -105,6 +116,36 @@ let () =
         (match field "schema_version" spec with Some (`Int 6) -> true | _ -> false);
       check "the refused migration writes no journal of this version"
         (not (Sys.file_exists (Filename.concat root ".math/v7/evidence.jsonl"))));
+
+  (* The journal of the authorization of the previous version carries the
+     version of the format it was written in: the tool of that version wrote
+     it there itself. The migration has to accept such a record, or the
+     migration of a project that was authorized under the previous version
+     stops on a file that the previous version wrote. *)
+  with_repo (fun root ->
+      write root "spec.json" v5_spec;
+      write root ".math/v6/evidence.jsonl" (v5_record ^ "\n");
+      write root ".math/v6/authorization.json" (v6_authorization 6);
+      let result = run root "migrate" in
+      check "the migration accepts the journal of the authorization of the previous version"
+        (result.code = 0);
+      check "the authorization is moved to the journal of this version"
+        (Sys.file_exists (Filename.concat root ".math/v7/authorization.json")));
+
+  (* A journal that names a version of the format that is not the one of the
+     previous version is a journal of another format: it is refused, and the
+     project stays as it was. *)
+  with_repo (fun root ->
+      write root "spec.json" v5_spec;
+      write root ".math/v6/evidence.jsonl" (v5_record ^ "\n");
+      write root ".math/v6/authorization.json" (v6_authorization 5);
+      let result = run root "migrate" in
+      check "a journal of another version stops the migration" (result.code = 2);
+      check "the refusal names the version of the journal"
+        (contains result.stderr "previous method");
+      let spec = json_of_file root "spec.json" in
+      check "the refused migration leaves the project as it was"
+        (match field "schema_version" spec with Some (`Int 6) -> true | _ -> false));
 
   (* A place where there is no project at all. *)
   with_repo (fun root ->
