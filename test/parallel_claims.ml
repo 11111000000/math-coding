@@ -96,3 +96,53 @@ let () =
       check "a failed claim turns the run red" (result.code = 1);
       let map = run root "map" in
       check "the broken claim is refuted" (contains map.stdout "broken"))
+
+(* The budget of the workers comes from the environment of the run:
+   MATHC_WORKERS names what the machine carries, the run names what it
+   took, and a value that names no count refuses the run instead of being
+   silently ignored - a fallback that trusts a typo is not the way of the
+   tool. Four slow claims on four workers name the budget in the report;
+   the wall of that fixture is not asserted, for a sleeping claim is a
+   clock and a clock on a shared machine lies. *)
+let () =
+  Unix.putenv "MATHC_WORKERS" "4";
+  with_repo (fun root ->
+      write root "subject.txt" "expected\n";
+      write_spec root
+        [ slow_claim "slow-one" "sleep 1 && true";
+          slow_claim "slow-two" "sleep 1 && true";
+          slow_claim "slow-three" "sleep 1 && true";
+          slow_claim "slow-four" "sleep 1 && true" ];
+      let result = run root "run" in
+      check "the run names four at a time"
+        (contains result.stdout "4 at a time"))
+
+let () =
+  Unix.putenv "MATHC_WORKERS" "not-a-number";
+  with_repo (fun root ->
+      write root "subject.txt" "expected\n";
+      write_spec root [ slow_claim "slow-one" "sleep 1 && true" ];
+      let result = run root "run" in
+      check "a value that names no count refuses the run"
+        (result.code <> 0 && contains result.stderr "does not name a worker count"))
+
+let () =
+  Unix.putenv "MATHC_WORKERS" "0";
+  with_repo (fun root ->
+      write root "subject.txt" "expected\n";
+      write_spec root [ slow_claim "slow-one" "sleep 1 && true" ];
+      let result = run root "run" in
+      check "zero workers refuse the run" (result.code <> 0))
+
+let () =
+  Unix.putenv "MATHC_WORKERS" "9";
+  with_repo (fun root ->
+      write root "subject.txt" "expected\n";
+      write_spec root [ slow_claim "slow-one" "sleep 1 && true" ];
+      let result = run root "run" in
+      check "nine workers refuse the run"
+        (result.code <> 0 && contains result.stderr "from 1 to 8"))
+
+(* The test leaves the environment as it found it: a later fixture in this
+   process must not inherit the budget of this one. *)
+let () = Unix.unsetenv "MATHC_WORKERS"

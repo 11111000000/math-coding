@@ -156,6 +156,13 @@ let install_stop_handler stop reason =
    Sys.signal Sys.sigint (Sys.Signal_handle handler))
 
 let run ?(changed = false) ?(limit = default_limit) root json =
+  (* The budget of the workers is read before anything else: a machine that
+     names no count has named a lie, and the run refuses it with the words
+     of the interface instead of answering a lie with a default. *)
+  let workers = match Workers.read_budget () with
+    | Ok count -> count
+    | Error error -> fail Exit_code.usage error
+  in
   (* The specification is read before anything else: a project of the previous
      version of the format is refused with the instruction to migrate it, and
      nothing of that project is touched. *)
@@ -213,7 +220,7 @@ let run ?(changed = false) ?(limit = default_limit) root json =
                   observed_at = Execution.now (); observed_by = "mathc" } in
     { claim_id = claim.id; cost }
   in
-  let durations = Workers.run ~stop ~limit ~started claims work_one in
+  let durations = Workers.run ~workers ~stop ~limit ~started claims work_one in
   (* The run names a limit it reached: a signal names itself in the handler,
      and the pool has no words of its own. *)
   if !stop && !stop_reason = None then
@@ -240,7 +247,7 @@ let run ?(changed = false) ?(limit = default_limit) root json =
          if blind = "" then words else words ^ "; " ^ blind
        in
        if json then prerr_endline ("mathc: " ^ report) else print_endline report);
-  let cost = Execution.cost_words durations in
+  let cost = Execution.cost_words ~at_a_time:workers durations in
   if json then prerr_endline ("mathc: " ^ cost) else print_endline cost;
   (* A stopped run says so. The map below is over what was observed, and the
      code of the exit says that the run did not finish. *)
