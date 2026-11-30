@@ -78,6 +78,15 @@
           '';
         };
 
+        # The packages of the two JavaScript projects are not built by a
+        # derivation here. The builder of Nix has no resolver of its own:
+        # the nameserver of the machine is the stub of systemd-resolved on
+        # the loopback, and the sandbox has a network of its own, so the
+        # registry is out of reach; and a build without a chroot is refused
+        # when the sandbox is strict, which is the sandbox of the runner of
+        # the gate. The job installs the packages itself, in the tree of the
+        # job, and the checks of the console take them from there.
+
         packages.default = mkBinary { name = "mathc"; target = "bin/mathc.exe"; };
         packages.stand = pkgs.symlinkJoin {
           name = "mathc-with-stand";
