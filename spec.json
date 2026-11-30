@@ -771,7 +771,7 @@
       },
       "owner": "owner",
       "risk": "medium",
-      "archived": false,
+      "archived": true,
       "risks": [ "usefulness" ],
       "requirements": [
         {
@@ -826,7 +826,7 @@
       },
       "owner": "owner",
       "risk": "high",
-      "archived": false,
+      "archived": true,
       "risks": [ "method", "human-boundary" ],
       "requirements": [
         {

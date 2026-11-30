@@ -49,12 +49,22 @@ let sequential numbers =
   in
   walk 1 numbers
 
-(* The number of claims the specification holds. *)
+(* Whether the claim left the active map. A claim without the field is
+   active: it is the shape of the specification before the lifecycle of the
+   claims. *)
+let archived = function
+  | `Assoc fields -> (
+      match List.assoc_opt "archived" fields with Some (`Bool true) -> true | _ -> false)
+  | _ -> false
+
+(* The number of claims the specification holds. The claims that are archived
+   left the active map, and the block for agents names that map: the number
+   the block states is the number of the claims that are still active. *)
 let claims_of_spec root =
   match Yojson.Safe.from_string (read root "spec.json") with
   | `Assoc fields -> (
       match List.assoc_opt "claims" fields with
-      | Some (`List claims) -> List.length claims
+      | Some (`List claims) -> List.length (List.filter (fun claim -> not (archived claim)) claims)
       | _ -> 0)
   | _ -> 0
 
