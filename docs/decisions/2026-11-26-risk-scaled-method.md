@@ -2,7 +2,11 @@
 
 ## Status
 
-Accepted by the owner on 2026-11-26.
+Accepted by the owner on 2026-11-26. The judgment of the owner about this
+decision was closed on 2026-11-30: the risk-scaled method and the bounded
+active lifecycle are accepted as they are, and the decision is recorded in the
+journal of the project. The claim of the decision leaves the active map, because
+a decision of a person is not measured by a machine.
 
 ## Context
 
