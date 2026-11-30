@@ -50,15 +50,6 @@ jobs:
           path: ~/.npm
           key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
           restore-keys: npm-${{ runner.os }}-
-      # The packages of the console are built here, and the store of the job
-      # carries them to the next one: the checks of the console run in copies
-      # of the tree, and a copy carries no packages, so every copy used to
-      # install them again.
-      - name: Build the packages of the console
-        run: |
-          nix build .#console-plugin-deps .#console-page-deps --no-link
-          echo "MATHC_CONSOLE_PLUGIN_DEPS=$(nix path-info .#console-plugin-deps)" >> "$GITHUB_ENV"
-          echo "MATHC_CONSOLE_PAGE_DEPS=$(nix path-info .#console-page-deps)" >> "$GITHUB_ENV"
       - name: Verify the Paseo Math Coding plugin
         run: |
           nix develop -c bash -c '
@@ -195,13 +186,21 @@ jobs:
       - run: nix develop -c dune build --root . bin/mathc.exe
       # The checks of the console run in copies of the tree, and a copy
       # carries no packages: every copy used to install them again, and the
-      # network paid for every copy. The store holds the packages once, and
-      # the copy takes them from there.
-      - name: Build the packages of the console
+      # network paid for every copy. The packages are installed once here and
+      # imported into the store: the path of the store follows from the
+      # content of the tree, so the same packages always have the same path,
+      # the cache of the job carries them to the next run, and the copy
+      # takes them from there.
+      #
+      # The installation is not left to a derivation of Nix: the builder has
+      # no resolver of its own, and a build without a chroot is refused when
+      # the sandbox is strict.
+      - name: Prepare the packages of the console
         run: |
-          nix build .#console-plugin-deps .#console-page-deps --no-link
-          echo "MATHC_CONSOLE_PLUGIN_DEPS=$(nix path-info .#console-plugin-deps)" >> "$GITHUB_ENV"
-          echo "MATHC_CONSOLE_PAGE_DEPS=$(nix path-info .#console-page-deps)" >> "$GITHUB_ENV"
+          (cd plugin/math-coding-console && npm ci --ignore-scripts --no-audit --no-fund --prefer-offline)
+          (cd console && npm ci --ignore-scripts --no-audit --no-fund --prefer-offline)
+          echo "MATHC_CONSOLE_PLUGIN_DEPS=$(nix store add-path --name console-plugin-deps plugin/math-coding-console/node_modules)" >> "$GITHUB_ENV"
+          echo "MATHC_CONSOLE_PAGE_DEPS=$(nix store add-path --name console-page-deps console/node_modules)" >> "$GITHUB_ENV"
       - run: nix develop -c ./_build/default/bin/mathc.exe --root . run
       - run: ./_build/default/bin/mathc.exe --root . doctor
       # The evidence of the battery travels to the job that publishes the

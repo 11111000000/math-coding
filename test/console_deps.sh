@@ -32,6 +32,17 @@ if [ ! -x "$project/node_modules/.bin/tsx" ]; then
   exit 1
 fi
 
+# The store holds the packages, and the path of the store names the tree of
+# the packages itself: the copy takes them from there as well.
+other="$work/other"
+mkdir -p "$other"
+console_packages_install "$other" "$store/node_modules"
+
+if [ ! -x "$other/node_modules/.bin/tsx" ]; then
+  echo "console-deps: the copy did not take the packages of the tree of the store" >&2
+  exit 1
+fi
+
 taken=$(cd "$project" && ./node_modules/.bin/tsx)
 if [ "$taken" != "the packages of the store" ]; then
   echo "console-deps: the copy carries other packages than the store" >&2
