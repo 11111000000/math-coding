@@ -26,12 +26,14 @@ jobs:
             experimental-features = nix-command flakes
       - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569
         with:
-          primary-key: nix-${{ runner.os }}-verify-${{ hashFiles('flake.lock') }}
+          primary-key: nix-${{ runner.os }}-verify-${{ hashFiles('flake.lock', 'plugin/math-coding-console/package-lock.json', 'console/package-lock.json') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-
       - run: nix develop -c dune build --root .
       - run: nix develop -c dune runtest --root . --force
       - name: Check the style bounds of the code
         run: nix develop -c sh test/style_bounds.sh
+      - name: Check the rule of the installation of the packages
+        run: sh test/console_deps.sh
       # The packages of the project are built before they are checked. The
       # build of a package is the one thing the runner does not always get
       # right, and the rule of the build lives in one script: the script
@@ -48,6 +50,15 @@ jobs:
           path: ~/.npm
           key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
           restore-keys: npm-${{ runner.os }}-
+      # The packages of the console are built here, and the store of the job
+      # carries them to the next one: the checks of the console run in copies
+      # of the tree, and a copy carries no packages, so every copy used to
+      # install them again.
+      - name: Build the packages of the console
+        run: |
+          nix build .#console-plugin-deps .#console-page-deps --no-link
+          echo "MATHC_CONSOLE_PLUGIN_DEPS=$(nix path-info .#console-plugin-deps)" >> "$GITHUB_ENV"
+          echo "MATHC_CONSOLE_PAGE_DEPS=$(nix path-info .#console-page-deps)" >> "$GITHUB_ENV"
       - name: Verify the Paseo Math Coding plugin
         run: |
           nix develop -c bash -c '
@@ -151,7 +162,7 @@ jobs:
       # so the package is built once and not once per job and per run.
       - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569
         with:
-          primary-key: nix-${{ runner.os }}-portable-${{ hashFiles('flake.lock') }}
+          primary-key: nix-${{ runner.os }}-portable-${{ hashFiles('flake.lock', 'plugin/math-coding-console/package-lock.json', 'console/package-lock.json') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-
       # The static toolchain is not in the public binary cache, so a cold
       # build compiles it inside the sandbox. That compilation intermittently
@@ -182,6 +193,15 @@ jobs:
           key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
           restore-keys: npm-${{ runner.os }}-
       - run: nix develop -c dune build --root . bin/mathc.exe
+      # The checks of the console run in copies of the tree, and a copy
+      # carries no packages: every copy used to install them again, and the
+      # network paid for every copy. The store holds the packages once, and
+      # the copy takes them from there.
+      - name: Build the packages of the console
+        run: |
+          nix build .#console-plugin-deps .#console-page-deps --no-link
+          echo "MATHC_CONSOLE_PLUGIN_DEPS=$(nix path-info .#console-plugin-deps)" >> "$GITHUB_ENV"
+          echo "MATHC_CONSOLE_PAGE_DEPS=$(nix path-info .#console-page-deps)" >> "$GITHUB_ENV"
       - run: nix develop -c ./_build/default/bin/mathc.exe --root . run
       - run: ./_build/default/bin/mathc.exe --root . doctor
       # The evidence of the battery travels to the job that publishes the

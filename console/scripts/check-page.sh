@@ -42,8 +42,8 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
 
 package_status=0
 page_status=0
-console_packages_install "$PLUGIN" || package_status=$?
-console_packages_install "$PAGE" || page_status=$?
+console_packages_install "$PLUGIN" "${MATHC_CONSOLE_PLUGIN_DEPS:-}" || package_status=$?
+console_packages_install "$PAGE" "${MATHC_CONSOLE_PAGE_DEPS:-}" || page_status=$?
 if [ "$package_status" -ne 0 ] || [ "$page_status" -ne 0 ]; then
   console_step_note "check-page: the packages are not installed" "$package_status" "$page_status"
   exit "$(console_step_exit "$package_status" "$page_status")"

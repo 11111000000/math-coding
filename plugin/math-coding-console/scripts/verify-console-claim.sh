@@ -37,8 +37,8 @@ fi
 . "$ROOT/plugin/math-coding-console/scripts/console-packages.sh"
 plugin_status=0
 page_status=0
-console_packages_install "$PLUGIN" || plugin_status=$?
-console_packages_install "$PAGE" || page_status=$?
+console_packages_install "$PLUGIN" "${MATHC_CONSOLE_PLUGIN_DEPS:-}" || plugin_status=$?
+console_packages_install "$PAGE" "${MATHC_CONSOLE_PAGE_DEPS:-}" || page_status=$?
 if [ "$plugin_status" -ne 0 ] || [ "$page_status" -ne 0 ]; then
   console_step_note "verify-console: the packages are not installed" "$plugin_status" "$page_status"
   exit "$(console_step_exit "$plugin_status" "$page_status")"
