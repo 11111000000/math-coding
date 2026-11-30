@@ -34,6 +34,11 @@ jobs:
         run: nix develop -c sh test/style_bounds.sh
       - name: Check the rule of the installation of the packages
         run: sh test/console_deps.sh
+      # The probe of the site reads every page in one browser now. The
+      # fixture holds that the pages are the same pages: the readings of the
+      # one browser and the readings of the many browsers are compared.
+      - name: Check that the probe reads the same in one browser
+        run: nix develop -c sh test/ui_probe_parity.sh
       # The packages of the project are built before they are checked. The
       # build of a package is the one thing the runner does not always get
       # right, and the rule of the build lives in one script: the script
@@ -175,13 +180,14 @@ jobs:
           (cd console && npm ci --ignore-scripts --no-audit --no-fund --prefer-offline)
           echo "MATHC_CONSOLE_PLUGIN_DEPS=$GITHUB_WORKSPACE/plugin/math-coding-console/node_modules" >> "$GITHUB_ENV"
           echo "MATHC_CONSOLE_PAGE_DEPS=$GITHUB_WORKSPACE/console/node_modules" >> "$GITHUB_ENV"
-      # The battery of the run names the budget it took: the machine carries
-      # three claims at a time on this runner, and the run says so in the line
-      # of its price. The budget is read by the release that lands it; before
-      # that release the variable waits, inert.
+      # The battery of the run names the budget it took, and the budget of
+      # this runner is two. Three workers were measured: the wall of the
+      # battery grew (166 s against 136 s), for the checks of the console
+      # carry two node processes each and the machine has four cores. The
+      # budget is a property of the machine, and the measurement says which.
       - run: nix develop -c ./_build/default/bin/mathc.exe --root . run
         env:
-          MATHC_WORKERS: "3"
+          MATHC_WORKERS: "2"
       - run: ./_build/default/bin/mathc.exe --root . doctor
       # The evidence of the battery travels to the job that publishes the
       # site. The map of the published site is the map of this commit, and

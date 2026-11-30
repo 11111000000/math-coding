@@ -36,7 +36,6 @@ import threading
 PROBE = r"""
 (async () => {
   const log = (m) => { document.getElementById('log').textContent += m + "\n"; };
-  const frame = document.getElementById('f');
   const race = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
   const parseColor = (value) => {
     const match = String(value).match(/rgba?\(([^)]+)\)/);
@@ -62,7 +61,7 @@ PROBE = r"""
     b: top.b * top.a + bottom.b * (1 - top.a),
     a: 1,
   });
-  const measure = async () => {
+  const measure = async (frame, page) => {
     const doc = frame.contentDocument;
     const win = frame.contentWindow;
     await race(doc.fonts.ready, 3000);
@@ -205,23 +204,35 @@ PROBE = r"""
         return reading;
       }),
     };
+    out.page = page;
     log('PROBE:' + JSON.stringify(out));
   };
-  frame.addEventListener('load', () => {
-    measure().catch((e) => log('PROBE-ERROR:' + String(e)));
+  /* Every page of the site is measured in the one browser: a frame of its
+     own, and the frames are read one after another. A browser that starts
+     for every page pays the start of a browser for every page, and the
+     start is the whole cost of a small page. */
+  const frames = Array.from(document.querySelectorAll('iframe.probe-frame'));
+  frames.forEach((frame) => {
+    const page = frame.getAttribute('data-page');
+    frame.addEventListener('load', () => {
+      measure(frame, page).catch((e) => log('PROBE-ERROR:' + page + ':' + String(e)));
+    });
+    frame.src = 'dist/' + page;
   });
-  frame.src = FRAME_SRC;
 })();
 """
 
 WRAPPER = """<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>probe</title></head>
 <body>
-<iframe id="f" style="width:%(width)dpx;height:%(height)dpx;border:0"></iframe>
+%(frames)s
 <pre id="log"></pre>
 <script>%(probe)s</script>
 </body></html>
 """
+
+FRAME = ('<iframe class="probe-frame" data-page="%s" '
+         'style="width:%dpx;height:%dpx;border:0"></iframe>')
 
 
 CHROME_CANDIDATES = (
@@ -362,19 +373,33 @@ def serve(directory, port):
     return httpd
 
 
-def measure(chrome, dist, page, width, height, scheme):
-    """Return the measurements of one page, measured at the given width."""
+def measure_all(chrome, dist, pages, width, height, scheme):
+    """The measurements of the pages, taken by one browser.
+
+    Every page of the site is a frame of the one page of the probe, and the
+    browser reads them all in one session: a browser that starts for every
+    page pays for the start of a browser for every page, and the start is
+    the whole cost of a small page.
+
+    A browser that did not measure every page is a failure, not a partial
+    success: the pages that were not read are not pages that were looked
+    at, and a page that nobody looked at is not a page that holds.
+    """
     workdir = tempfile.mkdtemp(prefix="mathc-ui-probe-")
     try:
         os.symlink(os.path.abspath(dist), os.path.join(workdir, "dist"))
-        probe = PROBE.replace("FRAME_SRC", json.dumps("dist/" + page))
-        wrapper = WRAPPER % {"width": width, "height": height, "probe": probe}
+        frames = "\n".join(FRAME % (page, width, height) for page in pages)
+        wrapper = WRAPPER % {"frames": frames, "probe": PROBE}
         with open(os.path.join(workdir, "probe.html"), "w", encoding="utf-8") as handle:
             handle.write(wrapper)
         port = free_port()
         httpd = serve(workdir, port)
+        # The budget of the virtual time grows with the pages: the time of
+        # the fonts is the real time of the network, and a page that waits
+        # for its fonts waits for real.
+        budget = max(15000, 6000 * len(pages))
         command = [chrome, "--headless", "--no-sandbox", "--disable-gpu",
-                   "--virtual-time-budget=15000", "--dump-dom"]
+                   "--virtual-time-budget=%d" % budget, "--dump-dom"]
         if scheme == "dark":
             # The browser is told to prefer the dark scheme. The feature
             # that would repaint the page on its own is switched off, so
@@ -384,21 +409,29 @@ def measure(chrome, dist, page, width, height, scheme):
         command.append("http://127.0.0.1:%d/probe.html" % port)
         try:
             result = subprocess.run(command, capture_output=True, text=True,
-                                    timeout=120)
+                                    timeout=300)
         finally:
             httpd.shutdown()
-        match = re.search(r"PROBE:(\{.*?\})\n", result.stdout, re.S)
-        if not match:
+        measurements = {}
+        for match in re.finditer(r"PROBE:(\{.*?\})\n", result.stdout, re.S):
+            data = json.loads(match.group(1))
+            page = data.pop("page", None)
+            if page is not None:
+                measurements[page] = data
+        missing = [page for page in pages if page not in measurements]
+        if missing:
             error = re.search(r"PROBE-ERROR:(.*)", result.stdout)
-            if error:
-                raise RuntimeError("the page failed to measure: %s" % error.group(1).strip())
-            raise RuntimeError("the browser returned no measurement")
-        data = json.loads(match.group(1))
-        if data.get("scheme") != scheme:
             raise RuntimeError(
-                "the browser did not honour the %s colour scheme (it reports %s)"
-                % (scheme, data.get("scheme")))
-        return data
+                "the browser did not measure %s%s"
+                % (", ".join(missing),
+                   (": " + error.group(1).strip()) if error else ""))
+        for page in pages:
+            data = measurements[page]
+            if data.get("scheme") != scheme:
+                raise RuntimeError(
+                    "the browser did not honour the %s colour scheme (it reports %s)"
+                    % (scheme, data.get("scheme")))
+        return measurements
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
 
@@ -431,17 +464,16 @@ def main():
 
     pages = [p for p in args.pages.split(",") if p] or [args.page]
     problems = []
-    measurements = {}
-    for page in pages:
-        try:
-            data = measure(chrome, args.dist, page, args.width, args.height,
-                           args.scheme)
-        except Exception as error:  # noqa: BLE001 - the reason is printed
-            print("the measurement failed: %s" % error)
-            return 3
-        measurements[page] = data
-        if args.verify:
-            problems.extend(problems_of(data, page, args.min_contrast,
+    try:
+        measurements = measure_all(chrome, args.dist, pages, args.width,
+                                   args.height, args.scheme)
+    except Exception as error:  # noqa: BLE001 - the reason is printed
+        print("the measurement failed: %s" % error)
+        return 3
+    if args.verify:
+        for page in pages:
+            problems.extend(problems_of(measurements[page], page,
+                                        args.min_contrast,
                                         args.min_pill_contrast))
 
     if args.verify:
@@ -461,8 +493,8 @@ def main():
             print("check-ui: the %s theme reads: %s" % (args.scheme, summary))
         return 0
 
-    for page, data in measurements.items():
-        print(json.dumps(data, ensure_ascii=False))
+    for page in pages:
+        print(json.dumps(measurements[page], ensure_ascii=False))
     return 0
 
 
