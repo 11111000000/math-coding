@@ -117,6 +117,12 @@
   `allowSubstitutes = ""` собирается из исходников: полный `nodejs` стоил
   двадцати минут на чистой машине, поэтому в оболочке `nodejs-slim_22` с
   `npm` и `corepack`.
+- Пакеты двух JavaScript-проектов лежат в store: `.#console-plugin-deps` и
+  `.#console-page-deps`. Проверка консоли идёт в копии дерева, а копия не
+  несёт пакетов: раньше каждая копия ставила их заново и платила за сеть
+  отдельно. Копия берёт их из store, когда путь назван
+  (`MATHC_CONSOLE_PLUGIN_DEPS`, `MATHC_CONSOLE_PAGE_DEPS`), а без store
+  правило ставит пакеты сама. Проверка — `sh test/console_deps.sh`.
 - Dev shell переживает сборщик мусора. `scripts/keep-dev-shell.sh` оставляет
   корень в `~/.cache/nix/roots/` при каждом входе в оболочку, и права
   администратора не нужны. Проверка — `sh test/dev_shell_smoke.sh`.

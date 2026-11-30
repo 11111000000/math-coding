@@ -25,7 +25,7 @@ cd "$PLUGIN"
 . "$ROOT/plugin/math-coding-console/scripts/console-steps.sh"
 
 package_status=0
-console_packages_install "$PLUGIN" || package_status=$?
+console_packages_install "$PLUGIN" "${MATHC_CONSOLE_PLUGIN_DEPS:-}" || package_status=$?
 if [ "$package_status" -ne 0 ]; then
   console_step_note "verify-host-sheet: the packages of the plugin are not installed" "$package_status"
   exit "$(console_step_exit "$package_status")"
