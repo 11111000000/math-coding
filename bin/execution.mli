@@ -27,7 +27,7 @@ val evidence_for :
 (* The price of the run, in words: what the machine spent and where. The
    slowest claims come first, because that is what a consumer has to see to
    know which check to look at. *)
-val cost_words : Run_log.priced_claim list -> string
+val cost_words : at_a_time:int -> Run_log.priced_claim list -> string
 
 (* The execution of one branch of a claim. The flag tells the execution that
    the run may be asked to stop: the check in flight is stopped with it. *)

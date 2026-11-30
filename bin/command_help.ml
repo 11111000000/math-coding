@@ -44,6 +44,10 @@ Essential path:
   mathc run
   mathc map | mathc next | mathc context
 
+The budget of the workers:
+  MATHC_WORKERS names what the machine carries (a number from 1 to 8;
+  two by default). The run names what it took.
+
 Lifecycle:
   mathc archive ID --by WHO --reason WHY
   mathc bundle FILE [--import]
