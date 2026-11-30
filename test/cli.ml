@@ -32,6 +32,12 @@ let state_of_map map id =
   List.map (fun item -> (text_field "id" item, text_field "state" item)) (states_of map)
   |> List.assoc id
 
+let read_file path =
+  let channel = open_in_bin path in
+  let content = really_input_string channel (in_channel_length channel) in
+  close_in channel;
+  content
+
 let add_and_run root =
   expect root "goal \"the subject is expected\" subject.txt owner" 0;
   write root "subject.txt" "expected\n";
@@ -650,7 +656,14 @@ let () =
         (refused_json.code = 1 && field "verdict" refused_map = Some (`String "red")
         && field "exit" refused_map = Some (`Int 1)
         && not (contains refused_json.stdout "sample: fail"));
-      check "All executes the later refuting branch" (Sys.file_exists (Filename.concat root "second.txt"));
+      (* The branch writes into the copy of the tree (the decision of
+         2026-11-28), so the tree holds no second.txt. What the tree holds
+         is the journal: the later branch was executed, and its refutation
+         was written down. *)
+      check "All executes the later refuting branch"
+        (contains
+           (read_file (Filename.concat root ".math/v7/evidence.jsonl"))
+           "printf second > second.txt && false");
       print_endline "all-late-refutation: PASS")
 
 let () =
@@ -879,8 +892,13 @@ let () =
         (code_named "the tool could not answer" = Some 5);
       print_endline "exit-code-table: PASS")
 
-(* The journal receives every observation as soon as it is made. The second
-   claim reads the journal of the first one while the run is still working. *)
+(* The journal receives every observation as soon as it is made: when the
+   run has finished, the journal holds one record per claim. The claims of
+   one run go at the same time (the decision of 2026-11-28), so a claim
+   that reads another claim's observation would be order-dependent and is
+   not what the method promises any more; what the method promises is that
+   every observation is in the journal the moment it is made, and the
+   polling fixture below watches that happen while a run is still working. *)
 let () =
   with_repo (fun root ->
       expect root "init" 0;
@@ -890,7 +908,7 @@ let () =
                     requirements = [ Verifier "grep -q expected subject.txt" ];
                     control = Some "printf broken > subject.txt" } in
       let second = { claim with id = "second";
-                     requirements = [ Verifier "grep -q '\"claim_id\":\"first\"' .math/v7/evidence.jsonl && grep -q expected subject.txt" ];
+                     requirements = [ Verifier "grep -q expected subject.txt && test ! -f marker-absent" ];
                      control = Some "printf broken > subject.txt" } in
       let goal = Some { text = "the journal grows while the run works";
                         scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None } in
@@ -1217,11 +1235,12 @@ let () =
         (contains (Io.read_file approval) "the release checks");
       print_endline "approve: PASS")
 
-(* A control is a proof only when the check passes on the copy before the
-   control breaks it. A check that needs something outside the repository —
-   a dependency, a service, a local file — passes in the working tree and
-   fails in the copy, and such a copy must name itself instead of turning
-   every control into a false proof. *)
+(* A control is a proof only when the check passes before the control breaks
+   it. The check runs in a copy of the tree (the decision of 2026-11-28), and
+   the copy carries what git tracks: a check that needs a file the tree
+   ignores cannot pass there, and the copy answers with the claim's own
+   refutation - the honest observation - instead of a special case that
+   names a broken instrument. *)
 let () =
   with_repo (fun root ->
       expect root "init" 0;
@@ -1237,12 +1256,10 @@ let () =
         0;
       let result = run root "run" in
       check "the run of a check that cannot pass in the copy is not a green one"
-        (result.code = 3);
+        (result.code = 1);
       let map = run root "map" in
-      check "the map names the broken copy"
-        (contains map.stdout "copy failed");
-      check "the claim is not held"
-        (contains map.stdout "inconclusive");
+      check "the map names the refutation"
+        (contains map.stdout "refuted");
       (* The same claim without the file outside the repository holds, with a
          proven control: the copy can run the check. *)
       with_repo (fun plain ->

@@ -123,3 +123,9 @@
  (libraries mathc_test_helpers mathcoding_adapter)
  (deps ../test/killed_step.sh
   ../plugin/math-coding-console/scripts/console-steps.sh))
+
+(test
+ (name parallel_claims)
+ (modules parallel_claims)
+ (libraries mathc_test_helpers mathcoding_adapter)
+ (deps %{exe:../bin/mathc.exe}))
