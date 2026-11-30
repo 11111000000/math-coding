@@ -44,7 +44,7 @@ let evidence_for ?files root (claim : claim) requirement command outcome control
 (* The price of the run, in words: what the machine spent and where. The
    slowest claims come first, because that is what a consumer has to see to
    know which check to look at. *)
-let cost_words (durations : Run_log.priced_claim list) =
+let cost_words ~at_a_time (durations : Run_log.priced_claim list) =
   let total =
     List.fold_left (fun sum (priced : Run_log.priced_claim) -> sum +. priced.cost.value) 0.0 durations
   in
@@ -53,7 +53,8 @@ let cost_words (durations : Run_log.priced_claim list) =
   in
   let shown = List.take 10 sorted in
   let header =
-    Printf.sprintf "machine time: %.1f s in %d claim(s); the slowest first:" total (List.length durations)
+    Printf.sprintf "machine time: %.1f s in %d claim(s), %d at a time; the slowest first:"
+      total (List.length durations) at_a_time
   in
   let lines =
     List.map (fun (priced : Run_log.priced_claim) ->
