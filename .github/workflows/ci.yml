@@ -26,7 +26,7 @@ jobs:
             experimental-features = nix-command flakes
       - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569
         with:
-          primary-key: nix-${{ runner.os }}-verify-${{ hashFiles('flake.lock', 'plugin/math-coding-console/package-lock.json', 'console/package-lock.json') }}
+          primary-key: nix-${{ runner.os }}-verify-${{ hashFiles('flake.lock') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-
       - run: nix develop -c dune build --root .
       - run: nix develop -c dune runtest --root . --force
@@ -153,7 +153,7 @@ jobs:
       # so the package is built once and not once per job and per run.
       - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569
         with:
-          primary-key: nix-${{ runner.os }}-portable-${{ hashFiles('flake.lock', 'plugin/math-coding-console/package-lock.json', 'console/package-lock.json') }}
+          primary-key: nix-${{ runner.os }}-portable-${{ hashFiles('flake.lock') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-
       # The static toolchain is not in the public binary cache, so a cold
       # build compiles it inside the sandbox. That compilation intermittently
@@ -186,21 +186,19 @@ jobs:
       - run: nix develop -c dune build --root . bin/mathc.exe
       # The checks of the console run in copies of the tree, and a copy
       # carries no packages: every copy used to install them again, and the
-      # network paid for every copy. The packages are installed once here and
-      # imported into the store: the path of the store follows from the
-      # content of the tree, so the same packages always have the same path,
-      # the cache of the job carries them to the next run, and the copy
-      # takes them from there.
+      # network paid for every copy. The packages are installed once here, in
+      # the tree of the job, and the copy takes them from there.
       #
-      # The installation is not left to a derivation of Nix: the builder has
-      # no resolver of its own, and a build without a chroot is refused when
-      # the sandbox is strict.
+      # The packages do not go into the store: the store would carry them in
+      # the cache of the job, and the cache is read and written on every run.
+      # The tree of the job is not carried: the next run installs them again,
+      # and the cache of npm has the downloads.
       - name: Prepare the packages of the console
         run: |
           (cd plugin/math-coding-console && npm ci --ignore-scripts --no-audit --no-fund --prefer-offline)
           (cd console && npm ci --ignore-scripts --no-audit --no-fund --prefer-offline)
-          echo "MATHC_CONSOLE_PLUGIN_DEPS=$(nix store add-path --name console-plugin-deps plugin/math-coding-console/node_modules)" >> "$GITHUB_ENV"
-          echo "MATHC_CONSOLE_PAGE_DEPS=$(nix store add-path --name console-page-deps console/node_modules)" >> "$GITHUB_ENV"
+          echo "MATHC_CONSOLE_PLUGIN_DEPS=$GITHUB_WORKSPACE/plugin/math-coding-console/node_modules" >> "$GITHUB_ENV"
+          echo "MATHC_CONSOLE_PAGE_DEPS=$GITHUB_WORKSPACE/console/node_modules" >> "$GITHUB_ENV"
       - run: nix develop -c ./_build/default/bin/mathc.exe --root . run
       - run: ./_build/default/bin/mathc.exe --root . doctor
       # The evidence of the battery travels to the job that publishes the

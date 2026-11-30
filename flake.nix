@@ -84,10 +84,8 @@
         # the loopback, and the sandbox has a network of its own, so the
         # registry is out of reach; and a build without a chroot is refused
         # when the sandbox is strict, which is the sandbox of the runner of
-        # the gate. The packages are therefore installed outside the sandbox
-        # and imported into the store: the path of the store follows from
-        # the content of the tree, so the same packages always have the
-        # same path, and the checks of the console take them from there.
+        # the gate. The job installs the packages itself, in the tree of the
+        # job, and the checks of the console take them from there.
 
         packages.default = mkBinary { name = "mathc"; target = "bin/mathc.exe"; };
         packages.stand = pkgs.symlinkJoin {
