@@ -1,5 +1,5 @@
 {
-  "schema_version": 6,
+  "schema_version": 7,
   "goal": {
     "text": "v6 keeps evidence linked, fresh, and independent",
     "scope": [
@@ -19,6 +19,9 @@
       "scope": [ "lib/", "test/laws.ml" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -37,6 +40,9 @@
       "scope": [ "format/", "test/spec_format.ml" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -55,6 +61,9 @@
       "scope": [ "bin/", "adapter/", "test/cli.ml" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -73,6 +82,9 @@
       "scope": [ "adapter/adr.ml", "adapter/junit.ml", "test/adr_junit.ml" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -91,6 +103,9 @@
       "scope": [ "bin/mcp.ml", "test/mcp.ml" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -112,6 +127,9 @@
       ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -130,6 +148,9 @@
       "scope": [ "flake.nix", "test/package_smoke.sh" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         { "kind": "verifier", "spec": "sh test/package_smoke.sh" }
       ],
@@ -144,6 +165,9 @@
       "scope": [ "flake.nix", "test/package_smoke.sh" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         { "kind": "verifier", "spec": "sh test/package_smoke.sh portable" }
       ],
@@ -162,6 +186,9 @@
       ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -180,6 +207,9 @@
       "scope": [ "lib/", "format/", "bin/", "test/style_bounds.sh" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         { "kind": "verifier", "spec": "sh test/style_bounds.sh" }
       ],
@@ -194,6 +224,9 @@
       "scope": [ "install.sh", "skills/", "test/agent_installer.ml" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -212,6 +245,9 @@
       "scope": [ "test/agent_onboarding.sh" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -230,6 +266,9 @@
       "scope": [ ".github/workflows/ci.yml" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -248,6 +287,9 @@
       "scope": [ "site/" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [ { "kind": "verifier", "spec": "sh site/check.sh" } ],
       "falsifier": "a claim is missing from the rendered map, a page shows a state that mathc map does not report, or a published page lacks its address, its alternates or its preview",
       "register": "fact",
@@ -261,6 +303,9 @@
       "scope": [ "site/" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         { "kind": "verifier", "spec": "sh site/check-ui.sh" }
       ],
@@ -278,6 +323,9 @@
       ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -300,6 +348,9 @@
       "scope": [ "plugin/math-coding-console/", "console/" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -317,6 +368,9 @@
       "scope": [ "test/shell_output.ml", "flake.nix" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -335,6 +389,9 @@
       "scope": [ "adapter/process.ml", "test/process.ml" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -353,6 +410,9 @@
       "scope": [ "plugin/math-coding-console/", "console/" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -370,6 +430,9 @@
       "scope": [ "plugin/math-coding-console/", "console/" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -389,6 +452,9 @@
       ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         { "kind": "verifier", "spec": "sh test/dev_shell_smoke.sh" }
       ],
@@ -403,6 +469,9 @@
       "scope": [ "console/", "plugin/math-coding-console/" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         { "kind": "verifier", "spec": "sh console/scripts/check-page.sh" }
       ],
@@ -417,6 +486,9 @@
       "scope": [ "plugin/math-coding-console/", "console/" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -434,6 +506,9 @@
       "scope": [ "plugin/math-coding-console/", "console/" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -453,6 +528,9 @@
       ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         { "kind": "verifier", "spec": "sh test/i18n_report.sh" }
       ],
@@ -467,6 +545,9 @@
       "scope": [ "plugin/math-coding-console/", "console/" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -489,6 +570,9 @@
       ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -521,6 +605,9 @@
       ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -541,6 +628,9 @@
       ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -559,6 +649,9 @@
       "scope": [ "plugin/math-coding-console/", "console/" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
@@ -576,6 +669,9 @@
       "scope": [ "plugin/math-coding-console/", "console/" ],
       "source": null,
       "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
       "requirements": [
         {
           "kind": "verifier",
