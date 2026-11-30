@@ -127,12 +127,12 @@
         "kind": "madr",
         "path": "docs/decisions/2026-11-26-risk-scaled-method.md",
         "section": null,
-        "digest": "9ff8dfec0af8499e461b753b8bc429f8e375f69252d4cbc6c8da7146b7a371fc",
+        "digest": "074af506b4eb1e46fd4985c2c713891c60053df6c4b1635a5cf7c130ce433f65",
         "review": {
           "by": "owner",
-          "reason": "the risk-scaled method was decided after the claim and says nothing about the protocol of the MCP; the typed results and the actionable errors are proved by the test of the claim",
-          "at": 1795938996,
-          "previous_digest": "8961a58da50bedcac0180d998bebc3d8a37a5bfd2d9a5fbba06a9ecbbbde62b0"
+          "reason": "the owner closed the judgment about this decision on 2026-11-30 and the decision stands as it is; the document changed only in the line that names the closure, so the claim is reviewed again against the document as it is written now",
+          "at": 1796038642,
+          "previous_digest": "9ff8dfec0af8499e461b753b8bc429f8e375f69252d4cbc6c8da7146b7a371fc"
         }
       },
       "owner": "owner",
@@ -162,12 +162,12 @@
         "kind": "madr",
         "path": "docs/decisions/2026-11-26-risk-scaled-method.md",
         "section": null,
-        "digest": "9ff8dfec0af8499e461b753b8bc429f8e375f69252d4cbc6c8da7146b7a371fc",
+        "digest": "074af506b4eb1e46fd4985c2c713891c60053df6c4b1635a5cf7c130ce433f65",
         "review": {
           "by": "owner",
-          "reason": "the risk-scaled method was decided after the claim; the protected transitions and the stand that finds the installed tool are proved by the tests of the claim",
-          "at": 1795938996,
-          "previous_digest": "8961a58da50bedcac0180d998bebc3d8a37a5bfd2d9a5fbba06a9ecbbbde62b0"
+          "reason": "the owner closed the judgment about this decision on 2026-11-30 and the decision stands as it is; the document changed only in the line that names the closure, so the claim is reviewed again against the document as it is written now",
+          "at": 1796038642,
+          "previous_digest": "9ff8dfec0af8499e461b753b8bc429f8e375f69252d4cbc6c8da7146b7a371fc"
         }
       },
       "owner": "owner",
@@ -547,12 +547,12 @@
         "kind": "madr",
         "path": "docs/decisions/2026-11-26-risk-scaled-method.md",
         "section": null,
-        "digest": "9ff8dfec0af8499e461b753b8bc429f8e375f69252d4cbc6c8da7146b7a371fc",
+        "digest": "074af506b4eb1e46fd4985c2c713891c60053df6c4b1635a5cf7c130ce433f65",
         "review": {
           "by": "owner",
-          "reason": "the risk-scaled method keeps the decision of the human a decision of the human; the console shows the manual steps and performs them through the program as the claim says",
-          "at": 1795939001,
-          "previous_digest": "8961a58da50bedcac0180d998bebc3d8a37a5bfd2d9a5fbba06a9ecbbbde62b0"
+          "reason": "the owner closed the judgment about this decision on 2026-11-30 and the decision stands as it is; the document changed only in the line that names the closure, so the claim is reviewed again against the document as it is written now",
+          "at": 1796038642,
+          "previous_digest": "9ff8dfec0af8499e461b753b8bc429f8e375f69252d4cbc6c8da7146b7a371fc"
         }
       },
       "owner": "owner",
