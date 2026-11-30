@@ -29,58 +29,6 @@
           omd = super.omd.overrideAttrs (_: { doCheck = false; });
           xmlm = super.xmlm.overrideAttrs (_: { doCheck = false; });
         });
-        # The packages of the two JavaScript projects of the repository live
-        # in the store. A check of the console runs in a copy of the tree, and
-        # a copy carries no packages: every copy used to install them again,
-        # and the installation of the network is paid for every copy. The
-        # store holds the packages once, and the copy takes them from there.
-        #
-        # The node of the slim package has no python of its own, and the
-        # hooks of npm want one; the derivation below needs neither the hooks
-        # nor the python, and it installs the packages with the npm of the
-        # slim package.
-        nodeWithNpm = pkgs.symlinkJoin {
-          name = "node-with-npm";
-          paths = [
-            pkgs.nodejs-slim_22
-            (pkgs.lib.getOutput "npm" pkgs.nodejs-slim_22)
-          ];
-        };
-        consoleDeps = { name, src }:
-          pkgs.stdenv.mkDerivation {
-            inherit name src;
-            nativeBuildInputs = [ nodeWithNpm pkgs.cacert ];
-            # The builder has no resolver of its own: Nix mounts the file of
-            # the machine only when that file names a server outside the
-            # loopback, and the stub of systemd-resolved is on the loopback.
-            # The build of the packages therefore takes the network of the
-            # machine and the file system of the machine, and it fetches
-            # nothing but the packages of the lock file, without the scripts
-            # of the packages.
-            useHostNetwork = true;
-            __noChroot = true;
-            # The derivation is not fixed-output: a fixed-output derivation
-            # may not reference the store, and the tools of the build are
-            # store paths. The path of the output follows from the inputs, so
-            # the packages are built once and the store keeps them; the lock
-            # file of the project names the versions and the checksums, so
-            # the tree is the same tree every time.
-            installPhase = ''
-              runHook preInstall
-              export HOME="$TMPDIR/home"
-              export npm_config_cache="$TMPDIR/npm-cache"
-              # The sandbox of the builder has no certificates of its own,
-              # and npm does not trust a registry it cannot verify.
-              export NIX_SSL_CERT_FILE="${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"
-              export SSL_CERT_FILE="$NIX_SSL_CERT_FILE"
-              export NODE_EXTRA_CA_CERTS="$NIX_SSL_CERT_FILE"
-              mkdir -p "$HOME" "$npm_config_cache"
-              npm ci --ignore-scripts --no-audit --no-fund
-              mkdir -p "$out"
-              cp -r node_modules "$out/node_modules"
-              runHook postInstall
-            '';
-          };
         siteLibs = packageSet: pkg: "${pkg}/lib/ocaml/${packageSet.ocaml.version}/site-lib";
         ocamlPath = pkgs.lib.concatMapStringsSep ":" (siteLibs ocamlPackages) ocamlDeps;
         mkBinary = { name, target }:
@@ -130,26 +78,16 @@
           '';
         };
 
-        # The packages of the console, for the checks that run in a copy of
-        # the tree and would install them again.
-        packages.console-plugin-deps = consoleDeps {
-          name = "math-coding-console-plugin-deps";
-          src = pkgs.lib.cleanSourceWith {
-            src = ./plugin/math-coding-console;
-            filter = path: type:
-              let base = pkgs.lib.baseNameOf (toString path);
-              in !(base == "node_modules") && !(base == "dist");
-          };
-        };
-        packages.console-page-deps = consoleDeps {
-          name = "math-coding-console-page-deps";
-          src = pkgs.lib.cleanSourceWith {
-            src = ./console;
-            filter = path: type:
-              let base = pkgs.lib.baseNameOf (toString path);
-              in !(base == "node_modules") && !(base == "dist");
-          };
-        };
+        # The packages of the two JavaScript projects are not built by a
+        # derivation here. The builder of Nix has no resolver of its own:
+        # the nameserver of the machine is the stub of systemd-resolved on
+        # the loopback, and the sandbox has a network of its own, so the
+        # registry is out of reach; and a build without a chroot is refused
+        # when the sandbox is strict, which is the sandbox of the runner of
+        # the gate. The packages are therefore installed outside the sandbox
+        # and imported into the store: the path of the store follows from
+        # the content of the tree, so the same packages always have the
+        # same path, and the checks of the console take them from there.
 
         packages.default = mkBinary { name = "mathc"; target = "bin/mathc.exe"; };
         packages.stand = pkgs.symlinkJoin {

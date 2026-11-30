@@ -22,15 +22,20 @@ console_packages_install() {
   if [ -x "$project/node_modules/.bin/tsx" ]; then
     return 0
   fi
-  if [ -n "$store" ] && [ -d "$store/node_modules" ]; then
+  if [ -n "$store" ] && [ -d "$store" ]; then
     # The store holds the packages: the copy takes them from there. The
     # links of the packages are relative, and the copy keeps the tree, so
     # they keep pointing at the same files. The store is read only, and the
     # copy writes into its own packages: the directories of the copy are
     # opened for writing, and the files stay as they are, for a check reads
     # them and does not change them.
+    if [ -d "$store/node_modules" ]; then
+      packages="$store/node_modules"
+    else
+      packages="$store"
+    fi
     mkdir -p "$project/node_modules" || return 1
-    tar -C "$store/node_modules" -cf - . | tar -C "$project/node_modules" -xf - || return 1
+    tar -C "$packages" -cf - . | tar -C "$project/node_modules" -xf - || return 1
     find "$project/node_modules" -type d -exec chmod u+w {} + || return 1
     return 0
   fi
