@@ -595,10 +595,12 @@ let count_of needle text =
   scan 0 0
 
 let build root dist meta map_path =
-  let spec = load_spec root in
+  (* The site shows the active map: the claims that were archived left it,
+     and the map states no state for them. *)
+  let claims = active_claims (load_spec root) in
   let map = read_map map_path in
-  let fragment_en = fragment labels_en map spec.claims in
-  let fragment_ru = fragment labels_ru map spec.claims in
+  let fragment_en = fragment labels_en map claims in
+  let fragment_ru = fragment labels_ru map claims in
   List.iter
     (fun path ->
       let page =
@@ -627,10 +629,12 @@ let build root dist meta map_path =
       Io.write_atomic
         (Filename.concat claims_dir (Printf.sprintf "%s.ru.html" claim.id))
         page_ru)
-    spec.claims
+    claims
 
 let check root dist map_path =
-  let spec = load_spec root in
+  (* The check reads the active map as well: a claim that was archived has no
+     state in the map and no page in the site. *)
+  let claims = active_claims (load_spec root) in
   let map = read_map map_path in
   let failures = ref 0 in
   let fail message =
@@ -656,7 +660,7 @@ let check root dist map_path =
               Printf.eprintf "check: %s state %s not rendered in %s\n" claim.id state
                 name;
               incr failures))
-        spec.claims)
+        claims)
     ["index.html"; "index.ru.html"];
   List.iter
     (fun labels ->
@@ -675,7 +679,7 @@ let check root dist map_path =
              map.verdict);
       let coverage =
         Printf.sprintf "<span>%d %s &middot; %d %s</span>"
-          (List.length spec.claims) (escape labels.claims_word) map.uncovered
+          (List.length claims) (escape labels.claims_word) map.uncovered
           (escape labels.uncovered)
       in
       if not (contains coverage page) then
@@ -712,14 +716,14 @@ let check root dist map_path =
     [labels_en; labels_ru];
   List.iter
     (fun (id, state) ->
-      if not (List.exists (fun (claim : claim) -> claim.id = id) spec.claims) then
+      if not (List.exists (fun (claim : claim) -> claim.id = id) claims) then
         fail (Printf.sprintf "the map reports an unknown claim %s" id))
     map.states;
   List.iter
     (fun (claim : claim) ->
       if not (List.mem_assoc claim.id map.states) then
         fail (Printf.sprintf "the map has no state for %s" claim.id))
-    spec.claims;
+    claims;
   let canonical = Filename.concat dist "METHODOLOGY.md" in
   if not (Sys.file_exists canonical) then
     fail "the canonical methodology was not copied into the site"
@@ -750,7 +754,7 @@ let check root dist map_path =
                 (Printf.sprintf "the claim page %s does not show state %s" name
                    state))
         [ Printf.sprintf "%s.html" claim.id; Printf.sprintf "%s.ru.html" claim.id ])
-    spec.claims;
+    claims;
   List.iter
     (fun name ->
       if Filename.check_suffix name ".html" then (
@@ -803,7 +807,7 @@ let check root dist map_path =
           if not (contains (Printf.sprintf "id=\"%s\"" claim.id) page) then
             fail (Printf.sprintf "%s has no anchor for %s" name claim.id))
         [ ("index.html", ".html"); ("index.ru.html", ".ru.html") ])
-    spec.claims;
+    claims;
   (* The sitemap is written from the files of the built site, so it names every
      published page once and nothing else: it cannot drift from the pages it
      names. The robots file allows the site and points at that sitemap. *)
@@ -837,7 +841,7 @@ let check root dist map_path =
       fail "the robots file does not point at the sitemap");
   if !failures > 0 then exit 1;
   Printf.printf "check: the site renders the map of the tool for %d claims\n"
-    (List.length spec.claims);
+    (List.length claims);
   Printf.printf "check: canonical methodology and local links are in place\n";
   Printf.printf "check: the sitemap names the published pages and the robots file points at it\n"
 
