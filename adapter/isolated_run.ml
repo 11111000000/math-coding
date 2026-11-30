@@ -42,6 +42,15 @@ let with_copy root f =
             Io.mkdir_p (Filename.dirname destination);
             Io.copy_file (Filename.concat root file) destination)
           files;
+        (* The evidence trail travels with the copy. A check that reads the
+           journal of the run reads the same records it would have read in
+           the tree, because the journal is where the run writes what it has
+           proven so far. The trail is the state of the run, not the content
+           of the tree: it is ignored by git, it never enters a digest, and
+           what the check writes into its own copy dies with the copy. *)
+        let source_math = Filename.concat root ".math" in
+        if Sys.file_exists source_math then
+          Io.copy_tree source_math (Filename.concat checkout ".math");
         let staged = Process.run ~timeout:30.0 ~root:checkout "git add -A -- ." in
         if staged.code <> 0 then Error ("cannot snapshot the control tree: " ^ staged.stderr)
         else Ok (f checkout))
