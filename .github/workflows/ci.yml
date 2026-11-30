@@ -175,7 +175,13 @@ jobs:
           (cd console && npm ci --ignore-scripts --no-audit --no-fund --prefer-offline)
           echo "MATHC_CONSOLE_PLUGIN_DEPS=$GITHUB_WORKSPACE/plugin/math-coding-console/node_modules" >> "$GITHUB_ENV"
           echo "MATHC_CONSOLE_PAGE_DEPS=$GITHUB_WORKSPACE/console/node_modules" >> "$GITHUB_ENV"
+      # The battery of the run names the budget it took: the machine carries
+      # three claims at a time on this runner, and the run says so in the line
+      # of its price. The budget is read by the release that lands it; before
+      # that release the variable waits, inert.
       - run: nix develop -c ./_build/default/bin/mathc.exe --root . run
+        env:
+          MATHC_WORKERS: "3"
       - run: ./_build/default/bin/mathc.exe --root . doctor
       # The evidence of the battery travels to the job that publishes the
       # site. The map of the published site is the map of this commit, and
