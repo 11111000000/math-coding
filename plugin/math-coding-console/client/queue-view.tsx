@@ -8,7 +8,7 @@ import {
   primaryActionForClaim,
   type HumanAction,
 } from "../shared/human-actions";
-import type { ConditionEvidence, HumanQueue, HumanQueueItem, StandingObligation } from "./human-queue";
+import type { ConditionEvidence, HumanQueue, HumanQueueItem, Retirement, StandingObligation } from "./human-queue";
 import type { GraphSelection } from "./graph";
 import { useHost } from "./host/context";
 import { useT, type Translate } from "./i18n";
@@ -115,6 +115,15 @@ export function QueueView({ theme, compact, queue, context, onOpenFile, onSelect
         actions={actions}
         decisionsEnabled={decisionsEnabled}
         onTakeAction={onTakeAction}
+      />
+      <RetirementCard
+        theme={theme}
+        compact={compact}
+        retirement={queue.retirement}
+        actions={actions}
+        decisionsEnabled={decisionsEnabled}
+        onTakeAction={onTakeAction}
+        onSelect={onSelect}
       />
       <Card
         theme={theme}
@@ -272,16 +281,20 @@ function ManualStepsCard({ theme, compact, actions, decisionsEnabled, onTakeActi
   onTakeAction: (action: HumanAction) => void;
 }) {
   const t = useT();
+  // The retirement of a claim has a card of its own: the queue names the
+  // claims that may leave the map, and the card of the manual steps keeps the
+  // steps the map asks for.
+  const steps = actions.filter((action) => action.kind !== "archive");
   return (
     <Card
       theme={theme}
       compact={compact}
       title={t("queue.manual_title")}
-      subtitle={actions.length === 0
+      subtitle={steps.length === 0
         ? t("queue.no_step_title")
-        : t("queue.count_steps", { count: actions.length })}
+        : t("queue.count_steps", { count: steps.length })}
     >
-      {actions.length === 0 ? (
+      {steps.length === 0 ? (
         <Body theme={theme} muted>{t("queue.manual_empty_body")}</Body>
       ) : (
         <View style={{ gap: 8 }}>
@@ -290,7 +303,7 @@ function ManualStepsCard({ theme, compact, actions, decisionsEnabled, onTakeActi
               {t("permissions.switch_off", { switch: t("settings.allow_decisions") })}
             </Note>
           )}
-          {actions.map((action) => (
+          {steps.map((action) => (
             <View key={action.id} style={{ borderWidth: 1, borderColor: theme.colors.border, borderRadius: 9, padding: compact ? 9 : 11, gap: 6 }}>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5, alignItems: "center" }}>
                 <Badge theme={theme} label={t(humanActionKindRef(action.kind))} icon="Stamp" />
@@ -309,6 +322,88 @@ function ManualStepsCard({ theme, compact, actions, decisionsEnabled, onTakeActi
               />
             </View>
           ))}
+        </View>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * The claims that hold and may leave the active map.
+ *
+ * The map says that the active claims exceed the budget of the project, and
+ * the claims that hold are the material of the decision. The card names them
+ * and offers the program call that retires one of them; the human takes the
+ * step, and the console never retires a claim by itself.
+ */
+function RetirementCard({ theme, compact, retirement, actions, decisionsEnabled, onTakeAction, onSelect }: {
+  theme: ConsoleTheme;
+  compact: boolean;
+  retirement: Retirement;
+  actions: HumanAction[];
+  decisionsEnabled: boolean;
+  onTakeAction: (action: HumanAction) => void;
+  onSelect: (selection: GraphSelection) => void;
+}) {
+  const t = useT();
+  return (
+    <Card
+      theme={theme}
+      compact={compact}
+      title={t("queue.retirement_title")}
+      subtitle={retirement.excess === 0
+        ? t("queue.retirement_detail")
+        : t("queue.count_retirement", { count: retirement.excess, budget: retirement.budget })}
+    >
+      {retirement.candidates.length === 0 ? (
+        <Empty
+          theme={theme}
+          title={t("queue.retirement_empty_title")}
+          detail={t("queue.retirement_empty_detail")}
+          icon="Archive"
+        />
+      ) : (
+        <View style={{ gap: 8 }}>
+          {retirement.candidates.map((candidate) => {
+            const step = actions.find((action) => action.kind === "archive" && action.claimId === candidate.claimId);
+            return (
+              <View
+                key={candidate.claimId}
+                style={{ borderWidth: 1, borderColor: theme.colors.border, borderRadius: 9, padding: compact ? 9 : 11, gap: 6 }}
+              >
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5, alignItems: "center" }}>
+                  <Badge theme={theme} label={candidate.claimId} icon="Target" />
+                  <Badge
+                    theme={theme}
+                    label={t(claimStateKey(candidate.state))}
+                    color={claimStateColor(theme, candidate.state)}
+                    icon={claimStateIcon(candidate.state)}
+                  />
+                  {candidate.risk && <Badge theme={theme} label={candidate.risk} tone="neutral" icon="ShieldAlert" />}
+                </View>
+                {candidate.expectation.length > 0 && (
+                  <Body theme={theme} muted lines={3}>{candidate.expectation}</Body>
+                )}
+                {step && (
+                  <Button
+                    theme={theme}
+                    compact
+                    label={t("queue.take_step", { step: t(humanActionKindRef(step.kind)) })}
+                    icon="Stamp"
+                    onPress={() => onTakeAction(step)}
+                    disabled={!decisionsEnabled}
+                  />
+                )}
+                <Button
+                  theme={theme}
+                  compact
+                  label={t("common.inspect")}
+                  icon="Search"
+                  onPress={() => onSelect({ claimId: candidate.claimId })}
+                />
+              </View>
+            );
+          })}
         </View>
       )}
     </Card>
