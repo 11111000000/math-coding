@@ -882,7 +882,8 @@
       "falsifier": "the digest of a subject moves when the rights of a file change without the repository declaring it, or the tree and its copy describe different subjects",
       "register": "fact",
       "control": "sed -i 's/| Some mode -> mode/| Some mode -> string_of_int (Unix.stat path).Unix.st_perm/' adapter/git.ml",
-      "waiver": null
+      "waiver": null,
+      "environment": "nix develop -c"
     }
   ]
 }
