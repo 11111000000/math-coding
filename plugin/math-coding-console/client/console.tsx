@@ -170,6 +170,9 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
           claims: snapshot.claims,
           states: snapshot.map.states,
           policyConfigured: snapshot.policyConfigured,
+          coverage: snapshot.map.coverage
+            ? { claim_budget: snapshot.map.coverage.claim_budget, claim_excess: snapshot.map.coverage.claim_excess }
+            : undefined,
         },
         canonicalNow,
       )
