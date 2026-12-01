@@ -73,7 +73,7 @@ mathc next
 
 v7 makes evidence risk-scaled, portable, and useful for development
 
-33 claim(s).
+34 claim(s).
 
 ```sh
 mathc run

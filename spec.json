@@ -104,9 +104,11 @@
       "scope": [ "adapter/adr.ml", "adapter/junit.ml", "test/adr_junit.ml" ],
       "source": null,
       "owner": "owner",
-      "risk": "medium",
+      "risk": "high",
       "archived": false,
-      "risks": [],
+      "risks": [
+        "freshness"
+      ],
       "requirements": [
         {
           "kind": "verifier",
@@ -839,6 +841,28 @@
       "falsifier": "the owner rejects risk scaling or the active-claim budget",
       "register": "judgment",
       "control": null,
+      "waiver": null
+    },
+    {
+      "id": "subject-mode",
+      "text": "the subject of a claim is the content of its files and the mode the repository declares",
+      "scope": [
+        "adapter/git.ml", "adapter/isolated_run.ml", "test/subject_digest.ml"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "dune runtest --root . --force test/subject_digest.exe"
+        }
+      ],
+      "falsifier": "the digest of a subject moves when the rights of a file change without the repository declaring it, or the tree and its copy describe different subjects",
+      "register": "fact",
+      "control": "sed -i 's/| Some mode -> mode/| Some mode -> string_of_int (Unix.stat path).Unix.st_perm/' adapter/git.ml",
       "waiver": null
     }
   ]
