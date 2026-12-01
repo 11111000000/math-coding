@@ -48,6 +48,11 @@
  (libraries mathc_test_helpers mathcoding_adapter yojson))
 
 (test
+ (name agents_entry)
+ (modules agents_entry)
+ (libraries mathc_test_helpers mathcoding_adapter))
+
+(test
  (name repository_control)
  (modules repository_control)
  (libraries mathc_test_helpers mathcoding_adapter))
