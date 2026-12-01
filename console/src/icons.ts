@@ -1,4 +1,5 @@
 import {
+  Archive,
   ArrowLeft,
   Bot,
   Box,
@@ -56,6 +57,7 @@ import {
 export const ICON_FALLBACK_NAME = "CircleHelp";
 
 const REGISTERED: Record<string, LucideIcon> = {
+  Archive,
   ArrowLeft,
   Bot,
   Box,

@@ -390,6 +390,16 @@ start_control \
   's|t("permissions.decisions_closed")|t("permissions.on")|g' \
   "test/permissions.test.ts"
 
+# A claim that does not hold is not a candidate for retirement. A queue that
+# offered it would offer to retire a claim whose check did not pass, and the
+# map of the project would lose a claim that still waits for its evidence.
+start_control \
+  control_check \
+  "a claim that does not hold cannot be offered for retirement" \
+  "client/human-queue.ts" \
+  's|states.get(claim.id)?.state === "holds"|true|' \
+  "test/retirement.test.ts"
+
 set -- $PIDS
 for pid in "$@"; do
   if ! wait "$pid"; then

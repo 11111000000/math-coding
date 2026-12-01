@@ -8,8 +8,8 @@ import { flattenRequirements } from "./requirements";
  *
  * The console is a view over `mathc`, not a second implementation of the
  * method. Every step below is therefore a call of the program itself, with the
- * arguments the program declares: `review-source`, `record`, `waive` and
- * `authorize`. The module names the steps the human may take, collects the
+ * arguments the program declares: `review-source`, `record`, `waive`,
+ * `authorize` and `archive`. The module names the steps the human may take, collects the
  * fields the program requires, and builds the argument list. The same builder
  * produces the command the interface shows and the command the server runs,
  * so the human sees exactly what happens.
@@ -22,7 +22,7 @@ import { flattenRequirements } from "./requirements";
  * step as the client draws it and neither of them holds a language.
  */
 
-export const HUMAN_ACTION_KINDS = ["review-source", "record", "waive", "authorize"] as const;
+export const HUMAN_ACTION_KINDS = ["review-source", "record", "waive", "authorize", "archive"] as const;
 
 export type HumanActionKind = (typeof HUMAN_ACTION_KINDS)[number];
 
@@ -104,6 +104,8 @@ export function humanActionKindRef(kind: HumanActionKind): MessageRef {
       return { key: "action.kind_waive" };
     case "authorize":
       return { key: "action.kind_authorize" };
+    case "archive":
+      return { key: "action.kind_archive" };
   }
 }
 
@@ -118,6 +120,14 @@ export interface HumanActionSource {
   claims: readonly Claim[];
   states: readonly MapState[];
   policyConfigured: boolean;
+  /**
+   * The coverage of the map, when the map names it.
+   *
+   * The numbers are the map's own: the active claims exceed the budget of
+   * the project, and the claims that hold may leave the active map. The
+   * console never counts the claims itself.
+   */
+  coverage?: { claim_budget: number; claim_excess: number };
 }
 
 const byField: HumanActionField = {
@@ -252,6 +262,16 @@ export function humanActions(source: HumanActionSource, nowSeconds: number): Hum
       owner: "",
     });
   }
+  // The map says that the active claims exceed the budget of the project. The
+  // claims that hold are the material of the decision, and the program has a
+  // verb for leaving the map. The step is offered for every claim that holds,
+  // and the human takes the one they mean.
+  if ((source.coverage?.claim_excess ?? 0) > 0) {
+    for (const claim of source.claims) {
+      if (states.get(claim.id)?.state !== "holds") continue;
+      actions.push(retirementStep(claim));
+    }
+  }
   return actions;
 }
 
@@ -277,6 +297,32 @@ export function primaryActionForClaim(actions: HumanAction[], claimId: string): 
     if (found) return found;
   }
   return undefined;
+}
+
+/**
+ * The step that lets a claim leave the active map.
+ *
+ * The map names the overflow itself: the active claims exceed the budget of
+ * the project, and the claims that hold are the material of the decision. The
+ * program has a verb for leaving the map, and the verb asks for the owner and
+ * the reason, so the step carries both.
+ *
+ * The console offers the step and never performs it by itself: a claim
+ * leaves the map by a decision of a person, and the journal keeps the
+ * history of the claim that was there.
+ */
+export function retirementStep(claim: Claim): HumanAction {
+  return {
+    id: `archive:${claim.id}`,
+    kind: "archive",
+    claimId: claim.id,
+    authority: null,
+    title: { key: "action.title_archive", args: { claim: claim.id } },
+    detail: { key: "action.detail_archive" },
+    expectation: claim.text,
+    fields: [byField, reasonField({ key: "action.reason_archive" })],
+    owner: claim.owner ?? "",
+  };
 }
 
 function requireText(value: string, code: ErrorCode): string {
@@ -344,6 +390,11 @@ export function humanActionArgv(action: HumanAction, values: HumanActionValues):
     case "authorize": {
       const reason = requireText(values.reason, "decision_needs_reason_authorization");
       return ["authorize", "--by", by, "--reason", reason];
+    }
+    case "archive": {
+      if (!action.claimId) throw new CodedError("archive_needs_claim");
+      const reason = requireText(values.reason, "decision_needs_reason");
+      return ["archive", action.claimId, "--by", by, "--reason", reason];
     }
   }
 }

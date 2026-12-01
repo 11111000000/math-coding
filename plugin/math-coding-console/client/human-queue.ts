@@ -80,9 +80,33 @@ export interface GoalAcceptance {
   uncovered: string[];
 }
 
+/**
+ * A claim that holds and may leave the active map.
+ *
+ * The map names the overflow itself: the active claims exceed the budget of
+ * the project. The claims that hold are the material of the decision, and
+ * the step carries the program call that retires one of them. The human
+ * decides which claims leave: the queue never retires anything by itself.
+ */
+export interface RetirementCandidate {
+  claimId: string;
+  expectation: string;
+  owner: string;
+  state: ClaimState;
+  risk: string | null;
+  files: string[];
+}
+
+export interface Retirement {
+  candidates: RetirementCandidate[];
+  budget: number;
+  excess: number;
+}
+
 export interface HumanQueue {
   items: HumanQueueItem[];
   obligations: StandingObligation[];
+  retirement: Retirement;
   acceptance: GoalAcceptance;
 }
 
@@ -203,6 +227,27 @@ export function buildHumanQueue(
     };
   });
   const states = new Map(snapshot.map.states.map((state) => [state.id, state]));
+  const coverage = snapshot.map.coverage;
+  const budget = coverage?.claim_budget ?? 0;
+  const excess = coverage?.claim_excess ?? 0;
+  // A claim that holds is the material of the retirement decision, and the
+  // map says how many claims exceed the budget. The order puts the claims of
+  // a lower risk first: the claims of a high risk are the ones that carry the
+  // strict gate, and the human reads the list in that order.
+  const candidates: RetirementCandidate[] = excess > 0
+    ? snapshot.claims
+        .filter((claim) => states.get(claim.id)?.state === "holds")
+        .map((claim) => ({
+          claimId: claim.id,
+          expectation: claim.text,
+          owner: claim.owner ?? "",
+          state: "holds" as ClaimState,
+          risk: claim.risk ?? null,
+          files: claimFiles(claim),
+        }))
+        .sort((a, b) => riskOrder(a.risk) - riskOrder(b.risk) || a.claimId.localeCompare(b.claimId))
+    : [];
+  const retirement: Retirement = { candidates, budget, excess };
   const obligations: StandingObligation[] = snapshot.claims.map((claim) => ({
     claimId: claim.id,
     title: claim.id,
@@ -225,5 +270,24 @@ export function buildHumanQueue(
       (snapshot.map.goal?.scope.length ?? 0) > 0 && snapshot.map.uncovered.length === 0,
     uncovered: snapshot.map.uncovered,
   };
-  return { items, obligations, acceptance };
+  return { items, obligations, retirement, acceptance };
+}
+
+/**
+ * The order of the risks: the claims of a lower risk come first.
+ *
+ * The order is a reading order, not a verdict: the queue never says which
+ * claim must leave the map.
+ */
+function riskOrder(risk: string | null): number {
+  switch (risk) {
+    case "low":
+      return 0;
+    case "medium":
+      return 1;
+    case "high":
+      return 2;
+    default:
+      return 1;
+  }
 }

@@ -92,6 +92,9 @@ export async function applyHumanDecision(
       claims: before.claims,
       states: before.map.states,
       policyConfigured: before.policyConfigured,
+      coverage: before.map.coverage
+        ? { claim_budget: before.map.coverage.claim_budget, claim_excess: before.map.coverage.claim_excess }
+        : undefined,
     },
     Math.floor(Date.now() / 1000),
   );
