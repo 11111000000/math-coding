@@ -104,9 +104,11 @@
       "scope": [ "adapter/adr.ml", "adapter/junit.ml", "test/adr_junit.ml" ],
       "source": null,
       "owner": "owner",
-      "risk": "medium",
+      "risk": "high",
       "archived": false,
-      "risks": [],
+      "risks": [
+        "freshness"
+      ],
       "requirements": [
         {
           "kind": "verifier",
@@ -856,6 +858,30 @@
       "falsifier": "the last run of the battery outgrows the declared budget, or the check of the price cannot fail",
       "register": "fact",
       "control": "sed -i 's/^budget_wall=.*/budget_wall=1/; s/^budget_machine=.*/budget_machine=1/' test/battery_budget.sh",
+      "waiver": null
+    },
+    {
+      "id": "subject-mode",
+      "text": "the subject of a claim is the content of its files and the mode the repository declares",
+      "scope": [
+        "adapter/git.ml", "adapter/isolated_run.ml", "test/subject_digest.ml"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "high",
+      "archived": false,
+      "risks": [
+        "freshness"
+      ],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "dune runtest --root . --force test/subject_digest.exe"
+        }
+      ],
+      "falsifier": "the digest of a subject moves when the rights of a file change without the repository declaring it, or the tree and its copy describe different subjects",
+      "register": "fact",
+      "control": "sed -i 's/| Some mode -> mode/| Some mode -> string_of_int (Unix.stat path).Unix.st_perm/' adapter/git.ml",
       "waiver": null
     }
   ]

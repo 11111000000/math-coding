@@ -42,6 +42,23 @@ let with_copy root f =
             Io.mkdir_p (Filename.dirname destination);
             Io.copy_file (Filename.concat root file) destination)
           files;
+        (* The copy carries the mode the repository declares. A checkout and
+           a merge write the files with the mode of the index, and the digest
+           of the subject is read from the index: the copy and the tree must
+           describe one subject, or the check of a claim observes something
+           else than the map names. *)
+        (match Git.index_modes root with
+         | Ok modes ->
+             List.iter
+               (fun file ->
+                 match List.assoc_opt file modes with
+                 | Some mode ->
+                     let path = Filename.concat checkout file in
+                     if Sys.file_exists path then
+                       (try Unix.chmod path (if mode = "100755" then 0o755 else 0o644) with _ -> ())
+                 | None -> ())
+               files
+         | Error _ -> ());
         (* The evidence trail travels with the copy. A check that reads the
            journal of the run reads the same records it would have read in
            the tree, because the journal is where the run writes what it has
