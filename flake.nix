@@ -35,6 +35,12 @@
           pkgs.stdenv.mkDerivation {
             inherit name;
             src = ./.;
+            # The sandbox of the builder hands the build a home it cannot
+            # write into, and dune creates its cache under the home before it
+            # reads a file: the build died with "Don't know how to build
+            # missing-target", and the reader saw a failed build instead of a
+            # failed cache. The home of the build is a directory it owns.
+            HOME = "/tmp";
             nativeBuildInputs = [ ocamlPackages.ocaml ocamlPackages.dune_3 ] ++ ocamlDeps;
             buildInputs = minimalOcamlDeps ocamlPackages;
             OCAMLPATH = ocamlPath;
@@ -99,6 +105,10 @@
         packages.portable = pkgs.pkgsStatic.stdenv.mkDerivation {
           name = "mathc-portable";
           src = ./.;
+          # The home of the build is a directory it owns, for the same reason
+          # as the other packages: the sandbox of the builder cannot write
+          # into the home it hands over.
+          HOME = "/tmp";
           nativeBuildInputs = [ staticOcamlPackages.ocaml staticOcamlPackages.dune_3 ]
             ++ minimalOcamlDeps staticOcamlPackages;
           buildInputs = minimalOcamlDeps staticOcamlPackages;

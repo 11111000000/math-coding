@@ -5,6 +5,13 @@ on:
     branches: [ main, next ]
   pull_request:
   workflow_dispatch:
+  # The heavy tier runs on every push, and once a week on its own: the
+  # environment of a runner drifts, and a build that only ever runs on the
+  # day it was written never meets the environment of the next month. The
+  # pages job publishes only on a push, so the weekly run proves the gate
+  # and publishes nothing.
+  schedule:
+    - cron: "41 3 * * 1"
 
 permissions:
   contents: read
@@ -189,6 +196,11 @@ jobs:
         env:
           MATHC_WORKERS: "2"
       - run: ./_build/default/bin/mathc.exe --root . doctor
+      # The price of the battery is declared and checked: the journal of the
+      # run that just happened holds what it cost, and the check refuses a
+      # run that outgrows the budget. A gate whose own price is nobody's
+      # business grows until the machine cannot carry it.
+      - run: sh test/battery_budget.sh
       # The evidence of the battery travels to the job that publishes the
       # site. The map of the published site is the map of this commit, and
       # the run that produced it is the run of this job: the pages job reads

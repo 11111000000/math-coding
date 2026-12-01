@@ -840,6 +840,23 @@
       "register": "judgment",
       "control": null,
       "waiver": null
+    },
+    {
+      "id": "battery-budget",
+      "text": "the price of the battery of the project is declared and checked",
+      "scope": [ "test/battery_budget.sh", "test/battery_budget.ml" ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        { "kind": "verifier", "spec": "sh test/battery_budget.sh" }
+      ],
+      "falsifier": "the last run of the battery outgrows the declared budget, or the check of the price cannot fail",
+      "register": "fact",
+      "control": "sed -i 's/^budget_wall=.*/budget_wall=1/; s/^budget_machine=.*/budget_machine=1/' test/battery_budget.sh",
+      "waiver": null
     }
   ]
 }
