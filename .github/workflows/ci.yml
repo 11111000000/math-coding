@@ -188,13 +188,18 @@ jobs:
           echo "MATHC_CONSOLE_PLUGIN_DEPS=$GITHUB_WORKSPACE/plugin/math-coding-console/node_modules" >> "$GITHUB_ENV"
           echo "MATHC_CONSOLE_PAGE_DEPS=$GITHUB_WORKSPACE/console/node_modules" >> "$GITHUB_ENV"
       # The battery of the run names the budget it took, and the budget of
-      # this runner is two. Three workers were measured: the wall of the
-      # battery grew (166 s against 136 s), for the checks of the console
-      # carry two node processes each and the machine has four cores. The
-      # budget is a property of the machine, and the measurement says which.
+      # this runner is one. Two workers were measured faster (136 s of wall
+      # against 166 s), but the measurement was taken before the portable
+      # build could run at all: the build of the static package is heavy, and
+      # the checks of the console carry two node processes each. Side by
+      # side, the heavy claim starved the light ones, and a step that is
+      # starved is killed and leaves its claim unknown. The battery of the
+      # project answers in a minute now that the portable package builds, and
+      # one worker keeps every check of the run out of the reach of the
+      # heavy one.
       - run: nix develop -c ./_build/default/bin/mathc.exe --root . run
         env:
-          MATHC_WORKERS: "2"
+          MATHC_WORKERS: "1"
       - run: ./_build/default/bin/mathc.exe --root . doctor
       # The price of the battery is declared and checked: the journal of the
       # run that just happened holds what it cost, and the check refuses a
