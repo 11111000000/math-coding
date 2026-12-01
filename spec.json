@@ -21,12 +21,12 @@
         "kind": "madr",
         "path": "AXIOMS.md",
         "section": null,
-        "digest": "1236b66aa62d0a9a7ce4e2bf23cf70ceac7169a902ecdeb1001901909f922fa1",
+        "digest": "592df126720763759de6e4b34ab3559ecf7930aa322df4f12f80f54beeb39994",
         "review": {
           "by": "owner",
-          "reason": "the axioms of the seventh generation add the state Observed, the risk of the claim and the approval of the environment; the laws of the verdict and of the freshness stayed pure and the test of the laws covers the new states",
-          "at": 1795938996,
-          "previous_digest": "1a1f10208b5ae0314e8d0f8790650f21bccc573df6225d514750e2e421c40070"
+          "reason": "the canon changed by one observation: the mode of the subject is the mode the repository declares, and not the twelve bits of the filesystem; the laws of the verdict, the freshness and the independence are untouched, so the claim still holds",
+          "at": 1796137573,
+          "previous_digest": "1236b66aa62d0a9a7ce4e2bf23cf70ceac7169a902ecdeb1001901909f922fa1"
         }
       },
       "owner": "owner",
@@ -106,9 +106,7 @@
       "owner": "owner",
       "risk": "high",
       "archived": false,
-      "risks": [
-        "freshness"
-      ],
+      "risks": [ "freshness" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -870,9 +868,7 @@
       "owner": "owner",
       "risk": "high",
       "archived": false,
-      "risks": [
-        "freshness"
-      ],
+      "risks": [ "freshness" ],
       "requirements": [
         {
           "kind": "verifier",
