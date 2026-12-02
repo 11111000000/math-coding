@@ -36,3 +36,37 @@ let () =
       in
       check "the tree and its copy describe one subject" (copied = digest_of root));
   print_endline "subject-digest: PASS"
+
+(* A repository whose modes cannot be read has no subject to describe: the
+   digest is refused, and the copy is refused with it. The twelve bits of
+   the filesystem never step in for a word the repository did not say. *)
+let () =
+  with_repo (fun root ->
+      write root "subject.txt" "the subject\n";
+      ignore (Process.run ~root "git add subject.txt");
+      let git = Process.run ~root "command -v git" in
+      let git_path = String.trim git.stdout in
+      check "git is available" (git.code = 0 && git_path <> "");
+      let shim = Io.temp_dir "mathc-v7-git-shim" in
+      Fun.protect ~finally:(fun () -> Io.remove_tree shim) (fun () ->
+          let script = Filename.concat shim "git" in
+          let out = open_out_bin script in
+          output_string out
+            (Printf.sprintf
+               "#!/bin/sh\nif [ \"$1\" = \"ls-files\" ] && [ \"$2\" = \"-s\" ]; then exit 1; fi\nexec %s \"$@\"\n"
+               (Filename.quote git_path));
+          close_out out;
+          Unix.chmod script 0o755;
+          let previous_path = Unix.getenv "PATH" in
+          Fun.protect
+            ~finally:(fun () -> Unix.putenv "PATH" previous_path)
+            (fun () ->
+              Unix.putenv "PATH" (shim ^ ":" ^ previous_path);
+              check "a digest whose modes cannot be read is refused" (digest_of root = None);
+              let copied = Isolated_run.with_copy root (fun _ -> ()) in
+              check "a copy whose modes cannot be read is refused"
+                (match copied with Error _ -> true | Ok _ -> false)));
+      (* The refusal was the shim, not the subject: with git answering
+         again, the digest of the same tree stands again. *)
+      check "the digest returns when git answers again" (digest_of root <> None));
+  print_endline "subject-digest-shim: PASS"

@@ -47,18 +47,24 @@ let with_copy root f =
            of the subject is read from the index: the copy and the tree must
            describe one subject, or the check of a claim observes something
            else than the map names. *)
-        (match Git.index_modes root with
-         | Ok modes ->
-             List.iter
-               (fun file ->
-                 match List.assoc_opt file modes with
-                 | Some mode ->
-                     let path = Filename.concat checkout file in
-                     if Sys.file_exists path then
-                       (try Unix.chmod path (if mode = "100755" then 0o755 else 0o644) with _ -> ())
-                 | None -> ())
-               files
-         | Error _ -> ());
+        (* And it can only carry them when the repository says what the modes
+           are: a read that fails ends the copy, because a check on a copy
+           whose subject cannot be described observes nothing. *)
+        let* () =
+          match Git.index_modes root with
+          | Ok modes ->
+              List.iter
+                (fun file ->
+                  match List.assoc_opt file modes with
+                  | Some mode ->
+                      let path = Filename.concat checkout file in
+                      if Sys.file_exists path then
+                        (try Unix.chmod path (if mode = "100755" then 0o755 else 0o644) with _ -> ())
+                  | None -> ())
+                files;
+              Ok ()
+          | Error error -> Error ("cannot read the modes of the index: " ^ error)
+        in
         (* The evidence trail travels with the copy. A check that reads the
            journal of the run reads the same records it would have read in
            the tree, because the journal is where the run writes what it has
