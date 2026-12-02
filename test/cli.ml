@@ -1317,3 +1317,24 @@ let () =
       check ("the page names every verb of the help: " ^ String.concat ", " missing)
         (missing = []));
   print_endline "page-verbs: PASS"
+
+(* A run that carried nothing and was not asked to stop writes no record of a
+   run: the journal of runs keeps the runs that the battery can measure, and
+   a run of zero seconds never becomes the last one. *)
+let () =
+  with_repo (fun root ->
+      expect root "init" 0;
+      expect root "goal \"the subject is expected\" subject.txt owner" 0;
+      write root "subject.txt" "expected\n";
+      expect root "add sample \"the subject is expected\" subject.txt \"not expected\" fact --requirement \"verifier:grep -q expected subject.txt\" --control \"printf broken > subject.txt\"" 0;
+      let first = run root "run" in
+      check "the first run passes" (first.code = 0);
+      let journal = Filename.concat root ".math/v7/runs.jsonl" in
+      let before = Io.read_file journal in
+      let changed = run root "run --changed" in
+      check "a run with nothing to do still passes the gate" (changed.code = 0);
+      check "a run with nothing to do names the partial run"
+        (contains changed.stdout "partial run");
+      check "a run with nothing to do writes no record"
+        (Io.read_file journal = before);
+      print_endline "run-no-phantom: PASS")
