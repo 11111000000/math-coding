@@ -107,20 +107,27 @@ let digest_of_scope ?files root ~scope =
           scope
       in
       if scope = [] || covered = [] || not complete then None
-      else
-        let modes = match index_modes root with Ok modes -> modes | Error _ -> [] in
-        let lines =
-          List.map
-            (fun file ->
-              let path = Filename.concat root file in
-              match digest_of_file path with
-              | Some digest ->
-                  Some (file ^ " " ^ mode_of_subject modes file path ^ " " ^ digest)
-              | None -> None)
-            covered
-        in
-        if List.exists (fun line -> line = None) lines then None
-        else Some (Domain.digest_string (String.concat "\n" (List.filter_map (fun x -> x) lines) ^ "\n")))
+      else (
+        (* The modes of the index are part of the subject. A repository whose
+           modes cannot be read is a subject that cannot be described: the
+           digest is refused instead of silently reading the twelve bits of
+           the filesystem - a subject that changes its definition between two
+           readings of one tree is no subject at all. *)
+        match index_modes root with
+        | Error _ -> None
+        | Ok modes ->
+            let lines =
+              List.map
+                (fun file ->
+                  let path = Filename.concat root file in
+                  match digest_of_file path with
+                  | Some digest ->
+                      Some (file ^ " " ^ mode_of_subject modes file path ^ " " ^ digest)
+                  | None -> None)
+                covered
+            in
+            if List.exists (fun line -> line = None) lines then None
+            else Some (Domain.digest_string (String.concat "\n" (List.filter_map (fun x -> x) lines) ^ "\n"))))
 
 (* The digest of the subject as it is now, or the word that says the subject
    is not there. A record with an empty field cannot be read back, so the
