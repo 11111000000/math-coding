@@ -64,7 +64,7 @@ let () =
       expect root "init" 0;
       let goal = Some { text = "claim budget is visible"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None } in
       let claims =
-        List.init 9 (fun index ->
+        List.init 41 (fun index ->
           { claim with
             id = "claim-" ^ string_of_int index;
             risk = Low;
@@ -81,9 +81,9 @@ let () =
         match field name value with Some (`Int value) -> value | _ -> -1
       in
       check "map exposes the claim budget and excess"
-        (int_field "claim_budget" coverage = 8 && int_field "claim_excess" coverage = 1);
+        (int_field "claim_budget" coverage = 40 && int_field "claim_excess" coverage = 1);
       check "next action names claim-budget cleanup"
-        (contains map.stdout "active claims exceed the budget of 8");
+        (contains map.stdout "active claims exceed the budget of 40");
       print_endline "claim-budget: PASS")
 
 let () =
