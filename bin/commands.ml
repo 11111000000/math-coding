@@ -380,7 +380,7 @@ let install root =
 
 let version () =
   let build = match Git.digest_of_file Sys.executable_name with Some digest -> digest | None -> "unknown" in
-  Printf.printf "mathc 5\nbuild %s\n" build;
+  Printf.printf "mathc %s\nbuild %s\n" Version.version build;
   0
 
 let authorize root by reason =

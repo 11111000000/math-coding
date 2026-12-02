@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Local browser page for the Math Coding v5 console",
+  "description": "Local browser page for the Math Coding v7 console",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
