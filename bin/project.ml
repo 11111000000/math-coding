@@ -50,7 +50,13 @@ let high_risk_states active states =
       | None -> false)
     states
 
-let claim_budget = 8
+(* The map of one change carries a bounded number of claims: a change that
+   needs more is several changes, and the budget names the line where the
+   split happens. The number binds a change, not a repository - the home of
+   the method carries the whole map of the tool on purpose, and a consumer
+   project may name its own through the same line. The decision of
+   2026-12-02, with its context and its objection: docs/decisions/2026-12-02-claim-budget.md. *)
+let claim_budget = 40
 
 let next_text root spec =
   match Evaluation.evaluate root spec with
@@ -62,7 +68,7 @@ let next_text root spec =
       let claim_excess = max 0 (List.length active - claim_budget) in
       Ok
         (Next_action.next_of_states evaluation.states uncovered evaluation.damaged
-           ~high_risk ~claim_excess)
+           ~high_risk ~claim_budget ~claim_excess)
 
 let text_of verdict (states : Evaluation.evaluated_state list) goal_scope uncovered next damaged tool
     ~active ~archived ~low ~medium ~high ~high_open ~observed ~file_uncovered =
@@ -102,7 +108,7 @@ let map_output root spec =
       let claim_excess = max 0 (List.length active - claim_budget) in
       let next =
         Next_action.next_of_states evaluation.states uncovered evaluation.damaged
-          ~high_risk ~claim_excess
+          ~high_risk ~claim_budget ~claim_excess
       in
       let verdict =
         Verdict.verdict_of_states

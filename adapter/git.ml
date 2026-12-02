@@ -21,6 +21,42 @@ let repository_files root =
             && (try (Unix.lstat path).Unix.st_kind <> Unix.S_LNK with _ -> false)))
   | { code; stderr; _ } -> Error (Printf.sprintf "git ls-files failed (%d): %s" code stderr)
 
+(* The mode of the files of a repository, as the repository declares it.
+   Git keeps one bit of a file: the one that says it is executable. The
+   twelve bits of the filesystem are not the subject of a repository, and a
+   checkout or a merge writes the files with the mode of the index: the
+   digest of a subject that had not changed moved anyway, and every machine
+   evidence in that scope turned outdated for a reason that had nothing to
+   do with the subject. *)
+let index_modes root =
+  match Process.run ~timeout:10.0 ~root "git ls-files -s" with
+  | { code = 0; stdout; truncated = true; _ } -> Error "git ls-files output exceeded the limit"
+  | { code = 0; stdout; truncated = false; _ } ->
+      Ok (String.split_on_char '\n' stdout
+          |> List.filter_map (fun line ->
+               match String.split_on_char '\t' line with
+               | meta :: path :: _ -> (
+                   match String.split_on_char ' ' meta with
+                   | mode :: _ when mode <> "" -> Some (path, mode)
+                   | _ -> None)
+               | _ -> None))
+  | { code; stderr; _ } -> Error (Printf.sprintf "git ls-files failed (%d): %s" code stderr)
+
+(* The mode a file would have in the index: git records the bit that says the
+   file is executable, and nothing else. *)
+let mode_of_file path =
+  let executable =
+    try (Unix.stat path).Unix.st_perm land 0o100 <> 0 with _ -> false
+  in
+  if executable then "100755" else "100644"
+
+(* The mode of a file of the subject: the mode the index declares, and for a
+   file the index does not know the bit that git would record for it. *)
+let mode_of_subject modes file path =
+  match List.assoc_opt file modes with
+  | Some mode -> mode
+  | None -> mode_of_file path
+
 let path_contains ~dir ~path =
   let trim value =
     if String.length value > 1 && value.[String.length value - 1] = '/' then
@@ -71,18 +107,27 @@ let digest_of_scope ?files root ~scope =
           scope
       in
       if scope = [] || covered = [] || not complete then None
-      else
-        let lines =
-          List.map
-            (fun file ->
-              let path = Filename.concat root file in
-              match digest_of_file path, Unix.stat path with
-              | Some digest, stat -> Some (file ^ " " ^ string_of_int stat.Unix.st_perm ^ " " ^ digest)
-              | _ -> None)
-            covered
-        in
-        if List.exists (fun line -> line = None) lines then None
-        else Some (Domain.digest_string (String.concat "\n" (List.filter_map (fun x -> x) lines) ^ "\n")))
+      else (
+        (* The modes of the index are part of the subject. A repository whose
+           modes cannot be read is a subject that cannot be described: the
+           digest is refused instead of silently reading the twelve bits of
+           the filesystem - a subject that changes its definition between two
+           readings of one tree is no subject at all. *)
+        match index_modes root with
+        | Error _ -> None
+        | Ok modes ->
+            let lines =
+              List.map
+                (fun file ->
+                  let path = Filename.concat root file in
+                  match digest_of_file path with
+                  | Some digest ->
+                      Some (file ^ " " ^ mode_of_subject modes file path ^ " " ^ digest)
+                  | None -> None)
+                covered
+            in
+            if List.exists (fun line -> line = None) lines then None
+            else Some (Domain.digest_string (String.concat "\n" (List.filter_map (fun x -> x) lines) ^ "\n"))))
 
 (* The digest of the subject as it is now, or the word that says the subject
    is not there. A record with an empty field cannot be read back, so the

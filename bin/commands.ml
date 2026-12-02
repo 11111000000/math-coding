@@ -237,7 +237,12 @@ let run ?(changed = false) ?(limit = default_limit) root json =
       claims = List.length (active_claims spec); executed = List.length durations;
       stopped; stop_reason = !stop_reason; durations }
   in
-  Run_log.append root record;
+  (* A run that carried nothing and was not asked to stop observed nothing:
+     it names no price, and a record of it would become the last run the
+     battery measures - a run of zero seconds that makes every control of
+     the price blind. The journal keeps the runs that carried something, and
+     a run that was stopped says why it carries nothing. *)
+  if record.executed > 0 || record.stopped then Run_log.append root record;
   (match selection with
    | None -> ()
    | Some selection ->
@@ -375,7 +380,7 @@ let install root =
 
 let version () =
   let build = match Git.digest_of_file Sys.executable_name with Some digest -> digest | None -> "unknown" in
-  Printf.printf "mathc 5\nbuild %s\n" build;
+  Printf.printf "mathc %s\nbuild %s\n" Version.version build;
   0
 
 let authorize root by reason =

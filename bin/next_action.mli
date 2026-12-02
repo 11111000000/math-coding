@@ -22,4 +22,4 @@ val damage_words : Trail.damage list -> string
 (* The one next action over the states of the claims. *)
 val next_of_states :
   Evaluation.evaluated_state list -> string list -> Trail.damage list ->
-  high_risk:Evaluation.evaluated_state list -> claim_excess:int -> string
+  high_risk:Evaluation.evaluated_state list -> claim_budget:int -> claim_excess:int -> string

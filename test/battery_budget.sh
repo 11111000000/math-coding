@@ -13,6 +13,10 @@
 # Exit 1 - the last run outgrows the budget.
 # Exit 3 - the journal cannot be read.
 # Exit 127 - there is no run to measure.
+#
+# The last run is the last run that carried claims. A run that executed
+# nothing names no price - the record of such a run says what happened, not
+# what the gate costs - and the check walks over it to the run before it.
 set -eu
 
 journal=${1:-.math/v7/runs.jsonl}
@@ -29,22 +33,39 @@ if [ ! -f "$journal" ]; then
   exit 127
 fi
 
-last=$(tail -n 1 "$journal")
-if [ -z "$last" ]; then
+if [ ! -s "$journal" ]; then
   printf 'battery-budget: the journal of the runs is empty (%s)\n' "$journal" >&2
   exit 127
 fi
 
-cost=$(printf '%s' "$last" | python3 -c '
+status=0
+cost=$(python3 -c '
 import json, sys
-run = json.load(sys.stdin)
-print(int(run["wall_seconds"]), int(run["machine_seconds"]))
-' 2>/dev/null) || cost=""
+records = open(sys.argv[1]).read().splitlines()
+measured = None
+for line in reversed(records):
+    if not line.strip():
+        continue
+    run = json.loads(line)
+    if int(run.get("executed") or 0) > 0:
+        measured = (int(run["wall_seconds"]), int(run["machine_seconds"]))
+        break
+if measured is None:
+    sys.exit(127)
+print("%d %d" % measured)
+' "$journal" 2>/dev/null) || status=$?
 
-if [ -z "$cost" ]; then
-  printf 'battery-budget: the journal cannot be read (%s)\n' "$journal" >&2
-  exit 3
-fi
+case $status in
+  0) ;;
+  127)
+    printf 'battery-budget: there is no run to measure (%s)\n' "$journal" >&2
+    exit 127
+    ;;
+  *)
+    printf 'battery-budget: the journal cannot be read (%s)\n' "$journal" >&2
+    exit 3
+    ;;
+esac
 
 wall=${cost% *}
 machine=${cost#* }

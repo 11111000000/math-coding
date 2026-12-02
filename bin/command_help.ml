@@ -26,7 +26,7 @@ let command_help = function
 
 let help topic =
   print_endline
-    ({|mathc 5 - source-linked, fresh and independent evidence
+    ("mathc " ^ Version.version ^ {| - source-linked, fresh and independent evidence
 
 Progressive formality:
   low and medium risk: verifier only, state observed

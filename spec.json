@@ -21,12 +21,12 @@
         "kind": "madr",
         "path": "AXIOMS.md",
         "section": null,
-        "digest": "1236b66aa62d0a9a7ce4e2bf23cf70ceac7169a902ecdeb1001901909f922fa1",
+        "digest": "592df126720763759de6e4b34ab3559ecf7930aa322df4f12f80f54beeb39994",
         "review": {
           "by": "owner",
-          "reason": "the axioms of the seventh generation add the state Observed, the risk of the claim and the approval of the environment; the laws of the verdict and of the freshness stayed pure and the test of the laws covers the new states",
-          "at": 1795938996,
-          "previous_digest": "1a1f10208b5ae0314e8d0f8790650f21bccc573df6225d514750e2e421c40070"
+          "reason": "the canon changed by one observation: the mode of the subject is the mode the repository declares, and not the twelve bits of the filesystem; the laws of the verdict, the freshness and the independence are untouched, so the claim still holds",
+          "at": 1796137573,
+          "previous_digest": "1236b66aa62d0a9a7ce4e2bf23cf70ceac7169a902ecdeb1001901909f922fa1"
         }
       },
       "owner": "owner",
@@ -57,7 +57,7 @@
         "review": {
           "by": "owner",
           "reason": "the practices document gained a section on the two halves of the panel and the price of its reload; the rules of the formats themselves are untouched, so the codecs stay strict and versioned and the claim still holds",
-          "at": 1796215364,
+          "at": 1796215393,
           "previous_digest": "5ecde2390e7e32742934347d87a4686a3b440f67dee4a4af2192f203873aa198"
         }
       },
@@ -104,9 +104,9 @@
       "scope": [ "adapter/adr.ml", "adapter/junit.ml", "test/adr_junit.ml" ],
       "source": null,
       "owner": "owner",
-      "risk": "medium",
+      "risk": "high",
       "archived": false,
-      "risks": [],
+      "risks": [ "freshness" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -857,6 +857,29 @@
       "register": "fact",
       "control": "sed -i 's/^budget_wall=.*/budget_wall=1/; s/^budget_machine=.*/budget_machine=1/' test/battery_budget.sh",
       "waiver": null
+    },
+    {
+      "id": "subject-mode",
+      "text": "the subject of a claim is the content of its files and the mode the repository declares",
+      "scope": [
+        "adapter/git.ml", "adapter/isolated_run.ml", "test/subject_digest.ml"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "high",
+      "archived": false,
+      "risks": [ "freshness" ],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "dune runtest --root . --force test/subject_digest.exe"
+        }
+      ],
+      "falsifier": "the digest of a subject moves when the rights of a file change without the repository declaring it, or the tree and its copy describe different subjects",
+      "register": "fact",
+      "control": "sed -i 's/| Some mode -> mode/| Some mode -> string_of_int (Unix.stat path).Unix.st_perm/' adapter/git.ml",
+      "waiver": null,
+      "environment": "nix develop -c"
     },
     {
       "id": "plugin-reload-cost",

@@ -123,7 +123,7 @@ let damage_words (damages : Trail.damage list) =
         (List.length damages) (String.concat "; " names)
 
 let next_of_states (states : Evaluation.evaluated_state list) uncovered damaged
-    ~(high_risk : Evaluation.evaluated_state list) ~(claim_excess : int) =
+    ~(high_risk : Evaluation.evaluated_state list) ~(claim_budget : int) ~(claim_excess : int) =
   let sources =
     List.filter_map (fun (item : Evaluation.evaluated_state) -> if item.changed then Some item else None) states
   in
@@ -153,8 +153,8 @@ let next_of_states (states : Evaluation.evaluated_state list) uncovered damaged
       "next: close the high-risk claim " ^ item.id ^ checks_words item
   | [], [], [], [], excess, _, _ when excess > 0 ->
       Printf.sprintf
-        "next: archive %d accepted claim(s) or split this change; active claims exceed the budget of 8"
-        excess
+        "next: archive %d accepted claim(s) or split this change; active claims exceed the budget of %d"
+        excess claim_budget
   | [], [], [], [], _, [], file :: _ -> "next: inspect uncovered file " ^ file
   | [], [], [], [], _, [], [] -> "next: nothing to do - declared evidence is current and the tree is covered"
   | [], [], [], [], _, item :: _, _ -> next_of_reason item

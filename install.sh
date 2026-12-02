@@ -110,10 +110,11 @@ if ! version="$("$candidate" --version 2>&1)"; then
   printf 'install: candidate mathc does not run:\n%s\n' "$version" >&2
   exit 1
 fi
-if ! printf '%s\n' "$version" | grep -q '^mathc 5$'; then
+if ! printf '%s\n' "$version" | grep -q '^mathc 7\.'; then
   printf 'install: unexpected mathc version:\n%s\n' "$version" >&2
   exit 1
 fi
+product_version="$(printf '%s\n' "$version" | head -n 1 | cut -d ' ' -f 2)"
 if ! "$candidate_stand" --help >/dev/null 2>&1; then
   printf 'install: candidate mathc-stand does not run\n' >&2
   exit 1
@@ -125,7 +126,7 @@ rm -f "$candidate" "$candidate_stand"
 build="$(sha256sum "$bin_dir/mathc")"
 build="${build%% *}"
 metadata="$bin_dir/mathc.build-id.tmp.$$"
-printf 'version=5\nbuild=%s\n' "$build" > "$metadata"
+printf 'version=%s\nbuild=%s\n' "$product_version" "$build" > "$metadata"
 copy_file "$metadata" "$bin_dir/mathc.build-id" 0644
 
 copy_file "$repo/skills/math-coding/SKILL.md" "$skill_dir/SKILL.md" 0644
