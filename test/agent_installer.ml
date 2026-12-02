@@ -11,7 +11,7 @@ let () =
       let package = Filename.concat work "package" in
       Unix.putenv "MATHC_PACKAGE" package;
       executable work "package/bin/mathc"
-        "if [ \"${1:-}\" = \"--version\" ]; then printf 'mathc 5\\nbuild test\\n'; else exit 0; fi\n";
+        "if [ \"${1:-}\" = \"--version\" ]; then printf 'mathc 7.2.0\\nbuild test\\n'; else exit 0; fi\n";
       executable work "package/bin/stand"
         "if [ \"${1:-}\" = \"--help\" ] || [ \"${1:-}\" = \"-h\" ]; then exit 0; else exit 2; fi\n";
       let bin_dir = Filename.concat work "bin" in
@@ -36,7 +36,7 @@ let () =
           (Io.read_file installed_methodology
            = Io.read_file (Filename.concat project "skills/math-coding/references/METHODOLOGY.md"));
       let version = Process.run ~root:work (Filename.quote installed ^ " --version") in
-      check "installed binary runs" (version.code = 0 && contains version.stdout "mathc 5");
+      check "installed binary runs" (version.code = 0 && contains version.stdout "mathc 7");
       check "installation is idempotent" ((install "").code = 0);
       executable work "bin/mathc" "exit 0\n";
       let foreign = Io.read_file installed in

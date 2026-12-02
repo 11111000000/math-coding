@@ -285,7 +285,7 @@ let handle ~root request =
                 (`Assoc
                   [ "protocolVersion", `String protocol_version;
                     "capabilities", `Assoc [ "tools", `Assoc [] ];
-                    "serverInfo", `Assoc [ "name", `String "mathc"; "version", `String "5" ] ])
+                    "serverInfo", `Assoc [ "name", `String "mathc"; "version", `String Version.version ] ])
           | Some (`String version) -> error (-32602) ("unsupported protocolVersion: " ^ version)
           | _ -> error (-32602) "protocolVersion is required")
   | "notifications/initialized" -> None

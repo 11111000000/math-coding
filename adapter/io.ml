@@ -75,7 +75,7 @@ let rec copy_tree source destination =
    leftovers of dead runs by age and never touches a fresh directory, so a
    concurrent run keeps its own copy. The sweep is hygiene, not evidence: a
    failure to clean must never fail the run, so every error is ignored. *)
-let stale_prefixes = [ "mathc-v5"; "mathc-package-smoke." ]
+let stale_prefixes = [ "mathc-v5"; "mathc-v7"; "mathc-package-smoke." ]
 
 let stale_after_seconds = 24.0 *. 60.0 *. 60.0
 
@@ -103,5 +103,5 @@ let sweep_stale ?(now = Unix.gettimeofday ()) () =
 
 let with_temp_dir f =
   sweep_stale ();
-  let directory = temp_dir "mathc-v5" in
+  let directory = temp_dir "mathc-v7" in
   Fun.protect ~finally:(fun () -> remove_tree directory) (fun () -> f directory)

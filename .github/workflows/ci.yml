@@ -1,4 +1,4 @@
-name: v5
+name: v7
 
 on:
   push:
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: v5-${{ github.workflow }}-${{ github.ref }}
+  group: v7-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

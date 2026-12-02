@@ -12,7 +12,7 @@ let contains haystack needle =
   !found
 
 let with_repo f =
-  let root = Io.temp_dir "mathc-v5-test" in
+  let root = Io.temp_dir "mathc-v7-test" in
   Fun.protect ~finally:(fun () -> Io.remove_tree root) (fun () ->
       ignore (Process.run ~root "git init -q");
       f root)

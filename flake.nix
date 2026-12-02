@@ -1,5 +1,5 @@
 {
-  description = "math-coding v5 — source-linked evidence and re-evaluation";
+  description = "math-coding v7 — source-linked evidence and re-evaluation";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/e94cb152ed51bd6e24eb4a41f1460252beb52cd2";
@@ -59,7 +59,7 @@
       in
       {
         devShells.default = pkgs.mkShell {
-          name = "math-coding-5-dev";
+          name = "math-coding-7-dev";
           packages = ocamlDeps ++ (with pkgs; [ bash git coreutils findutils gnused ]) ++ nodePackages;
           shellHook = ''
             export PATH="${ocamlPackages.ocaml}/bin:$PATH"
