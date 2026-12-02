@@ -68,6 +68,11 @@
  (libraries mathc_test_helpers mathcoding_adapter))
 
 (test
+ (name plugin_reload_cost)
+ (modules plugin_reload_cost)
+ (libraries mathc_test_helpers mathcoding_adapter))
+
+(test
  (name policy)
  (modules policy)
  (libraries mathc_test_helpers mathcoding_adapter)
