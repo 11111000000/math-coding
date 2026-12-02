@@ -53,12 +53,12 @@
         "kind": "madr",
         "path": "docs/ENGINEERING-PRACTICES.md",
         "section": null,
-        "digest": "5ecde2390e7e32742934347d87a4686a3b440f67dee4a4af2192f203873aa198",
+        "digest": "031aada62ce8438eaae2a1e4987cf5384f12099aac458975220bc1b2652fc84f",
         "review": {
           "by": "owner",
-          "reason": "the practices document changed by the ninth item of the definition of done, which names the archive of an accepted claim a step of acceptance; the rules of the formats themselves are untouched, so the codecs stay strict and versioned and the claim still holds",
-          "at": 1796125903,
-          "previous_digest": "421ac55425fd359536de8bb780c93617e482167920c1b044dc315b01753d46cd"
+          "reason": "the practices document gained a section on the two halves of the panel and the price of its reload; the rules of the formats themselves are untouched, so the codecs stay strict and versioned and the claim still holds",
+          "at": 1796215393,
+          "previous_digest": "5ecde2390e7e32742934347d87a4686a3b440f67dee4a4af2192f203873aa198"
         }
       },
       "owner": "owner",
@@ -884,7 +884,15 @@
     {
       "id": "plugin-reload-cost",
       "text": "the price of the reload of the panel is declared and the graph it is paid for is held within its budget",
-      "scope": [ "test/plugin_reload_cost.sh", "test/plugin_reload_cost.ml", "plugin/math-coding-console/scripts/measure-import-edges.mjs", "plugin/math-coding-console/client/", "plugin/math-coding-console/shared/", "plugin/math-coding-console/server/", "plugin/math-coding-console/index.client.tsx", "plugin/math-coding-console/index.server.ts" ],
+      "scope": [
+        "test/plugin_reload_cost.sh", "test/plugin_reload_cost.ml",
+        "plugin/math-coding-console/scripts/measure-import-edges.mjs",
+        "plugin/math-coding-console/client/",
+        "plugin/math-coding-console/shared/",
+        "plugin/math-coding-console/server/",
+        "plugin/math-coding-console/index.client.tsx",
+        "plugin/math-coding-console/index.server.ts"
+      ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
