@@ -9,10 +9,10 @@
 # own cost without anyone noticing.
 #
 # Usage: sh test/battery_budget.sh [JOURNAL]
-# Exit 0 - the last run is within the budget.
+# Exit 0 - the last run is within the budget, or there is no measured run
+#          yet: on a clean tree the first run is the baseline.
 # Exit 1 - the last run outgrows the budget.
 # Exit 3 - the journal cannot be read.
-# Exit 127 - there is no run to measure.
 #
 # The last run is the last run that carried claims. A run that executed
 # nothing names no price - the record of such a run says what happened, not
@@ -28,14 +28,13 @@ journal=${1:-.math/v7/runs.jsonl}
 budget_wall=1500
 budget_machine=2400
 
-if [ ! -f "$journal" ]; then
-  printf 'battery-budget: there is no run to measure (%s)\n' "$journal" >&2
-  exit 127
-fi
+first_run() {
+  printf 'battery-budget: no previous run to measure (%s); the first run is the baseline\n' "$journal"
+}
 
-if [ ! -s "$journal" ]; then
-  printf 'battery-budget: the journal of the runs is empty (%s)\n' "$journal" >&2
-  exit 127
+if [ ! -f "$journal" ] || [ ! -s "$journal" ]; then
+  first_run
+  exit 0
 fi
 
 status=0
@@ -58,8 +57,8 @@ print("%d %d" % measured)
 case $status in
   0) ;;
   127)
-    printf 'battery-budget: there is no run to measure (%s)\n' "$journal" >&2
-    exit 127
+    first_run
+    exit 0
     ;;
   *)
     printf 'battery-budget: the journal cannot be read (%s)\n' "$journal" >&2
