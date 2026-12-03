@@ -19,6 +19,21 @@ let with_copy root f =
            must see the identity the tree sees, or the copy is a different
            author. A missing config is a missing identity, and the check says
            so itself - the copy does not invent one. *)
+        (* The user configuration of Nix is a fact of the machine's toolchain,
+           not the subject: without it the copy cannot call the same flakes the
+           original calls. Copy that one file, while writes into the private
+           home remain private. *)
+        let nix_config_source () =
+          let exists path = path <> "" && Sys.file_exists path in
+          match Sys.getenv_opt "XDG_CONFIG_HOME" with
+          | Some directory ->
+              let path = Filename.concat directory "nix/nix.conf" in
+              if exists path then Some path else None
+          | None ->
+              let home = Option.value ~default:"" (Sys.getenv_opt "HOME") in
+              let path = Filename.concat home ".config/nix/nix.conf" in
+              if exists path then Some path else None
+        in
         let user_home = Option.value ~default:"" (Sys.getenv_opt "HOME") in
         if user_home <> "" then (
           let global = Filename.concat user_home ".gitconfig" in
@@ -27,6 +42,11 @@ let with_copy root f =
           if Sys.file_exists config_git then (
             Io.mkdir_p (under ".config/git");
             Io.copy_file config_git (under ".config/git/config")));
+        (match nix_config_source () with
+         | Some source ->
+             Io.mkdir_p (under ".config/nix");
+             Io.copy_file source (under ".config/nix/nix.conf")
+         | None -> ());
         let copy_env =
           [ "HOME", home;
             "XDG_CACHE_HOME", under ".cache";
