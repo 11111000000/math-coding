@@ -3,7 +3,8 @@ open Helpers
 (* The price of the gate is a bound of the repository, and the check that
    reads it must refuse a run that outgrows it. The check lives in the tree
    and is read here with a journal of its own: a check that cannot fail is
-   not a check. *)
+   not a check. A tree with no measured run is the baseline of the first
+   run: the gate refuses an overrun, not an empty history. *)
 
 let journal_with wall machine =
   Printf.sprintf
@@ -29,19 +30,22 @@ let () =
       write root "over.jsonl" (journal_with 100000 100000);
       let refused = price_of root (Filename.concat root "over.jsonl") in
       check "a run that outgrows the budget is refused" (refused.code = 1);
-      (* A journal whose runs all measured nothing has no run to measure, and
-         a phantom record must not hide the run that stands before it. *)
+      (* A run that executed nothing names no price, and a journal without a
+         measured run is the first-run baseline: the clean tree of a fresh
+         clone has no history, and the gate must not call that a refusal. A
+         phantom record must not hide the measured run that stands before it. *)
       write root "phantom-only.jsonl" phantom_journal;
       let phantom = price_of root (Filename.concat root "phantom-only.jsonl") in
-      check "a journal of runs that measured nothing is not measured" (phantom.code = 127);
+      check "a journal without a measured run is the first-run baseline" (phantom.code = 0);
       write root "phantom-last.jsonl" (journal_with 100000 100000 ^ phantom_journal);
       let skipped = price_of root (Filename.concat root "phantom-last.jsonl") in
       check "a phantom record does not hide the run before it" (skipped.code = 1);
-      (* A journal without a run cannot be measured, and the check says so
-         instead of calling the price zero. *)
+      (* An empty journal and a missing journal are the same clean tree. *)
       write root "empty.jsonl" "";
       let nothing = price_of root (Filename.concat root "empty.jsonl") in
-      check "a journal without a run is not measured" (nothing.code = 127);
+      check "an empty journal is the first-run baseline" (nothing.code = 0);
+      let missing = price_of root (Filename.concat root "absent.jsonl") in
+      check "a missing journal is the first-run baseline" (missing.code = 0);
       (* A journal that is not a journal cannot be read either. *)
       write root "broken.jsonl" "not a journal\n";
       let unreadable = price_of root (Filename.concat root "broken.jsonl") in

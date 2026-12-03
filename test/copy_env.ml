@@ -29,10 +29,20 @@ let () =
       let output = open_out config in
       output_string output "experimental-features = nix-command flakes\n";
       close_out output;
+      (* The fixture pins XDG_CONFIG_HOME as well: a runner sets it, and the
+         copy reads the configuration from XDG before it falls back to HOME,
+         so a fixture that moves only HOME is not the machine it simulates. *)
       let original_home = Unix.getenv "HOME" in
-      let restore () = Unix.putenv "HOME" original_home in
+      let original_xdg = Sys.getenv_opt "XDG_CONFIG_HOME" in
+      let restore () =
+        Unix.putenv "HOME" original_home;
+        (match original_xdg with
+         | Some value -> Unix.putenv "XDG_CONFIG_HOME" value
+         | None -> Unix.putenv "XDG_CONFIG_HOME" "")
+      in
       Fun.protect ~finally:restore (fun () ->
           Unix.putenv "HOME" fake_home;
+          Unix.putenv "XDG_CONFIG_HOME" (Filename.concat fake_home ".config");
           with_repo (fun root ->
               expect_ok
                 (Isolated_run.with_copy root (fun ~env _copy ->
