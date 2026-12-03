@@ -11,7 +11,7 @@ let () =
       let package = Filename.concat work "package" in
       Unix.putenv "MATHC_PACKAGE" package;
       executable work "package/bin/mathc"
-        "if [ \"${1:-}\" = \"--version\" ]; then printf 'mathc 7.2.0\\nbuild test\\n'; else exit 0; fi\n";
+        "if [ \"${1:-}\" = \"--version\" ]; then printf 'mathc 7.3.0\\nbuild test\\n'; else exit 0; fi\n";
       executable work "package/bin/stand"
         "if [ \"${1:-}\" = \"--help\" ] || [ \"${1:-}\" = \"-h\" ]; then exit 0; else exit 2; fi\n";
       let bin_dir = Filename.concat work "bin" in
