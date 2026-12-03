@@ -84,7 +84,7 @@ let source_changed root (claim : claim) =
   | Some source -> Git.digest_of_repo_file root source.path <> Some source.digest
 
 let evaluate root spec =
-  match Trail.read root with
+  match Trail.read_latest root with
   | Error error -> Error error
   | Ok journal -> (
       match Git.repository_files root with

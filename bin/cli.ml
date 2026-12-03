@@ -120,6 +120,7 @@ let main () =
     | "review-decision" :: id :: _ -> Commands.review_decision o.root id o.by o.reason o.outcome o.valid_for
     | [ "install" ] -> Commands.install o.root
     | [ "doctor" ] -> Doctor.doctor o.root
+    | [ "compact" ] -> Compact.run o.root
     | [ "adopt" ] -> Adopt.run o.root
     | [ "authorize" ] -> Commands.authorize o.root o.by o.reason
     | [ "approve" ] -> Commands.approve o.root o.by o.reason o.commands

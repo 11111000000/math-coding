@@ -58,6 +58,55 @@ let read_with file of_json =
 (* The journal of this version, read with the reader of this version. *)
 let read root = read_with (path root) Evidence.of_json
 
+(* The journal read as a stream. The map needs one record per condition - the
+   latest one - and the journal of a project that runs every day carries
+   thousands it will never look at again. Holding the whole past in memory to
+   throw most of it away is the price of every map, every doctor and the end
+   of every run; the stream pays one record per condition instead. The rule
+   of the winner is the rule the map already applies: the latest issue, and
+   on the same timestamp the later position. A line the reader refuses is
+   named as the full read names it, with its physical line. *)
+let read_latest root =
+  let file = path root in
+  if not (Sys.file_exists file) then Ok { records = []; damaged = [] }
+  else
+    try
+      let best = Hashtbl.create 64 in
+      let issued_of = Hashtbl.create 64 in
+      let damaged = ref [] in
+      let channel = open_in_bin file in
+      let physical = ref 0 in
+      let handle line =
+        incr physical;
+        if String.trim line <> "" then (
+          let named reason = damaged := { line = !physical; reason } :: !damaged in
+          match Yojson.Safe.from_string line with
+          | exception Yojson.Json_error reason -> named reason
+          | json -> (
+              match Evidence.of_json json with
+              | Error reason -> named reason
+              | Ok (record : evidence) ->
+                  let key = (record.claim_id, record.requirement) in
+                  let wins =
+                    match Hashtbl.find_opt issued_of key with
+                    | Some issued -> record.issued_at >= issued
+                    | None -> true
+                  in
+                  if wins then (
+                    Hashtbl.replace issued_of key record.issued_at;
+                    Hashtbl.replace best key record)))
+      in
+      (try
+         while true do
+           handle (input_line channel)
+         done
+       with End_of_file -> ());
+      close_in channel;
+      Ok
+        { records = Hashtbl.fold (fun _ record acc -> record :: acc) best [];
+          damaged = List.rev !damaged }
+    with Sys_error error -> Error ("evidence trail: " ^ error)
+
 (* The journal of the previous version, read with the reader of that version: a
    record of the previous format cannot be read as a record of this one. *)
 let read_previous root = read_with (previous_path root) Migration.read_evidence

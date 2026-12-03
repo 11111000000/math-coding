@@ -6,18 +6,6 @@
 
 open Domain
 
-(* The latest record of every claim and requirement: an old record says nothing
-   about the last run. On the same timestamp the later record of the journal
-   wins. *)
-let latest_records (records : evidence list) =
-  List.fold_left
-    (fun acc (record : evidence) ->
-      let key = (record.claim_id, record.requirement) in
-      match List.assoc_opt key acc with
-      | Some previous when previous.issued_at > record.issued_at -> acc
-      | _ -> (key, record) :: List.remove_assoc key acc)
-    [] records
-
 let doctor root =
   let broken = ref 0 in
   let report ok message = if not ok then incr broken; Printf.printf "  %s %s\n" (if ok then "ok" else "wrong") message in
@@ -68,12 +56,12 @@ let doctor root =
         | Ok files ->
             if files = [] then note "every file inside the aim is covered by a claim"
             else note (Printf.sprintf "%d file(s) inside the aim are covered by no claim" (List.length files)));
-       (match Trail.read root with
-        | Error error -> report false ("the evidence trail can be read: " ^ error)
-        | Ok journal ->
-            let latest = latest_records journal.Trail.records in
+       (match Trail.read_latest root with
+       | Error error -> report false ("the evidence trail can be read: " ^ error)
+       | Ok journal ->
+           let latest = journal.Trail.records in
             let nothing =
-              List.length (List.filter (fun (_, (record : evidence)) -> record.control_reach = Some "nothing") latest)
+              List.length (List.filter (fun (record : evidence) -> record.control_reach = Some "nothing") latest)
             in
             if nothing = 0 then note "every negative control of the last run reaches the subject"
             else report false (Printf.sprintf "%d negative control(s) of the last run reach nothing" nothing));

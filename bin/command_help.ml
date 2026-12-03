@@ -11,6 +11,7 @@ let command_help = function
   | "review-decision" -> "review-decision ID --by WHO --reason WHY [--outcome OUTCOME] [--valid-for DAYS]: revise the human decision about a claim. The decision is bound to the decision, not to the bytes of the document that carries it, so a growing document does not make it stale; the revision records the author, the reason and the time, and the previous decision stays in the journal. Only the owner of the claim or the author of the decision may revise it."
   | "install" -> "install: update only the math-coding block in this project's AGENTS.md; it does not install binaries."
   | "doctor" -> "doctor: check git, specification, aim, protected policy and the agent page without changing them."
+  | "compact" -> "compact: turn the page of the evidence journal - the newest record of every binding stays, the history moves to an archive beside the journal, and a damaged line stays where it was. The map is read before and after; if it would differ, the original is restored. The journal is read as a stream, so the turn costs one record per binding of memory, not the whole history."
   | "adopt" -> "adopt: detect ADR and specification source directories read-only."
   | "import-adr" -> "import-adr PATH: read a MADR/adr-tools document and print a draft claim; the source and spec.json are not changed."
   | "import-junit" -> "import-junit PATH: parse a JUnit XML report and print exact test and failure counts."
