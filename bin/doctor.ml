@@ -22,6 +22,12 @@ let doctor root =
   let broken = ref 0 in
   let report ok message = if not ok then incr broken; Printf.printf "  %s %s\n" (if ok then "ok" else "wrong") message in
   let note message = Printf.printf "  note %s\n" message in
+  (* The tool names itself: an owner reading a report of a stale machine
+     needs to know which build is speaking, and a consumer whose project
+     moved on needs to see the version it would have to install. *)
+  let tool = Evaluation.tool () in
+  if tool.fingerprint = "" then note ("tool: mathc " ^ Version.version ^ " (build unknown)")
+  else note ("tool: mathc " ^ Version.version ^ " (" ^ tool.fingerprint ^ ")");
   report (Git.is_repository root) "this is a git repository";
   report (Sys.file_exists (Project.spec_path root)) "the standing specification is there";
   let spec =
