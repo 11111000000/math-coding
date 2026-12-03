@@ -115,7 +115,7 @@ const fs = require("fs");
 const log = ${JSON.stringify(log)};
 const args = process.argv.slice(2);
 fs.appendFileSync(log, JSON.stringify(args) + "\\n");
-if (args[0] === "--version") { process.stdout.write("mathc 5\\n"); process.exit(0); }
+if (args[0] === "--version") { process.stdout.write("mathc 7.3.0\\n"); process.exit(0); }
 const verb = args[2];
 if (verb === "map") {
   process.stdout.write(JSON.stringify(${JSON.stringify(canonical)}));

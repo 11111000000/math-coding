@@ -39,7 +39,7 @@ async function fixtureOf(
   t: TestContext,
   spec: Record<string, unknown>,
   value: unknown,
-  version = "mathc 5",
+  version = "mathc 7.3.0",
   stderr = "invalid trail\n",
   code = 3,
 ) {
@@ -55,7 +55,7 @@ async function setMap(
   binary: string,
   root: string,
   value: unknown,
-  version = "mathc 5",
+  version = "mathc 7.3.0",
   stderr = "invalid trail\n",
   code = 3,
 ) {
@@ -84,9 +84,9 @@ test("accepts canonical green, red and unknown maps with their domain exit codes
 test("accepts the installed version format with a build digest", async (t) => {
   const current = map([claim()]);
   const { root, binary } = await fixture(t, current);
-  await setMap(binary, root, current, `mathc 5\nbuild ${"a".repeat(64)}`);
+  await setMap(binary, root, current, `mathc 7.3.0\nbuild ${"a".repeat(64)}`);
   const actual = await loadProject(root, binary);
-  assert.equal(actual.binary.version, "mathc 5");
+  assert.equal(actual.binary.version, "mathc 7.3.0");
 });
 
 test("rejects invocation errors, missing maps, malformed maps and wrong versions", async (t) => {
@@ -103,7 +103,7 @@ test("rejects invocation errors, missing maps, malformed maps and wrong versions
   await setMap(binary, root, mapV5([claim()]));
   await assert.rejects(loadProject(root, binary), /schema v5/);
   await setMap(binary, root, current, "mathc 4");
-  await assert.rejects(loadProject(root, binary), coded("binary_not_mathc5"));
+  await assert.rejects(loadProject(root, binary), coded("binary_not_mathc7"));
 });
 
 test("rejects map/spec claim mismatches and inconsistent exits", async (t) => {
@@ -228,5 +228,5 @@ test("the program of a previous generation is allowed to answer", async (t) => {
 test("the program of the current line is still required to name itself", async (t) => {
   const spec = { schema_version: 7, goal: null, claims: [claim()] };
   const { root, binary } = await fixtureOf(t, spec, map([claim()]), "mathc 4");
-  await assert.rejects(loadProject(root, binary), coded("binary_not_mathc5"));
+  await assert.rejects(loadProject(root, binary), coded("binary_not_mathc7"));
 });

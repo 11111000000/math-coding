@@ -187,7 +187,7 @@ export function snapshot(claims: Claim[] = [claim()], state: ClaimState = "holds
     status: "ready",
     workspace: { id: "workspace-1", name: "Fixture", directory: "/tmp/fixture" },
     generatedAt: "2026-11-14T00:00:00.000Z",
-    binary: { path: "mathc", version: "mathc 5" },
+    binary: { path: "mathc", version: "mathc 7.3.0" },
     revision: "a".repeat(64),
     map: map(claims, state),
     claims,

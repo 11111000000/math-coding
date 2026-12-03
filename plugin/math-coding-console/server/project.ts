@@ -125,15 +125,19 @@ async function attempt(
     maxBuffer: 64 * 1024,
   });
   const versionLines = version.stdout.trim().split("\n");
-  const reportsMathc5 = versionLines[0] === "mathc 5" &&
+  // The program of the current line names itself with its product version,
+  // and the major of that version names the generation it serves: a project
+  // of the seventh generation is read by a program that reports mathc 7.
+  const versionLine = versionLines[0] ?? "";
+  const reportsCurrentLine = /^mathc 7(\.\d+){0,2}$/.test(versionLine) &&
     (versionLines.length === 1 ||
       (versionLines.length === 2 && /^build [0-9a-f]{64}$/.test(versionLines[1] ?? "")));
-  if (!reportsMathc5 && generation === 7) {
+  if (!reportsCurrentLine && generation === 7) {
     // The program of the current line reports its version. A program that
     // does not report it is not that program, and the console refuses it
     // before it runs it against the project.
     if (version.code !== 0) throw processError(version, "--version");
-    throw new CodedError("binary_not_mathc5");
+    throw new CodedError("binary_not_mathc7");
   }
   /**
    * The version of the program, as far as it reports one.
@@ -142,7 +146,7 @@ async function attempt(
    * version at all. The console carries that as unknown instead of naming a
    * version the program never said.
    */
-  const programVersion = reportsMathc5 ? "mathc 5" : "";
+  const programVersion = reportsCurrentLine ? versionLine : "";
   const result = await runProcess(binary, ["--root", root, operation, "--json"], {
     cwd: root,
     timeoutMs: operation === "run" ? RUN_TIMEOUT_MS : MAP_TIMEOUT_MS,
