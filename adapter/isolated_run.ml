@@ -4,6 +4,36 @@ let with_copy root f =
     Io.with_temp_dir (fun directory ->
         let checkout = Filename.concat directory "checkout" in
         Unix.mkdir checkout 0o700;
+        (* The copy has a home of its own. A check that writes into the home
+           of the user - a build that fills a cache, an installer that touches
+           a dot-directory - paid for the whole run and gave the claim no
+           verdict: the copy shares the subject of the tree, not the home of
+           the user. The home is private to this copy and dies with it. *)
+        let home = Filename.concat directory "home" in
+        let under name = Filename.concat home name in
+        Io.mkdir_p (under ".cache");
+        Io.mkdir_p (under ".config");
+        Io.mkdir_p (under ".local/share");
+        Io.mkdir_p (under ".local/state");
+        (* The identity of git travels. A check that commits inside the copy
+           must see the identity the tree sees, or the copy is a different
+           author. A missing config is a missing identity, and the check says
+           so itself - the copy does not invent one. *)
+        let user_home = Option.value ~default:"" (Sys.getenv_opt "HOME") in
+        if user_home <> "" then (
+          let global = Filename.concat user_home ".gitconfig" in
+          if Sys.file_exists global then Io.copy_file global (under ".gitconfig");
+          let config_git = Filename.concat user_home ".config/git/config" in
+          if Sys.file_exists config_git then (
+            Io.mkdir_p (under ".config/git");
+            Io.copy_file config_git (under ".config/git/config")));
+        let copy_env =
+          [ "HOME", home;
+            "XDG_CACHE_HOME", under ".cache";
+            "XDG_CONFIG_HOME", under ".config";
+            "XDG_DATA_HOME", under ".local/share";
+            "XDG_STATE_HOME", under ".local/state" ]
+        in
         let* () =
           match Git.head_commit root with
           | Some _ ->
@@ -76,5 +106,5 @@ let with_copy root f =
           Io.copy_tree source_math (Filename.concat checkout ".math");
         let staged = Process.run ~timeout:30.0 ~root:checkout "git add -A -- ." in
         if staged.code <> 0 then Error ("cannot snapshot the control tree: " ^ staged.stderr)
-        else Ok (f checkout))
+        else Ok (f ~env:copy_env checkout))
   with exn -> Error (Printexc.to_string exn)

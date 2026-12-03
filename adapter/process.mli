@@ -13,4 +13,4 @@ type result = {
 (* The command runs. The optional flag tells the process that it may be asked
    to stop: the run that started it can change its mind, and the child hears
    it rather than being left behind. *)
-val run : ?timeout:float -> ?cancel:bool ref -> root:string -> string -> result
+val run : ?timeout:float -> ?cancel:bool ref -> ?env:(string * string) list -> root:string -> string -> result

@@ -2,7 +2,7 @@ open Helpers
 
 let () =
   let scope = [ "lib/"; "format/"; "bin/"; "test/repository_lints.ml" ] in
-  (match Isolated_run.with_copy (in_repo "") (fun root ->
+  (match Isolated_run.with_copy (in_repo "") (fun ~env:_ root ->
       let before = Git.digest_of_scope root ~scope in
       let mutation = Process.run ~root "printf 'let broken = 0\\n' > lib/without_interface.ml" in
       check "the lint control executes" (mutation.code = 0);

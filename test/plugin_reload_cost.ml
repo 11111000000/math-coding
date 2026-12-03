@@ -36,7 +36,7 @@ let flood =
   ^ "\n"
 
 let () =
-  (match Isolated_run.with_copy (in_repo "") (fun root ->
+  (match Isolated_run.with_copy (in_repo "") (fun ~env:_ root ->
       (* The graph of the panel as it is: the price is within the budget. *)
       let accepted = price_of root in
       check "the graph of the panel is within the budget" (accepted.code = 0);
