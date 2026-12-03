@@ -58,6 +58,18 @@ let checks_words (item : Evaluation.evaluated_state) =
   | [] -> ""
   | commands -> ": " ^ String.concat "; " commands
 
+(* The stale states a partial run refreshes. A claim whose binding stopped
+   holding is exactly the work `mathc run --changed` does; the states a run
+   cannot close - an observed claim waits for a control, a waived one for
+   nothing - stay out of it. *)
+let refreshable (item : Evaluation.evaluated_state) =
+  match item.reason with
+  | Why_materials_changed | Why_definition_changed | Why_verifier_changed
+  | Why_environment_changed | Why_expired | Why_never_checked | Why_not_run
+  | Why_inconclusive | Why_infrastructure_error -> true
+  | Why_current | Why_refuted | Why_source_changed | Why_waived | Why_observed
+  | Why_tool_changed | Why_copy_failed -> false
+
 (* The action that closes a refuted claim. *)
 let next_of_refutation (item : Evaluation.evaluated_state) =
   match human_action item with
@@ -155,6 +167,10 @@ let next_of_states (states : Evaluation.evaluated_state list) uncovered damaged
       Printf.sprintf
         "next: archive %d accepted claim(s) or split this change; active claims exceed the budget of %d"
         excess claim_budget
+  | [], [], [], [], _, pending, _ when List.length (List.filter refreshable pending) >= 2 ->
+      Printf.sprintf
+        "next: %d claim(s) need a fresh check: mathc run --changed re-runs exactly the claims whose binding stopped holding"
+        (List.length (List.filter refreshable pending))
   | [], [], [], [], _, [], file :: _ -> "next: inspect uncovered file " ^ file
   | [], [], [], [], _, [], [] -> "next: nothing to do - declared evidence is current and the tree is covered"
   | [], [], [], [], _, item :: _, _ -> next_of_reason item

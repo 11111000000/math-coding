@@ -1341,3 +1341,25 @@ let () =
       check "a run with nothing to do writes no record"
         (Io.read_file journal = before);
       print_endline "run-no-phantom: PASS")
+
+(* Several claims whose binding stopped holding ask for the partial run: one
+   action that names the work instead of one claim of many. *)
+let () =
+  with_repo (fun root ->
+      expect root "init" 0;
+      expect root "goal \"the subject is expected\" subject.txt owner" 0;
+      write root "subject.txt" "expected\n";
+      expect root
+        {|add first "the subject is expected" subject.txt "not expected" fact --requirement "verifier:grep -q expected subject.txt" --risk low|}
+        0;
+      expect root
+        {|add second "the subject still holds" subject.txt "not expected" fact --requirement "verifier:grep -q expected subject.txt" --risk low|}
+        0;
+      expect root "run" 3;
+      write root "subject.txt" "reworded but still expected\n";
+      let action = run root "next" in
+      check "several stale claims ask for the partial run"
+        (contains action.stdout "mathc run --changed");
+      check "the hint names the count"
+        (contains action.stdout "2 claim(s) need a fresh check");
+      print_endline "partial-run-hint: PASS")
