@@ -592,7 +592,7 @@ export const en = {
     locale_auto: "As the host application",
     locale_en: "English",
     locale_ru: "Русский",
-    footer: "The default binary is mathc on the daemon PATH. An override must be absolute and report mathc 5. Changing binaries can change the environment fingerprint and make previous evidence outdated. Automatic refresh only reads the map; it never runs checks.",
+    footer: "The default binary is mathc on the daemon PATH. An override must be absolute and report mathc 7. Changing binaries can change the environment fingerprint and make previous evidence outdated. Automatic refresh only reads the map; it never runs checks.",
   },
 
   toast: {
@@ -612,7 +612,7 @@ export const en = {
     human_decision_needs_confirmation: "A human decision requires explicit confirmation",
     decision_not_available: "This decision is not available for the current canonical map",
     binary_path_not_absolute: "The mathc binary override must be an absolute path",
-    binary_not_mathc5: "The configured binary is not mathc 5",
+    binary_not_mathc7: "The configured binary does not report mathc 7",
     program_cannot_map_project: "The program did not produce a map of this project ({{values}})",
     schema_generations_differ: "The project and the program speak different schemas ({{values}})",
     map_inconsistent: "mathc returned an inconsistent verdict and exit code",

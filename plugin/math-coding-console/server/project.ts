@@ -67,10 +67,13 @@ function parseMap(result: ProcessResult, operation: string, generation: Generati
 }
 
 function validateJoin(map: MathMap, claims: Claim[]): void {
-  const claimIds = claims.map((claim) => claim.id);
+  // The archived claims left the active map and the run: the map counts and
+  // states the active ones, and the join compares that same set.
+  const active = claims.filter((claim) => claim.archived !== true);
+  const claimIds = active.map((claim) => claim.id);
   const stateIds = map.states.map((state) => state.id);
   if (
-    map.claims !== claims.length ||
+    map.claims !== active.length ||
     new Set(claimIds).size !== claimIds.length ||
     new Set(stateIds).size !== stateIds.length ||
     claimIds.length !== stateIds.length ||
@@ -125,15 +128,19 @@ async function attempt(
     maxBuffer: 64 * 1024,
   });
   const versionLines = version.stdout.trim().split("\n");
-  const reportsMathc5 = versionLines[0] === "mathc 5" &&
+  // The program of the current line names itself with its product version,
+  // and the major of that version names the generation it serves: a project
+  // of the seventh generation is read by a program that reports mathc 7.
+  const versionLine = versionLines[0] ?? "";
+  const reportsCurrentLine = /^mathc 7(\.\d+){0,2}$/.test(versionLine) &&
     (versionLines.length === 1 ||
       (versionLines.length === 2 && /^build [0-9a-f]{64}$/.test(versionLines[1] ?? "")));
-  if (!reportsMathc5 && generation === 7) {
+  if (!reportsCurrentLine && generation === 7) {
     // The program of the current line reports its version. A program that
     // does not report it is not that program, and the console refuses it
     // before it runs it against the project.
     if (version.code !== 0) throw processError(version, "--version");
-    throw new CodedError("binary_not_mathc5");
+    throw new CodedError("binary_not_mathc7");
   }
   /**
    * The version of the program, as far as it reports one.
@@ -142,7 +149,7 @@ async function attempt(
    * version at all. The console carries that as unknown instead of naming a
    * version the program never said.
    */
-  const programVersion = reportsMathc5 ? "mathc 5" : "";
+  const programVersion = reportsCurrentLine ? versionLine : "";
   const result = await runProcess(binary, ["--root", root, operation, "--json"], {
     cwd: root,
     timeoutMs: operation === "run" ? RUN_TIMEOUT_MS : MAP_TIMEOUT_MS,
@@ -165,12 +172,13 @@ async function attempt(
   if (!sameGoal(map, spec)) {
     throw new CodedError("goals_differ");
   }
+  const activeClaims = spec.claims.filter((claim) => claim.archived !== true);
   return {
     generatedAt: new Date().toISOString(),
     binary: { path: binary, version: programVersion },
-    revision: createHash("sha256").update(revisionInput(map, spec.claims)).digest("hex"),
+    revision: createHash("sha256").update(revisionInput(map, activeClaims)).digest("hex"),
     map,
-    claims: spec.claims,
+    claims: activeClaims,
     records: includeTrail ? linkEvidence(parseTrail(afterTrail ?? "", spec.claims), spec.claims) : undefined,
     policyConfigured: await pathExists(join(root, "policy.json")),
     durationMs: result.durationMs,
