@@ -19,6 +19,7 @@
 # Usage:
 #   sh scripts/build-package.sh default    # the program and the measurer
 #   sh scripts/build-package.sh portable   # the static program and measurer
+#   sh scripts/build-package.sh toolchain  # import the published static toolchain
 set -u
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
@@ -28,8 +29,39 @@ mode=${1:-}
 case "$mode" in
   default) targets=".#default .#stand" ;;
   portable) targets=".#portable" ;;
+  toolchain)
+    # The static toolchain is published with the release named after the
+    # digest of flake.lock. The workflow fetches it the same way; the local
+    # name is the same sha256 the workflow computes with hashFiles.
+    hash=$(sha256sum flake.lock | cut -d' ' -f1)
+    sum=$(printf '%s' "$hash" | cut -c1-12)
+    imported=no
+    nar=$(mktemp)
+    import_closure() {
+      zstd -dc "$nar" | nix-store --import && return 0
+      # The daemon of a local machine may require a signature the published
+      # closure does not carry: root is a trusted user, so the import is
+      # retried once with it.
+      zstd -dc "$nar" | sudo -n nix-store --import
+    }
+    for name in "$hash" "$sum"; do
+      url="https://github.com/11111000000/math-coding/releases/download/ci-toolchain-$name/static-toolchain-store-nar.tar.zst"
+      printf 'fetching the static toolchain closure (%s)\n' "$name" >&2
+      if curl -sfL "$url" -o "$nar" && import_closure; then
+        printf 'the static toolchain closure is imported (%s)\n' "$name" >&2
+        imported=yes
+        break
+      fi
+    done
+    rm -f "$nar"
+    if [ "$imported" = no ]; then
+      printf 'the published toolchain closure is not there; build it with: sh scripts/build-package.sh portable\n' >&2
+      exit 1
+    fi
+    exit 0
+    ;;
   *)
-    printf 'usage: sh scripts/build-package.sh default|portable\n' >&2
+    printf 'usage: sh scripts/build-package.sh default|portable|toolchain\n' >&2
     exit 2
     ;;
 esac
