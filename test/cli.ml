@@ -379,7 +379,7 @@ let () =
       write root "subject.txt" "expected\n";
       Unix.unlink (Filename.concat root "removed.txt");
       let exact =
-        match Isolated_run.with_copy root (fun copy ->
+        match Isolated_run.with_copy root (fun ~env:_ copy ->
           let staged = Process.run ~root:copy "git diff --cached --name-only" in
           not (Sys.file_exists (Filename.concat copy "removed.txt")) && contains staged.stdout "subject.txt") with
         | Ok value -> value
@@ -443,7 +443,7 @@ let () =
         | Error () -> false
       in
       let fact =
-        match Isolated_run.with_copy root (fun copy ->
+        match Isolated_run.with_copy root (fun ~env:_ copy ->
             let head = Process.run ~root:copy "git rev-parse HEAD" in
             let tree_head = Process.run ~root "git rev-parse HEAD" in
             let history = Process.run ~root:copy "git log --oneline" in
@@ -1255,11 +1255,14 @@ let () =
         "add sample \"the subject is expected\" subject.txt \"not expected\" fact --requirement \"verifier:grep -q expected subject.txt && test -f local-only.txt\" --control \"printf broken > subject.txt\""
         0;
       let result = run root "run" in
+      (* The check needs a file the tree has and a copy does not carry: §7
+         asks the original subject, the original passes, so the cause is the
+         copy - an inconclusive named copy-failed, never a refutation. *)
       check "the run of a check that cannot pass in the copy is not a green one"
-        (result.code = 1);
+        (result.code = 3);
       let map = run root "map" in
-      check "the map names the refutation"
-        (contains map.stdout "refuted");
+      check "the map names the cause of the copy"
+        (contains map.stdout "copy failed" && not (contains map.stdout "refuted"));
       (* The same claim without the file outside the repository holds, with a
          proven control: the copy can run the check. *)
       with_repo (fun plain ->
@@ -1338,3 +1341,25 @@ let () =
       check "a run with nothing to do writes no record"
         (Io.read_file journal = before);
       print_endline "run-no-phantom: PASS")
+
+(* Several claims whose binding stopped holding ask for the partial run: one
+   action that names the work instead of one claim of many. *)
+let () =
+  with_repo (fun root ->
+      expect root "init" 0;
+      expect root "goal \"the subject is expected\" subject.txt owner" 0;
+      write root "subject.txt" "expected\n";
+      expect root
+        {|add first "the subject is expected" subject.txt "not expected" fact --requirement "verifier:grep -q expected subject.txt" --risk low|}
+        0;
+      expect root
+        {|add second "the subject still holds" subject.txt "not expected" fact --requirement "verifier:grep -q expected subject.txt" --risk low|}
+        0;
+      expect root "run" 3;
+      write root "subject.txt" "reworded but still expected\n";
+      let action = run root "next" in
+      check "several stale claims ask for the partial run"
+        (contains action.stdout "mathc run --changed");
+      check "the hint names the count"
+        (contains action.stdout "2 claim(s) need a fresh check");
+      print_endline "partial-run-hint: PASS")

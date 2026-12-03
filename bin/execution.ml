@@ -107,56 +107,79 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel root claim emi
              copy is also what lets the claims of one run go at the same time
              (the decision of 2026-11-28): two claims cannot share one tree,
              because the checks write into _build, into node_modules and into
-             the site. A copy that cannot run the check at all is a faithful
-             copy of a tree whose check cannot run, so its failure is the
-             claim's own observation and not a broken instrument. *)
+             the site. The copy has a home of its own: a build that writes
+             into the user's cache is the copy's own work, not the user's. *)
           (* `None` is a check that was stopped: it is not an observation, and
              the claim keeps the observation it had. *)
           let observed : (Domain.outcome * string option) option =
-            match Isolated_run.with_copy root (fun copy ->
+            match Isolated_run.with_copy root (fun ~env copy ->
+                (* Every process of the claim runs inside the copy under its
+                   own home. The names the tree declares through an
+                   environment prefix still travel: only the home and the XDG
+                   paths are the copy's own. *)
+                let run_in_copy ~timeout command' =
+                  Process.run ~timeout ~cancel ~env ~root:copy
+                    (command_in_environment environment command')
+                in
                 (* The live check runs in the copy before anything is
                    mutated: the subject is observed as it was, and the same
                    run proves that the copy can run the check at all. *)
-                let live_result =
-                  Process.run ~timeout:verifier_timeout ~cancel ~root:copy
-                    (command_in_environment environment command)
-                in
+                let live_result = run_in_copy ~timeout:verifier_timeout command in
                 if live_result.interrupted then None
                 else (
                   report_failure command live_result;
-                  let live_outcome =
-                    if live_result.truncated then Domain.Infrastructure_error else live_result.outcome
-                  in
-                  match claim.control with
-                  | None ->
-                      (* A check without a control is never confirmed: the
-                         machine proof is not available. *)
-                      Some (live_outcome, None)
-                  | Some control ->
-                      if live_result.code <> 0 then Some (live_outcome, None)
-                      else (
+                  if live_result.truncated then Some (Domain.Infrastructure_error, None)
+                  else if live_result.code = 0 then (
+                    match claim.control with
+                    | None ->
+                        (* A check without a control is never confirmed: the
+                           machine proof is not available. *)
+                        Some (Domain.Pass, None)
+                    | Some control ->
                         (* The control phase runs in the same copy. The live
                            check above already ran on the unmodified subject,
                            so the old unmodified-copy run is not repeated:
                            the work of a claim is the live check, the
                            mutation and the check once more. *)
                         let before = Git.digest_of_scope copy ~scope:claim.scope in
-                        let mutation = Process.run ~timeout:control_timeout ~cancel ~root:copy
-                            (command_in_environment environment control)
-                        in
+                        let mutation = run_in_copy ~timeout:control_timeout control in
                         if mutation.interrupted then None
                         else (
                           report_failure ("negative control: " ^ control) mutation;
                           let after = Git.digest_of_scope copy ~scope:claim.scope in
                           let reach = if before = after then "nothing" else "subject" in
-                          let check = Process.run ~timeout:verifier_timeout ~cancel ~root:copy
-                              (command_in_environment environment command)
-                          in
+                          let check = run_in_copy ~timeout:verifier_timeout command in
                           if check.interrupted then None
                           else (
                             report_failure ("verifier after negative control: " ^ command) check;
                             if reach = "subject" && check.code = 1 then Some (Domain.Pass, Some reach)
-                            else Some ((Domain.Inconclusive : Domain.outcome), Some reach))))))
+                            else Some ((Domain.Inconclusive : Domain.outcome), Some reach))))
+                  else
+                    (* The check failed on the unchanged copy. §7 asks the
+                       original subject for the cause: the failure is the
+                       subject's own only when the subject fails where it
+                       stands. A check that passes in the tree and fails in
+                       the copy names a copy that cannot execute the check -
+                       dependencies a copy does not carry, an environment it
+                       did not prepare - and that is `copy-failed`: an
+                       inconclusive, never a refutation and never a proof.
+                       The original answers once, on the failure path only,
+                       in its own environment: the green path stays at three
+                       checks. *)
+                    match live_result.outcome with
+                    | Domain.Fail ->
+                        let original =
+                          Process.run ~timeout:verifier_timeout ~cancel ~root
+                            (command_in_environment environment command)
+                        in
+                        if original.interrupted then None
+                        else (
+                          report_failure ("verifier in the original tree: " ^ command) original;
+                          if not original.truncated && original.code = 0 then
+                            Some (Domain.Inconclusive, Some "copy-failed")
+                          else Some (Domain.Fail, None))
+                    | (Domain.Pass | Domain.Inconclusive | Domain.Infrastructure_error | Domain.Not_run) as outcome ->
+                        Some (outcome, None)))
                 with
                 | Error error ->
                     Printf.eprintf "mathc: the copy of the tree failed: %s\n" error;
@@ -178,7 +201,9 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel root claim emi
               if not quiet then (
                 Printf.printf "%s: %s\n" claim.id (outcome_to_string outcome);
                 if outcome = Domain.Pass && reach = Some "subject" then
-                  Printf.printf "%s: negative control proven (subject changed; verifier failed)\n" claim.id);
+                  Printf.printf "%s: negative control proven (subject changed; verifier failed)\n" claim.id
+                else if reach = Some "copy-failed" then
+                  Printf.printf "%s: the copy cannot run the check (copy-failed); declare the environment the check needs (mathc help add)\n" claim.id);
               outcome)
   | All requirements | Any requirements ->
       (* The order of the work and the point at which the run stops belong to

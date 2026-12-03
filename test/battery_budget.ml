@@ -19,7 +19,7 @@ let price_of root journal =
   Process.run ~timeout:60.0 ~root ("sh test/battery_budget.sh " ^ Filename.quote journal)
 
 let () =
-  (match Isolated_run.with_copy (in_repo "") (fun root ->
+  (match Isolated_run.with_copy (in_repo "") (fun ~env:_ root ->
       (* A run within the budget is accepted. *)
       let within = Filename.concat root "within.jsonl" in
       write root "within.jsonl" (journal_with 300 600);

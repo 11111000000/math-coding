@@ -30,7 +30,7 @@ let () =
       check "the bit the repository records moves the digest" (digest_of root <> before);
       (* The tree and its copy describe one subject. *)
       let copied =
-        match Isolated_run.with_copy root (fun copy -> digest_of copy) with
+        match Isolated_run.with_copy root (fun ~env:_ copy -> digest_of copy) with
         | Ok digest -> digest
         | Error error -> failwith error
       in
@@ -63,7 +63,7 @@ let () =
             (fun () ->
               Unix.putenv "PATH" (shim ^ ":" ^ previous_path);
               check "a digest whose modes cannot be read is refused" (digest_of root = None);
-              let copied = Isolated_run.with_copy root (fun _ -> ()) in
+              let copied = Isolated_run.with_copy root (fun ~env:_ _ -> ()) in
               check "a copy whose modes cannot be read is refused"
                 (match copied with Error _ -> true | Ok _ -> false)));
       (* The refusal was the shim, not the subject: with git answering

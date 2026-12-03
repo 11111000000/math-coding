@@ -36,7 +36,11 @@ let limited_read path =
 (* The command runs. The flag tells the process that it may be asked to stop:
    the run that started it can change its mind, and the child has to hear it
    rather than be left behind. *)
-let run ?(timeout = 30.0) ?cancel ~root command =
+(* The environment the command runs under. The pairs override the values the
+   tool itself inherited; everything else travels unchanged, so a project may
+   still pass its own names (the ready packages of a console, for one)
+   through the run. *)
+let run ?(timeout = 30.0) ?cancel ?env ~root command =
   let directory = Io.temp_dir "mathc-process" in
   Fun.protect ~finally:(fun () -> Io.remove_tree directory) (fun () ->
       let stdout_path = Filename.concat directory "stdout" in
@@ -47,6 +51,7 @@ let run ?(timeout = 30.0) ?cancel ~root command =
       if pid = 0 then (
         ignore (Unix.setsid ());
         Unix.chdir root;
+        Option.iter (fun pairs -> List.iter (fun (name, value) -> Unix.putenv name value) pairs) env;
         Unix.dup2 stdout_fd Unix.stdout;
         Unix.dup2 stderr_fd Unix.stderr;
         Unix.close stdout_fd;
