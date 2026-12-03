@@ -111,7 +111,7 @@ const fs = require("fs");
 const log = ${JSON.stringify(log)};
 const green = ${JSON.stringify(green)};
 const red = ${JSON.stringify(red)};
-if (process.argv[2] === "--version") { process.stdout.write("mathc 5\\n"); process.exit(0); }
+if (process.argv[2] === "--version") { process.stdout.write("mathc 7.3.0\\n"); process.exit(0); }
 const operation = process.argv[4];
 fs.appendFileSync(log, operation + "-start\\n");
 if (operation === "map") setTimeout(() => {

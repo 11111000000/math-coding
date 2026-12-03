@@ -30,7 +30,7 @@ The console is written once and hosted twice. The plugin and the local browser p
 
 ## Setup and permissions
 
-The plugin needs Math Coding installed as `mathc` on the daemon machine. An absolute path to a different binary can be configured in the plugin settings. For a project of the current generation the selected binary must report `mathc 5`. A project of an earlier generation is read by the program of its own line, which reports no version at all and answers with a map instead.
+The plugin needs Math Coding installed as `mathc` on the daemon machine. An absolute path to a different binary can be configured in the plugin settings. For a project of the current generation the selected binary must report `mathc 7`. A project of an earlier generation is read by the program of its own line, which reports no version at all and answers with a map instead.
 
 The daemon reads the workspace's `spec.json` and the journal of the generation the project is written in, and executes `mathc` in the workspace. A generation the daemon does not know is refused with an explicit error instead of being read as a green one. It does not send project data to an external service.
 
