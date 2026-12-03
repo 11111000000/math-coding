@@ -21,12 +21,12 @@
         "kind": "madr",
         "path": "AXIOMS.md",
         "section": null,
-        "digest": "592df126720763759de6e4b34ab3559ecf7930aa322df4f12f80f54beeb39994",
+        "digest": "72d5774468d58fad435470cc11ddbe3ba39225e38f4ecc8debdc4869be1a64ea",
         "review": {
           "by": "owner",
-          "reason": "the canon changed by one observation: the mode of the subject is the mode the repository declares, and not the twelve bits of the filesystem; the laws of the verdict, the freshness and the independence are untouched, so the claim still holds",
-          "at": 1796137573,
-          "previous_digest": "1236b66aa62d0a9a7ce4e2bf23cf70ceac7169a902ecdeb1001901909f922fa1"
+          "reason": "observations 42-44 add streaming, compact and review-order facts; the verdict, freshness and independence laws are unchanged",
+          "at": 1796290072,
+          "previous_digest": "592df126720763759de6e4b34ab3559ecf7930aa322df4f12f80f54beeb39994"
         }
       },
       "owner": "owner",
