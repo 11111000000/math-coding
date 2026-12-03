@@ -19,6 +19,7 @@ let command_help = function
   | "approve" -> "approve --by WHO --reason WHY [--command CMD]: approve the commands the agent surface (MCP) may execute in this project. Without --command the approval covers the commands the specification declares now; with it, the named command. The agent surface refuses to declare or run a command nobody approved."
   | "re-evaluate" -> "re-evaluate: list claims whose source, definition or evidence requires review."
   | "review-source" -> "review-source ID --by OWNER --reason WHY: bind a changed source after human review; records the previous digest, clears waiver and still requires a fresh run."
+  | "amend" -> "amend ID [--text TEXT] [--scope PATHS] [--requirement verifier:CMD|review:WHO] [--control CMD] [--environment ENV] [--risk low|medium|high] --by WHO --reason WHY: edit the named fields of a claim with an owner and a reason, instead of editing spec.json by hand. The definition digest moves, so the evidence of the claim is stale and a run has to answer again. An archived claim is not amended: a new claim carries the change."
   | "mcp" -> "mcp: serve the JSON-RPC tool surface over stdio."
   | "archive" -> "archive ID --by WHO --reason WHY: move a claim out of the active map and run. The claim stays in spec.json as history."
   | "bundle" -> "bundle FILE [--import]: export the specification and evidence trail to a portable JSON bundle, or import them into a project."

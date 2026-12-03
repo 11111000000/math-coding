@@ -22,6 +22,12 @@ type options = {
   mutable dry_run : bool;
   mutable import_bundle : bool;
   mutable limit : float;
+  mutable amend_text : string option;
+  mutable amend_scope : string list option;
+  mutable requirements_given : bool;
+  mutable control_given : bool;
+  mutable environment_given : bool;
+  mutable risk_given : bool;
 }
 
 let options () =
@@ -30,7 +36,12 @@ let options () =
     write = false; version = false; help = false; source = ""; environment = "";
     risk = "medium"; archive = false;
     changed = false;
-    dry_run = false; import_bundle = false; limit = Commands.default_limit }
+    dry_run = false; import_bundle = false; limit = Commands.default_limit;
+    amend_text = None; amend_scope = None;
+    requirements_given = false; control_given = false; environment_given = false; risk_given = false }
+
+let split_scope text =
+  String.split_on_char ',' text |> List.map String.trim |> List.filter (fun part -> part <> "")
 
 let parse_requirement text = Requirements.parse text
 
@@ -47,12 +58,14 @@ let parse_flags o arguments =
         | Some days -> o.valid_for <- Some days; loop acc rest
         | None -> failwith "--valid-for expects a number of days")
     | "--recovery" :: value :: rest -> o.recovery <- value; loop acc rest
-    | "--control" :: value :: rest -> o.control <- value; loop acc rest
+    | "--control" :: value :: rest -> o.control <- value; o.control_given <- true; loop acc rest
     | "--source" :: value :: rest -> o.source <- value; loop acc rest
-    | "--environment" :: value :: rest -> o.environment <- value; loop acc rest
-    | "--risk" :: value :: rest -> o.risk <- value; loop acc rest
+    | "--environment" :: value :: rest -> o.environment <- value; o.environment_given <- true; loop acc rest
+    | "--risk" :: value :: rest -> o.risk <- value; o.risk_given <- true; loop acc rest
     | "--archive" :: rest -> o.archive <- true; loop acc rest
-    | "--requirement" :: value :: rest -> o.requirements <- o.requirements @ [ value ]; loop acc rest
+    | "--requirement" :: value :: rest -> o.requirements <- o.requirements @ [ value ]; o.requirements_given <- true; loop acc rest
+    | "--text" :: value :: rest -> o.amend_text <- Some value; loop acc rest
+    | "--scope" :: value :: rest -> o.amend_scope <- Some (split_scope value); loop acc rest
     | "--command" :: value :: rest -> o.commands <- o.commands @ [ value ]; loop acc rest
     | "--write" :: rest -> o.write <- true; loop acc rest
     | "--changed" :: rest -> o.changed <- true; loop acc rest
@@ -69,10 +82,6 @@ let parse_flags o arguments =
     | argument :: rest -> loop (argument :: acc) rest
   in
   loop [] arguments
-
-let split_scope text =
-  String.split_on_char ',' text |> List.map String.trim |> List.filter (fun part -> part <> "")
-
 let parse_all requirements =
   let rec loop acc = function
     | [] -> Ok (List.rev acc)
@@ -126,6 +135,13 @@ let main () =
     | [ "approve" ] -> Commands.approve o.root o.by o.reason o.commands
     | [ "re-evaluate" ] -> Commands.re_evaluate o.root
     | "review-source" :: id :: _ -> Commands.review_source o.root id o.by o.reason
+    | "amend" :: id :: _ ->
+        Amend.run ~root:o.root ~id ~text:o.amend_text ~scope:o.amend_scope
+          ~requirements:(if o.requirements_given then Some o.requirements else None)
+          ~control:(if o.control_given then Some o.control else None)
+          ~environment:(if o.environment_given then Some o.environment else None)
+          ~risk:(if o.risk_given then Some o.risk else None)
+          ~by:o.by ~reason:o.reason
     | "import-adr" :: path :: _ -> Adr.import_file o.root path
     | "import-junit" :: path :: _ -> Junit.import_file path
     | [ "mcp" ] -> Mcp.loop ~root:o.root
