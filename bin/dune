@@ -1,7 +1,7 @@
 (library
  (name mathc_protocol)
  (wrapped false)
- (modules evaluation next_action project migrate commands decision execution command_help exit_code cli mcp requirements agent_page doctor workers version)
+ (modules amend compact evaluation next_action project migrate commands decision execution command_help exit_code cli mcp requirements agent_page doctor workers version)
 (libraries mathcoding mathcoding_format mathcoding_adapter unix threads.posix yojson))
 
 (executable

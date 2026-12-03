@@ -27,6 +27,24 @@
  (deps %{exe:../bin/mathc.exe}))
 
 (test
+ (name copy_env)
+ (modules copy_env)
+ (libraries mathc_test_helpers mathcoding_adapter)
+ (deps %{exe:../bin/mathc.exe}))
+
+(test
+ (name compact)
+ (modules compact)
+ (libraries mathc_test_helpers mathcoding_adapter)
+ (deps %{exe:../bin/mathc.exe}))
+
+(test
+ (name amend)
+ (modules amend)
+ (libraries mathc_test_helpers mathcoding_adapter)
+ (deps %{exe:../bin/mathc.exe}))
+
+(test
  (name process)
  (modules process)
  (libraries mathc_test_helpers mathcoding_adapter))

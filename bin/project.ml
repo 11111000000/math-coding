@@ -21,6 +21,11 @@ let load_spec root =
     | Ok version when version = Migration.previous_version ->
         Error
           "the standing specification is of the previous version of the format; run `mathc migrate` to bring this project to the version of this method"
+    | Ok version when version > Spec.version ->
+        Error
+          (Printf.sprintf
+             "the standing specification is of a newer format (v%d) than this tool reads (v%d); you need a newer mathc before this project can be read"
+             version Spec.version)
     | Ok _ -> (
         match Spec.parse_string text with
         | Ok spec -> Ok spec
