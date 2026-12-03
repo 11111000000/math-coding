@@ -18,6 +18,34 @@ let probe_of_home env =
   let probe = Process.run ~env ~root:"." {|printf probe > "$HOME/probe.txt"|} in
   check "a check writes into its own home" (probe.code = 0)
 
+(* The configuration of Nix is not the subject. A private home without the
+   machine's nix.conf cannot run the same flake commands as the original, so
+   the copy carries that one narrow file. *)
+let () =
+  Io.with_temp_dir (fun directory ->
+      let fake_home = Filename.concat directory "fake-home" in
+      Io.mkdir_p (Filename.concat fake_home ".config/nix");
+      let config = Filename.concat fake_home ".config/nix/nix.conf" in
+      let output = open_out config in
+      output_string output "experimental-features = nix-command flakes\n";
+      close_out output;
+      let original_home = Unix.getenv "HOME" in
+      let restore () = Unix.putenv "HOME" original_home in
+      Fun.protect ~finally:restore (fun () ->
+          Unix.putenv "HOME" fake_home;
+          with_repo (fun root ->
+              expect_ok
+                (Isolated_run.with_copy root (fun ~env _copy ->
+                     let config_home = List.assoc "XDG_CONFIG_HOME" env in
+                     let copy_config = Filename.concat config_home "nix/nix.conf" in
+                     check "the copy carries the nix toolchain configuration"
+                       (Sys.file_exists copy_config);
+                     let input = open_in copy_config in
+                     let line = input_line input in
+                     close_in input;
+                     check "the nix configuration is not invented"
+                       (line = "experimental-features = nix-command flakes"))))))
+
 let () =
   (* The home of the copy is private: a check writes there, not into the home
      of the user. *)
