@@ -67,10 +67,13 @@ function parseMap(result: ProcessResult, operation: string, generation: Generati
 }
 
 function validateJoin(map: MathMap, claims: Claim[]): void {
-  const claimIds = claims.map((claim) => claim.id);
+  // The archived claims left the active map and the run: the map counts and
+  // states the active ones, and the join compares that same set.
+  const active = claims.filter((claim) => claim.archived !== true);
+  const claimIds = active.map((claim) => claim.id);
   const stateIds = map.states.map((state) => state.id);
   if (
-    map.claims !== claims.length ||
+    map.claims !== active.length ||
     new Set(claimIds).size !== claimIds.length ||
     new Set(stateIds).size !== stateIds.length ||
     claimIds.length !== stateIds.length ||
@@ -169,12 +172,13 @@ async function attempt(
   if (!sameGoal(map, spec)) {
     throw new CodedError("goals_differ");
   }
+  const activeClaims = spec.claims.filter((claim) => claim.archived !== true);
   return {
     generatedAt: new Date().toISOString(),
     binary: { path: binary, version: programVersion },
-    revision: createHash("sha256").update(revisionInput(map, spec.claims)).digest("hex"),
+    revision: createHash("sha256").update(revisionInput(map, activeClaims)).digest("hex"),
     map,
-    claims: spec.claims,
+    claims: activeClaims,
     records: includeTrail ? linkEvidence(parseTrail(afterTrail ?? "", spec.claims), spec.claims) : undefined,
     policyConfigured: await pathExists(join(root, "policy.json")),
     durationMs: result.durationMs,

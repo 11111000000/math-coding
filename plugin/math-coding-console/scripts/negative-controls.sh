@@ -136,7 +136,7 @@ start_control \
   control_check \
   "map and spec must describe the same claims" \
   "server/project.ts" \
-  's/map.claims !== claims.length/false/' \
+  's/map.claims !== active.length/false/' \
   "test/project.test.ts"
 
 start_control \
