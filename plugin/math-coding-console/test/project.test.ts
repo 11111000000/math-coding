@@ -230,3 +230,24 @@ test("the program of the current line is still required to name itself", async (
   const { root, binary } = await fixtureOf(t, spec, map([claim()]), "mathc 4");
   await assert.rejects(loadProject(root, binary), coded("binary_not_mathc7"));
 });
+
+/**
+ * The archived claims left the active map and the run.
+ *
+ * The map counts and states the active claims, and the specification keeps
+ * the archived ones in its file. The join compares the map with the active
+ * set, and the panel carries the active claims: an archived claim has no
+ * state, and a screen that showed it would have to invent one.
+ */
+test("a project with archived claims joins the map of the active ones", async (t) => {
+  const archived = { ...claim(), id: "settled", archived: true };
+  const spec = {
+    schema_version: 7,
+    goal: { text: "test the plugin", scope: ["scripts/", "test/"], by: "owner", at: 1_790_000_000, reason: null },
+    claims: [claim(), archived],
+  };
+  const { root, binary } = await fixtureOf(t, spec, map([claim()]));
+  const actual = await loadProject(root, binary);
+  assert.equal(actual.claims.length, 1);
+  assert.equal(actual.claims[0]?.id, "hello");
+});
