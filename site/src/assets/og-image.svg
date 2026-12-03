@@ -11,9 +11,9 @@
   <text x="440" y="356" font-family="JetBrains Mono, ui-monospace, monospace" font-size="30" fill="#5a5a5a">linked, fresh, independent evidence</text>
   <g font-family="JetBrains Mono, ui-monospace, monospace" font-size="26">
     <rect x="96" y="430" width="330" height="52" rx="26" fill="#f1ede5" stroke="#d4d0c8"/>
-    <text x="126" y="464" fill="#5a5a5a">format version 6</text>
+    <text x="126" y="464" fill="#5a5a5a">format version 7</text>
     <rect x="446" y="430" width="330" height="52" rx="26" fill="#f1ede5" stroke="#d4d0c8"/>
-    <text x="476" y="464" fill="#5a5a5a">tool: mathc 5</text>
+    <text x="476" y="464" fill="#5a5a5a">tool: mathc 7</text>
     <rect x="796" y="430" width="308" height="52" rx="26" fill="#f5e9d8" stroke="#c49859"/>
     <text x="826" y="464" fill="#5a5a5a">evidence, not claims</text>
   </g>
