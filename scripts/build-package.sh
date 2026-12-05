@@ -104,7 +104,13 @@ if [ -n "${GITHUB_ACTIONS:-}" ] && sudo -n true 2>/dev/null; then
   printf 'sandbox = false\n' | sudo tee -a /etc/nix/nix.conf >/dev/null
   sudo systemctl restart nix-daemon.service
 fi
-ulimit -s unlimited || true
+# December 2026 runner images stopped allowing an unlimited soft stack
+# (ulimit -s unlimited fails with EPERM), and the musl builder then dies with
+# "Failed to allocate signal stack for domain 0". The hard limit is what the
+# image still allows: raise the soft limit to it, and never trust one form.
+stack_hard=$(ulimit -Hs 2>/dev/null || printf '65536')
+ulimit -s "$stack_hard" 2>/dev/null || ulimit -s unlimited 2>/dev/null || true
+printf 'builder stack: %s\n' "$(ulimit -s)"
 # shellcheck disable=SC2086
 if nix build $targets --no-link --option sandbox false; then
   exit 0
