@@ -181,9 +181,9 @@ jobs:
           # notes of another, and the release job would catch it late. A
           # push of a line of development is not a tag and answers to
           # nobody here.
-          case "${{ github.ref }}" in
+          case "$GITHUB_REF" in
             refs/tags/*)
-              if [ "${{ github.ref }}" != "refs/tags/v$version" ]; then
+              if [ "$GITHUB_REF" != "refs/tags/v$version" ]; then
                 echo "the tag $GITHUB_REF_NAME and the changelog v$version differ" >&2
                 exit 1
               fi
