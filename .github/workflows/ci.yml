@@ -3,6 +3,13 @@ name: v7
 on:
   push:
     branches: [ main, next ]
+    # A version tag is a push like any other, and the release job below
+    # turns it into the published release: the binaries of the tag travel
+    # only when this gate is green on the same commit. The lines of the
+    # branches and the tags are read separately: a push matches when either
+    # of the two lists names its ref.
+    tags:
+      - "v*"
   pull_request:
   workflow_dispatch:
   # The heavy tier runs on every push, and once a week on its own: the
@@ -154,6 +161,29 @@ jobs:
         run: sh scripts/build-package.sh portable
       - name: Check the portable package
         run: nix develop -c sh test/package_smoke.sh portable
+      # The release job publishes what this job built, so the built
+      # binaries leave the job as an artifact and not only as store paths.
+      # The names are the ones the releases carry: the version of the tag,
+      # the platform, and the sum of the pair.
+      - name: Stage the binaries of the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          out=$(nix path-info .#portable)
+          mkdir -p dist
+          cp "$out/bin/mathc" "dist/mathc-v$version-linux-x86_64"
+          cp "$out/bin/stand" "dist/mathc-stand-v$version-linux-x86_64"
+          (
+            cd dist
+            sha256sum "mathc-v$version-linux-x86_64" "mathc-stand-v$version-linux-x86_64" > SHA256SUMS
+          )
+      - name: Keep the binaries of the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: portable-binaries
+          path: dist
+          retention-days: 1
       # A failed build leaves lock files in the store that the runner user
       # cannot read. The cache action archives the store with tar, and tar
       # refuses to continue on them: the cache is then never saved, and the
@@ -227,6 +257,50 @@ jobs:
       # next job builds the whole toolchain again.
       - name: Drop the store locks a failed build left behind
         run: sudo find /nix/store -maxdepth 1 -name '*.lock' -delete 2>/dev/null || true
+
+  release:
+    # The tag names the release and the green gate publishes it: the
+    # binaries travel only when the battery holds on the same commit. The
+    # job writes nothing on the lines of main and next - the gate of the
+    # pages job is theirs.
+    needs: [ verify, portable ]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      # The notes live in CHANGELOG.md, and the section is taken between the
+      # heading of this tag and the next heading of the file. The step is a
+      # cut at two headings and not a parser of Markdown; it refuses to
+      # publish a release without notes, because silence is not a changelog.
+      - name: Read the notes of the release
+        run: |
+          awk -v tag="${GITHUB_REF_NAME}" '
+            $0 ~ "^## " tag "( |$)" { want = 1; next }
+            want && /^## / { exit }
+            want { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "CHANGELOG.md has no section for ${GITHUB_REF_NAME}" >&2
+            exit 1
+          fi
+      # The binaries are the ones the portable job built and checked on this
+      # same commit: the release publishes an artifact, and not a second
+      # build of the same tree.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: portable-binaries
+          path: dist
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME"
+          --title "math-coding $GITHUB_REF_NAME"
+          --notes-file release-notes.md
+          dist/*
 
   pages:
     needs: portable
