@@ -53,12 +53,12 @@
         "kind": "madr",
         "path": "docs/ENGINEERING-PRACTICES.md",
         "section": null,
-        "digest": "2d33d7aa1f6d590a0676b419dd7f51292ffe335821c66258423bc3807f3e34e6",
+        "digest": "68faa4edb09fa2338aefb9bca335a595229019229fd30741f994439924a5575c",
         "review": {
           "by": "owner",
-          "reason": "the practices document gained section 12 on risk-tiered method application profiles; the rules of the versioned codecs themselves are untouched, so the codecs stay strict and versioned and the claim still holds",
-          "at": 1796476106,
-          "previous_digest": "031aada62ce8438eaae2a1e4987cf5384f12099aac458975220bc1b2652fc84f"
+          "reason": "the practices document names the verifier limit the release already uses and gains the role ritual for contract decisions; the rules of the versioned codecs themselves are untouched, so the codecs stay strict and versioned and the claim still holds",
+          "at": 1796654690,
+          "previous_digest": "2d33d7aa1f6d590a0676b419dd7f51292ffe335821c66258423bc3807f3e34e6"
         }
       },
       "owner": "owner",
