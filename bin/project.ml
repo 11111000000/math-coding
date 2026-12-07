@@ -60,8 +60,10 @@ let high_risk_states active states =
    split happens. The number binds a change, not a repository - the home of
    the method carries the whole map of the tool on purpose, and a consumer
    project may name its own through the same line. The decision of
-   2026-12-02, with its context and its objection: docs/decisions/2026-12-02-claim-budget.md. *)
-let claim_budget = 40
+   2026-12-02, with its context and its objection:
+   docs/decisions/2026-12-02-claim-budget.md; the owner raised the number
+   to 50 on 2026-12-07: docs/decisions/2026-12-07-claim-budget-50.md. *)
+let claim_budget = 50
 
 let next_text root spec =
   match Evaluation.evaluate root spec with
