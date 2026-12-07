@@ -53,12 +53,12 @@
         "kind": "madr",
         "path": "docs/ENGINEERING-PRACTICES.md",
         "section": null,
-        "digest": "031aada62ce8438eaae2a1e4987cf5384f12099aac458975220bc1b2652fc84f",
+        "digest": "2d33d7aa1f6d590a0676b419dd7f51292ffe335821c66258423bc3807f3e34e6",
         "review": {
           "by": "owner",
-          "reason": "the practices document gained a section on the two halves of the panel and the price of its reload; the rules of the formats themselves are untouched, so the codecs stay strict and versioned and the claim still holds",
-          "at": 1796215393,
-          "previous_digest": "5ecde2390e7e32742934347d87a4686a3b440f67dee4a4af2192f203873aa198"
+          "reason": "the practices document gained section 12 on risk-tiered method application profiles; the rules of the versioned codecs themselves are untouched, so the codecs stay strict and versioned and the claim still holds",
+          "at": 1796476106,
+          "previous_digest": "031aada62ce8438eaae2a1e4987cf5384f12099aac458975220bc1b2652fc84f"
         }
       },
       "owner": "owner",
@@ -80,7 +80,10 @@
     {
       "id": "cli-evidence",
       "text": "the CLI produces fresh independent evidence",
-      "scope": [ "bin/", "adapter/", "test/cli.ml" ],
+      "scope": [
+        "bin/", "adapter/", "test/cli.ml", "test/parallel_claims.ml",
+        "test/amend.ml", "test/compact.ml"
+      ],
       "source": null,
       "owner": "owner",
       "risk": "high",
@@ -89,7 +92,7 @@
       "requirements": [
         {
           "kind": "verifier",
-          "spec": "dune runtest --root . --force test/cli.exe"
+          "spec": "dune runtest --root . --force test/cli.exe test/parallel_claims.exe test/amend.exe test/compact.exe"
         }
       ],
       "falsifier": "a claim holds without current independent evidence",
@@ -344,14 +347,17 @@
     {
       "id": "site-interface",
       "text": "on a phone screen the navigation keeps every item and every frame in both themes, the text and the state pills keep their measured contrast, and the English and the Russian pages are drawn by the same typefaces",
-      "scope": [ "site/" ],
+      "scope": [ "site/", "test/ui_probe_parity.sh" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "archived": false,
       "risks": [],
       "requirements": [
-        { "kind": "verifier", "spec": "sh site/check-ui.sh" }
+        {
+          "kind": "verifier",
+          "spec": "sh site/check-ui.sh && sh test/ui_probe_parity.sh"
+        }
       ],
       "falsifier": "a navigation item or a button is cut off on a phone screen, the text or a pill in one of the themes falls below the measured contrast, or the English and the Russian pages are drawn by different typefaces",
       "register": "fact",
@@ -737,7 +743,9 @@
     {
       "id": "console-as-a-whole",
       "text": "the console holds as a whole: the type checks of both projects, the whole suite of the plugin, the render check, the tests of the page and the build of the page pass together",
-      "scope": [ "plugin/math-coding-console/", "console/" ],
+      "scope": [
+        "plugin/math-coding-console/", "console/", "test/console_deps.sh"
+      ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
@@ -746,7 +754,7 @@
       "requirements": [
         {
           "kind": "verifier",
-          "spec": "sh plugin/math-coding-console/scripts/verify-console-claim.sh"
+          "spec": "sh plugin/math-coding-console/scripts/verify-console-claim.sh && sh test/console_deps.sh"
         }
       ],
       "falsifier": "a part of the console that no claim of an aspect covers fails while every part of it passes alone",
@@ -862,7 +870,9 @@
       "id": "subject-mode",
       "text": "the subject of a claim is the content of its files and the mode the repository declares",
       "scope": [
-        "adapter/git.ml", "adapter/isolated_run.ml", "test/subject_digest.ml"
+        "adapter/git.ml", "adapter/isolated_run.ml",
+        "test/subject_digest.ml", "test/killed_step.ml",
+        "test/killed_step.sh", "test/copy_env.ml"
       ],
       "source": null,
       "owner": "owner",
@@ -872,7 +882,7 @@
       "requirements": [
         {
           "kind": "verifier",
-          "spec": "dune runtest --root . --force test/subject_digest.exe"
+          "spec": "dune runtest --root . --force test/subject_digest.exe test/killed_step.exe test/copy_env.exe"
         }
       ],
       "falsifier": "the digest of a subject moves when the rights of a file change without the repository declaring it, or the tree and its copy describe different subjects",
@@ -891,7 +901,8 @@
         "plugin/math-coding-console/shared/",
         "plugin/math-coding-console/server/",
         "plugin/math-coding-console/index.client.tsx",
-        "plugin/math-coding-console/index.server.ts"
+        "plugin/math-coding-console/index.server.ts",
+        "docs/PLUGIN-RELOAD-COST.md"
       ],
       "source": null,
       "owner": "owner",
@@ -904,6 +915,42 @@
       "falsifier": "the graph of the panel outgrows the declared budget of edges, or the price cannot be measured",
       "register": "fact",
       "control": "seq 0 59 | sed 's|.*|import * as flood& from \"../shared/domain\";|' > plugin/math-coding-console/client/edge-flood.ts && printf 'import \"./client/edge-flood\";\\n' >> plugin/math-coding-console/index.client.tsx",
+      "waiver": null
+    },
+    {
+      "id": "decision-records",
+      "text": "the decision record of the method is whole: every decision the current line rests on is present, states its title and its status, and a proposal does not present itself as a decision",
+      "scope": [ "docs/decisions/", "test/decision_records.sh" ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        { "kind": "verifier", "spec": "sh test/decision_records.sh" }
+      ],
+      "falsifier": "a decision is missing from the record, a record carries the wrong status or title, or the record grows a file the check does not know",
+      "register": "fact",
+      "control": "sed -i 's/^Accepted by the owner/Proposed by the owner/' docs/decisions/2026-11-26-risk-scaled-method.md",
+      "waiver": null
+    },
+    {
+      "id": "method-quality-report",
+      "text": "the report of the quality of the method stays what it declares: a proposal and not a canon or a decision of the owner, holding the sections it promises",
+      "scope": [
+        "docs/METHOD-QUALITY-REPORT.md", "test/method_quality_report.sh"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        { "kind": "verifier", "spec": "sh test/method_quality_report.sh" }
+      ],
+      "falsifier": "the report loses a promised section, or stops declaring that it is a proposal",
+      "register": "fact",
+      "control": "sed -i 's/^## 4\\./## 4a./' docs/METHOD-QUALITY-REPORT.md",
       "waiver": null
     }
   ]

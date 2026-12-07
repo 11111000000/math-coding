@@ -3,6 +3,13 @@ name: v7
 on:
   push:
     branches: [ main, next ]
+    # A version tag is a push like any other, and the release job below
+    # turns it into the published release: the binaries of the tag travel
+    # only when this gate is green on the same commit. The lines of the
+    # branches and the tags are read separately: a push matches when either
+    # of the two lists names its ref.
+    tags:
+      - "v*"
   pull_request:
   workflow_dispatch:
   # The heavy tier runs on every push, and once a week on its own: the
@@ -154,6 +161,49 @@ jobs:
         run: sh scripts/build-package.sh portable
       - name: Check the portable package
         run: nix develop -c sh test/package_smoke.sh portable
+      # The release job publishes what this job built, so the built
+      # binaries leave the job as an artifact and not only as store paths.
+      # The names are the ones the releases carry: the version, the
+      # platform, and the sum of the pair. The version is read from the
+      # newest section of CHANGELOG.md and not from the ref, because the
+      # same artifact serves both paths of the release: the tag that a
+      # person cut, and the tag that the cut job below cuts on main.
+      - name: Stage the binaries of the release
+        if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
+        run: |
+          version=$(awk 'match($0, /^## v[0-9]+(\.[0-9]+)+/) { print substr($0, RSTART+4, RLENGTH-4); exit }' CHANGELOG.md)
+          if [ -z "$version" ]; then
+            echo "CHANGELOG.md names no version; the binaries have no name" >&2
+            exit 1
+          fi
+          # The tag a person pushed and the changelog must tell one story:
+          # a mismatch here would name the assets of one version with the
+          # notes of another, and the release job would catch it late. A
+          # push of a line of development is not a tag and answers to
+          # nobody here.
+          case "${{ github.ref }}" in
+            refs/tags/*)
+              if [ "${{ github.ref }}" != "refs/tags/v$version" ]; then
+                echo "the tag $GITHUB_REF_NAME and the changelog v$version differ" >&2
+                exit 1
+              fi
+              ;;
+          esac
+          out=$(nix path-info .#portable)
+          mkdir -p dist
+          cp "$out/bin/mathc" "dist/mathc-v$version-linux-x86_64"
+          cp "$out/bin/stand" "dist/mathc-stand-v$version-linux-x86_64"
+          (
+            cd dist
+            sha256sum "mathc-v$version-linux-x86_64" "mathc-stand-v$version-linux-x86_64" > SHA256SUMS
+          )
+      - name: Keep the binaries of the release
+        if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: portable-binaries
+          path: dist
+          retention-days: 1
       # A failed build leaves lock files in the store that the runner user
       # cannot read. The cache action archives the store with tar, and tar
       # refuses to continue on them: the cache is then never saved, and the
@@ -227,6 +277,127 @@ jobs:
       # next job builds the whole toolchain again.
       - name: Drop the store locks a failed build left behind
         run: sudo find /nix/store -maxdepth 1 -name '*.lock' -delete 2>/dev/null || true
+
+  cut:
+    # The notes of a release are the owner's decision, and the tag is their
+    # mechanical consequence: when the green gate holds on main and
+    # CHANGELOG.md names a version that no tag names yet, this job cuts
+    # that tag on the same commit, and the release job of this run
+    # publishes what the gate built. The release happens when its notes
+    # land, not days later, and not through a step a person can forget.
+    # To hold a release back is to keep its section off main.
+    needs: [ verify, portable ]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - id: version
+        run: |
+          # Only the line of main cuts: the release merge lands there. On
+          # every other ref the job answers and steps aside.
+          if [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            echo "version=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # The newest section of the changelog names the candidate. The
+          # read is two headings and not a parser of Markdown.
+          ver=$(awk 'match($0, /^## v[0-9]+(\.[0-9]+)+/) { print substr($0, RSTART+4, RLENGTH-4); exit }' CHANGELOG.md)
+          if [ -z "$ver" ]; then
+            echo "CHANGELOG.md names no version; nothing to cut" >&2
+            echo "version=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # An old section that never received its tag stays alone: the cut
+          # follows the newest version only, and never rewinds history.
+          # The name is cut at "v" and the digits: an annotated tag lists
+          # a second line whose name carries the peel mark, and the mark
+          # is whatever the name is not - letters, digits, dots.
+          latest=$(git ls-remote --tags origin 'refs/tags/v*' | sed 's#.*refs/tags/##; s#[^v0-9.].*##' | sort -uV | tail -1 | sed 's/^v//')
+          newer=$(printf '%s\n%s\n' "$ver" "$latest" | sort -V | tail -1)
+          if [ "$ver" = "$latest" ] || [ "$newer" != "$ver" ]; then
+            echo "v$ver is not ahead of v$latest; the tag exists or the section is old" >&2
+            echo "version=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # A lightweight tag names the commit and asks no committer
+          # identity; the notes live on the release, not on the tag. The
+          # push of a token-tag starts no workflow, and none is needed: the
+          # release job of this same run carries the binaries.
+          git tag "v$ver"
+          git push origin "refs/tags/v$ver"
+          echo "cut: v$ver on $(git rev-parse --short HEAD)"
+          echo "version=v$ver" >> "$GITHUB_OUTPUT"
+
+  release:
+    # The tag names the release and the green gate publishes it: the
+    # binaries travel only when the battery holds on the same commit. A
+    # push of a tag carries its version in the ref; a push of main takes
+    # the version the cut job just tagged. Every other ref publishes
+    # nothing.
+    needs: [ verify, portable, cut ]
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || needs.cut.outputs.version != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Name the version of the release
+        run: |
+          if [ -n "${{ needs.cut.outputs.version }}" ]; then
+            echo "version=${{ needs.cut.outputs.version }}" >> "$GITHUB_ENV"
+          else
+            echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+          fi
+      # The notes live in CHANGELOG.md, and the section is taken between the
+      # heading of this tag and the next heading of the file. The step is a
+      # cut at two headings and not a parser of Markdown; it refuses to
+      # publish a release without notes, because silence is not a changelog.
+      - name: Read the notes of the release
+        run: |
+          awk -v tag="${version}" '
+            $0 ~ "^## " tag "( |$)" { want = 1; next }
+            want && /^## / { exit }
+            want { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "CHANGELOG.md has no section for ${version}" >&2
+            exit 1
+          fi
+      # A release that a person published first is not a failure of the
+      # automation: the job steps aside instead of arguing with it.
+      - id: exists
+        name: Look for a release that exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$version" > /dev/null 2>&1; then
+            echo "found=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=no" >> "$GITHUB_OUTPUT"
+          fi
+      # The binaries are the ones the portable job built and checked on this
+      # same commit: the release publishes an artifact, and not a second
+      # build of the same tree.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: steps.exists.outputs.found == 'no'
+        with:
+          name: portable-binaries
+          path: dist
+      - name: Publish the release
+        if: steps.exists.outputs.found == 'no'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$version"
+          --title "math-coding $version"
+          --notes-file release-notes.md
+          dist/*
 
   pages:
     needs: portable
