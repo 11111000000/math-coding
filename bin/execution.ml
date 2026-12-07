@@ -6,8 +6,14 @@ let now () = int_of_float (Unix.time ())
 (* The time a check is allowed to take. The protocol and the price arm of the
    measurer run the same check, so they share one limit: a check that the
    protocol lets finish must not be cut short by the measurer, or the measured
-   price is not the price of the work. *)
-let verifier_timeout = 600.0
+   price is not the price of the work. The heaviest honest check of the home
+   project is the cold portable build: the static toolchain is not in any
+   public binary cache, and the check pays for it once, about half an hour
+   under the contention of the battery. A limit that cut that check short
+   would turn an honest price into an infrastructure error, so the limit
+   holds the heavy case, and a run that needs a second attempt resumes from
+   the derivations the first one already built. *)
+let verifier_timeout = 1800.0
 
 (* The time a negative control is allowed to take. *)
 let control_timeout = 300.0
