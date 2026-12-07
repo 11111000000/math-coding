@@ -24,9 +24,11 @@ journal=${1:-.math/v7/runs.jsonl}
 # The bounds of the battery. The wall time is what a person waits for, and
 # the machine time is what the machine spends. The numbers are above the
 # measured run of the project: an ordinary day fits, and an ordinary
-# regression does not.
-budget_wall=1500
-budget_machine=2400
+# regression does not. The heaviest day is the cold one, where the battery
+# pays once for the portable toolchain: that day is a price the bounds
+# cover, not a regression.
+budget_wall=2400
+budget_machine=3600
 
 first_run() {
   printf 'battery-budget: no previous run to measure (%s); the first run is the baseline\n' "$journal"
