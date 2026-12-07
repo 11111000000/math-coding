@@ -38,7 +38,13 @@ let () =
           slow_claim "slow-three" "sleep 1 && true" ];
       (* The claims carry no control, so the method observes them and the
          verdict of the battery stays unknown: an observation is not a
-         proof. The fixture holds the overlap, not the verdict. *)
+         proof. The fixture holds the overlap, not the verdict. The budget
+         of the workers is the fixture's own premise: three checks of a
+         second prove their overlap on two, and a machine that declares one
+         worker - the battery of CI does - would run them one after another
+         and hold the proof of overlap for a refusal. The premise is pinned,
+         the way the budget fixture below pins four. *)
+      Unix.putenv "MATHC_WORKERS" "2";
       expect root "run" 3;
       let runs = read_file (Filename.concat root ".math/v7/runs.jsonl") in
       let record =
