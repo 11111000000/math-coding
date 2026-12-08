@@ -83,7 +83,7 @@ let source_changed root (claim : claim) =
   | None -> false
   | Some source -> Git.digest_of_repo_file root source.path <> Some source.digest
 
-let evaluate root spec =
+let evaluate ?(all = false) root spec =
   match Trail.read_latest root with
   | Error error -> Error error
   | Ok journal -> (
@@ -109,16 +109,16 @@ let evaluate root spec =
                   { id = claim.id; state = Outdated; changed = true; reason = Why_source_changed;
                     materials; open_branches }
                 else { id = claim.id; state; changed = false; reason; materials; open_branches })
-              (Domain.active_claims spec)
+              (if all then Domain.runnable_claims spec else Domain.active_claims spec)
           in
           Ok { states; damaged = journal.damaged })
 
-let uncovered root spec =
+let uncovered ?(all = false) root spec =
   let goal_scope = match spec.goal with Some goal -> goal.scope | None -> [] in
-  Git.uncovered root (Domain.active_claims spec) ~goal_scope
+  Git.uncovered root (if all then Domain.runnable_claims spec else Domain.active_claims spec) ~goal_scope
 
-let states root spec =
-  match evaluate root spec with
+let states ?(all = false) root spec =
+  match evaluate ~all root spec with
   | Error error -> Error error
   | Ok evaluation -> Ok (List.map (fun item -> item.id, item.state) evaluation.states)
 
@@ -137,8 +137,8 @@ let rec has_machine_check = function
    it again would pay for nothing. A claim the human accepted a risk for is
    left alone too. A claim whose subject cannot be digested is executed
    anyway: the method does not skip a claim it cannot see. *)
-let selection root spec =
-  match evaluate root spec with
+let selection ?(all = false) root spec =
+  match evaluate ~all root spec with
   | Error error -> Error error
   | Ok evaluation ->
       let to_execute = ref [] and current = ref [] and settled = ref [] in
@@ -162,7 +162,7 @@ let selection root spec =
                 | Observed -> current := claim :: !current
                 | Outdated | Inconclusive | NeverChecked ->
                     to_execute := claim :: !to_execute)
-        (Domain.active_claims spec);
+        (if all then Domain.runnable_claims spec else Domain.active_claims spec);
       Ok { to_execute = List.rev !to_execute; current = List.rev !current;
            settled = List.rev !settled; human = List.rev !human; blind = List.rev !blind }
 

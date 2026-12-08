@@ -49,12 +49,15 @@ let sequential numbers =
   in
   walk 1 numbers
 
-(* Whether the claim left the active map. A claim without the field is
+(* Whether the claim is part of the ordinary map. A claim without the field is
    active: it is the shape of the specification before the lifecycle of the
    claims. *)
-let archived = function
+let active = function
   | `Assoc fields -> (
-      match List.assoc_opt "archived" fields with Some (`Bool true) -> true | _ -> false)
+      match List.assoc_opt "status" fields with
+      | Some (`String "active") | None -> (
+          match List.assoc_opt "archived" fields with Some (`Bool true) -> false | _ -> true)
+      | _ -> false)
   | _ -> false
 
 (* The number of claims the specification holds. The claims that are archived
@@ -64,7 +67,7 @@ let claims_of_spec root =
   match Yojson.Safe.from_string (read root "spec.json") with
   | `Assoc fields -> (
       match List.assoc_opt "claims" fields with
-      | Some (`List claims) -> List.length (List.filter (fun claim -> not (archived claim)) claims)
+      | Some (`List claims) -> List.length (List.filter active claims)
       | _ -> 0)
   | _ -> 0
 

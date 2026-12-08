@@ -1291,7 +1291,7 @@ let () =
                         by = "owner"; at = 1; reason = None } in
       let decided = { claim with id = "decided"; text = "the owner decided the order of the waves twice";
                       scope = [ "plan.md" ]; register = Judgment; owner = Some "owner";
-                      risk = Medium; archived = false; risks = [];
+                      risk = Medium; status = Active; risks = [];
                       requirements = [ Review { authority = "owner"; minimum_independence = External } ];
                       falsifier = "the order is not the owner's"; control = None } in
       write root "spec.json"

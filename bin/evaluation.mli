@@ -41,9 +41,9 @@ val requirements_of_claim : claim -> requirement list
 (* The reviews a claim waits for. *)
 val reviews_of_claim : claim -> requirement list
 
-val evaluate : string -> spec -> (evaluation, string) result
-val states : string -> spec -> ((string * state) list, string) result
-val uncovered : string -> spec -> (string list, string) result
-val selection : string -> spec -> (selection, string) result
+val evaluate : ?all:bool -> string -> spec -> (evaluation, string) result
+val states : ?all:bool -> string -> spec -> ((string * state) list, string) result
+val uncovered : ?all:bool -> string -> spec -> (string list, string) result
+val selection : ?all:bool -> string -> spec -> (selection, string) result
 val selection_words : selection -> string
 val blind_words : selection -> string option
