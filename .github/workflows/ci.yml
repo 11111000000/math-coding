@@ -130,18 +130,24 @@ jobs:
       # static build dies before it reads a file. The limit is a property of
       # the daemon, so it is raised on the daemon and not in a shell.
       #
-      # Sixty-four megabytes were not enough: the build of the static package
-      # died with the same error on the runner of 2026-11-29, three times in
-      # the sandbox and once without it. The daemon of the machine that can
-      # build it has no limit at all (LimitSTACK=infinity), and the build
-      # succeeds there - so the daemon of the runner is given the same limit
-      # instead of a guess.
+      # Sixty-four megabytes were not enough for the toolchain build of
+      # 2026-11-29, and LimitSTACK=infinity - the value the machine that can
+      # build it uses - stopped applying on the runner images of December
+      # 2026: the runs of 2026-12-08 die with the same signal stack error in
+      # the sandbox and without it. A finite number is what systemd still
+      # sets on those images: 256 megabytes for the hard and the soft limit.
+      # The diagnostics name what the daemon actually received, so a silent
+      # drop back to eight megabytes is visible in the log.
       - name: Give the builders a bigger stack
         run: |
+          echo "daemon before: $(systemctl show nix-daemon.service -p LimitSTACK -p LimitSTACKSoft)"
           sudo mkdir -p /etc/systemd/system/nix-daemon.service.d
-          printf '[Service]\nLimitSTACK=infinity\n' | sudo tee /etc/systemd/system/nix-daemon.service.d/limits.conf >/dev/null
+          printf '[Service]\nLimitSTACK=268435456\nLimitSTACKSoft=268435456\n' | sudo tee /etc/systemd/system/nix-daemon.service.d/limits.conf >/dev/null
           sudo systemctl daemon-reload
           sudo systemctl restart nix-daemon.service
+          systemctl show nix-daemon.service -p LimitSTACK -p LimitSTACKSoft
+          pid=$(systemctl show -p MainPID --value nix-daemon.service)
+          grep 'Max stack size' "/proc/$pid/limits" || true
       # The static toolchain is not in the public binary cache: it is built
       # from source and it is the whole cost of this job. Its closure is
       # therefore cached under a key that the pages job restores as well,
