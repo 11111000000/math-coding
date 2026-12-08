@@ -23,7 +23,7 @@ let run ~root ~id ~text ~scope ~requirements ~control ~environment ~risk ~by ~re
   in
   match List.find_opt (fun claim -> claim.id = id) spec.claims with
   | None -> fail Exit_code.usage ("there is no claim " ^ id)
-  | Some claim when claim.archived -> fail Exit_code.usage ("the claim " ^ id ^ " is archived: revive it in a new claim instead")
+  | Some claim when claim.status = Archived -> fail Exit_code.usage ("the claim " ^ id ^ " is archived: revive it in a new claim instead")
   | Some claim ->
       if by = "" || reason = "" then fail Exit_code.usage "amend needs --by and --reason";
       let named =

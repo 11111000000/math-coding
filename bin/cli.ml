@@ -18,9 +18,11 @@ type options = {
   mutable environment : string;
   mutable risk : string;
   mutable archive : bool;
+  mutable all : bool;
   mutable changed : bool;
   mutable dry_run : bool;
   mutable import_bundle : bool;
+  mutable merge_bundle : bool;
   mutable limit : float;
   mutable amend_text : string option;
   mutable amend_scope : string list option;
@@ -35,8 +37,9 @@ let options () =
     valid_for = None; recovery = ""; control = ""; requirements = []; commands = [];
     write = false; version = false; help = false; source = ""; environment = "";
     risk = "medium"; archive = false;
+    all = false;
     changed = false;
-    dry_run = false; import_bundle = false; limit = Commands.default_limit;
+    dry_run = false; import_bundle = false; merge_bundle = false; limit = Commands.default_limit;
     amend_text = None; amend_scope = None;
     requirements_given = false; control_given = false; environment_given = false; risk_given = false }
 
@@ -63,6 +66,7 @@ let parse_flags o arguments =
     | "--environment" :: value :: rest -> o.environment <- value; o.environment_given <- true; loop acc rest
     | "--risk" :: value :: rest -> o.risk <- value; o.risk_given <- true; loop acc rest
     | "--archive" :: rest -> o.archive <- true; loop acc rest
+    | "--all" :: rest -> o.all <- true; loop acc rest
     | "--requirement" :: value :: rest -> o.requirements <- o.requirements @ [ value ]; o.requirements_given <- true; loop acc rest
     | "--text" :: value :: rest -> o.amend_text <- Some value; loop acc rest
     | "--scope" :: value :: rest -> o.amend_scope <- Some (split_scope value); loop acc rest
@@ -71,6 +75,9 @@ let parse_flags o arguments =
     | "--changed" :: rest -> o.changed <- true; loop acc rest
     | "--dry-run" :: rest -> o.dry_run <- true; loop acc rest
     | "--import" :: rest -> o.import_bundle <- true; loop acc rest
+    | "--merge" :: rest ->
+        o.merge_bundle <- true;
+        if o.import_bundle then failwith "choose one bundle mode: --import or --merge" else loop acc rest
     | "--limit" :: value :: rest -> (
         match float_of_string_opt value with
         | Some seconds when seconds >= 0.0 -> o.limit <- seconds; loop acc rest
@@ -127,8 +134,10 @@ let main () =
                 Commands.add o.root id text (split_scope scope) falsifier register requirements o.control
                   o.source o.environment o.risk)
         | "archive" :: id :: _ -> Commands.archive o.root id o.by o.reason
-      | [ "run" ] -> Commands.run o.root o.json ~changed:o.changed ~limit:o.limit
-      | [ "map" ] -> Commands.map o.root o.json
+      | "dormant" :: id :: _ -> Commands.dormant o.root id o.by o.reason
+      | "activate" :: id :: _ -> Commands.activate o.root id o.by o.reason
+      | [ "run" ] -> Commands.run o.root o.json ~changed:o.changed ~all:o.all ~limit:o.limit
+      | [ "map" ] -> Commands.map o.root o.json ~all:o.all
       | [ "next" ] -> Commands.next o.root
       | [ "context" ] -> Commands.context o.root
       | "waive" :: id :: _ -> Commands.waive o.root id o.by o.reason (Option.value ~default:0 o.valid_for) o.recovery
@@ -153,7 +162,7 @@ let main () =
       | "import-junit" :: path :: _ -> Junit.import_file path
       | [ "mcp" ] -> Mcp.loop ~root:o.root
       | [ "migrate" ] -> Commands.migrate o.root o.dry_run
-      | "bundle" :: path :: _ -> Commands.bundle o.root path o.import_bundle
+      | "bundle" :: path :: _ -> Commands.bundle o.root path o.import_bundle o.merge_bundle
       | verb :: _ -> fail Exit_code.usage ("unknown verb: " ^ verb))
   in
   exit code

@@ -113,6 +113,9 @@ list of uncovered files stays nearby but does not eclipse the semantic risk.
 - `--risk high` requires a control; only such a claim can become `holds`.
 - `mathc archive ID --by OWNER --reason WHY` removes an accepted claim from
   the active map and the run without deleting history.
+- `mathc dormant ID --by OWNER --reason WHY` removes a still-important claim
+  from the ordinary gate while keeping it available to `mathc run --all`;
+  `mathc activate ID` returns it to the active map.
 - `mathc bundle FILE` exports the spec and evidence; `mathc bundle FILE
   --import` carries them into another clone. The map still checks the
   environment fingerprint.

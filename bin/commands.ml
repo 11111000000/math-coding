@@ -95,7 +95,7 @@ let add root id text scope falsifier register requirements control source_path e
         id; text; scope; source;
         owner = Option.map (fun goal -> goal.by) spec.goal;
         risk = (match risk_of_string risk with Some value -> value | None -> Medium);
-        archived = false;
+        status = Active;
         risks = [];
         requirements; falsifier; register; control = (if control = "" then None else Some control);
         waiver = None; environment;
@@ -112,13 +112,49 @@ let archive root id by reason =
   else
     match List.find_opt (fun claim -> claim.id = id) spec.claims with
     | None -> fail Exit_code.usage ("there is no claim " ^ id)
-    | Some claim when claim.archived -> fail Exit_code.usage ("the claim " ^ id ^ " is already archived")
+    | Some claim when claim.status = Archived -> fail Exit_code.usage ("the claim " ^ id ^ " is already archived")
     | Some _ ->
         let claims =
-          List.map (fun current -> if current.id = id then { current with archived = true } else current) spec.claims
+          List.map (fun current -> if current.id = id then { current with status = Archived } else current) spec.claims
         in
         Project.save_spec root { spec with claims };
         Printf.printf "claim %s archived by %s: %s\n" id by reason;
+        0
+
+(* A dormant claim is still part of the catalogue, but not of the ordinary
+   gate: the default map and run leave it alone, and the full run takes it. *)
+let dormant root id by reason =
+  let spec = load root in
+  if by = "" || reason = "" then fail Exit_code.usage "dormant needs --by and --reason"
+  else
+    match List.find_opt (fun claim -> claim.id = id) spec.claims with
+    | None -> fail Exit_code.usage ("there is no claim " ^ id)
+    | Some claim when claim.status = Archived -> fail Exit_code.usage ("the claim " ^ id ^ " is archived: revive it in a new claim instead")
+    | Some claim when claim.status = Dormant -> fail Exit_code.usage ("the claim " ^ id ^ " is already dormant")
+    | Some _ ->
+        let claims =
+          List.map (fun current -> if current.id = id then { current with status = Dormant } else current) spec.claims
+        in
+        Project.save_spec root { spec with claims };
+        Printf.printf "claim %s dormant by %s: %s\n" id by reason;
+        0
+
+(* The opposite move is explicit: a dormant claim becomes active again, and its
+   old evidence is not promoted by the change of lifecycle. *)
+let activate root id by reason =
+  let spec = load root in
+  if by = "" || reason = "" then fail Exit_code.usage "activate needs --by and --reason"
+  else
+    match List.find_opt (fun claim -> claim.id = id) spec.claims with
+    | None -> fail Exit_code.usage ("there is no claim " ^ id)
+    | Some claim when claim.status = Archived -> fail Exit_code.usage ("the claim " ^ id ^ " is archived: revive it in a new claim instead")
+    | Some claim when claim.status = Active -> fail Exit_code.usage ("the claim " ^ id ^ " is already active")
+    | Some _ ->
+        let claims =
+          List.map (fun current -> if current.id = id then { current with status = Active } else current) spec.claims
+        in
+        Project.save_spec root { spec with claims };
+        Printf.printf "claim %s active by %s: %s\n" id by reason;
         0
 
 (* A journal with a damaged record is not whole. The records that can be read
@@ -155,7 +191,7 @@ let install_stop_handler stop reason =
   (Sys.signal Sys.sigterm (Sys.Signal_handle handler),
    Sys.signal Sys.sigint (Sys.Signal_handle handler))
 
-let run ?(changed = false) ?(limit = default_limit) root json =
+let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
   (* The budget of the workers is read before anything else: a machine that
      names no count has named a lie, and the run refuses it with the words
      of the interface instead of answering a lie with a default. *)
@@ -186,13 +222,13 @@ let run ?(changed = false) ?(limit = default_limit) root json =
      the evidence that is in the journal now. *)
   let selection =
     if changed then
-      match Evaluation.selection root spec with
+      match Evaluation.selection ~all root spec with
       | Error error -> fail Exit_code.internal_failure error
       | Ok selection -> Some selection
     else None
   in
   let claims =
-    match selection with None -> active_claims spec | Some selection -> selection.to_execute
+    match selection with None -> if all then runnable_claims spec else active_claims spec | Some selection -> selection.to_execute
   in
   let emit = Trail.append root in
   let started_at = Execution.now () in
@@ -234,7 +270,7 @@ let run ?(changed = false) ?(limit = default_limit) root json =
   let record : run_record =
     { started_at; finished_at = Execution.now ();
       wall_seconds = Unix.gettimeofday () -. started; machine_seconds;
-      claims = List.length (active_claims spec); executed = List.length durations;
+      claims = List.length (if all then runnable_claims spec else active_claims spec); executed = List.length durations;
       stopped; stop_reason = !stop_reason; durations }
   in
   (* A run that carried nothing and was not asked to stop observed nothing:
@@ -264,15 +300,15 @@ let run ?(changed = false) ?(limit = default_limit) root json =
         (List.length durations) (List.length claims) reason
     in
     if json then prerr_endline ("mathc: " ^ words) else print_endline words);
-  match Project.map_output root spec with
+  match Project.map_output ~all root spec with
   | Error error -> fail Exit_code.internal_failure error
   | Ok output ->
       if json then print_endline (Yojson.Safe.pretty_to_string output.json) else print_string output.text;
       if stopped then Exit_code.stopped else output.exit_code
 
-let map root json =
+let map ?(all = false) root json =
   let spec = load root in
-  match Project.map_output root spec with
+  match Project.map_output ~all root spec with
   | Error error -> fail Exit_code.internal_failure error
   | Ok output ->
       if json then print_endline (Yojson.Safe.pretty_to_string output.json) else print_string output.text;
@@ -415,54 +451,5 @@ let review_source root id by reason =
    human action: the agent surface does not move the journals of a project. *)
 let migrate root dry_run = Migrate.run root dry_run
 
-(* A bundle is the portable form of a project's evidence: the specification,
-   the evidence trail, and the environment and tool that produced it. It is
-   enough to move a project's evidence between machines; it is not a proof
-   that the environment is the same, and the map still says when it is not. *)
-let bundle root path import_bundle =
-  if import_bundle then
-    let text = Io.read_file path in
-    match Yojson.Safe.from_string text with
-    | exception Yojson.Json_error error -> fail Exit_code.usage ("the bundle is not readable: " ^ error)
-    | json -> (
-        match json with
-        | `Assoc fields ->
-            let version = match List.assoc_opt "schema_version" fields with Some (`Int v) -> v | _ -> 0 in
-            if version <> Spec.version then
-              fail Exit_code.usage "the bundle is not of the version of this method"
-            else
-              let spec_json = match List.assoc_opt "spec" fields with Some json -> json | None -> `Null in
-              let evidence_json = match List.assoc_opt "evidence" fields with Some (`List items) -> items | _ -> [] in
-              (match Spec.parse_json spec_json, evidence_json with
-               | Error error, _ -> fail Exit_code.usage ("the bundle specification is not readable: " ^ error)
-               | Ok spec, items ->
-                   let rec read_evidence acc = function
-                     | [] -> Ok (List.rev acc)
-                     | item :: rest -> (
-                         match Evidence.of_json item with
-                         | Ok record -> read_evidence (record :: acc) rest
-                         | Error error -> Error error)
-                   in
-                   (match read_evidence [] items with
-                    | Error error -> fail Exit_code.usage ("the bundle evidence is not readable: " ^ error)
-                    | Ok evidence ->
-                        Project.save_spec root spec;
-                        Trail.write root evidence;
-                        Printf.printf "bundle imported: %d record(s)\n" (List.length evidence);
-                        0))
-        | _ -> fail Exit_code.usage "the bundle is not an object")
-  else (
-    let spec = load root in
-    match Trail.read root with
-    | Error error -> fail Exit_code.internal_failure error
-    | Ok journal ->
-        let json =
-          `Assoc
-            [ "schema_version", `Int Spec.version;
-              "spec", Spec.to_json spec;
-              "evidence", `List (List.map (fun record -> Evidence.to_json record) journal.records);
-              "generated_at", `Int (Execution.now ()) ]
-        in
-        Io.write_atomic path (Yojson.Safe.pretty_to_string json ^ "\n");
-        Printf.printf "bundle written: %s\n" path;
-        0)
+let bundle root path import_bundle merge_bundle =
+  Bundle.run root path ~import:import_bundle ~merge:merge_bundle

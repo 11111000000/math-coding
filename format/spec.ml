@@ -171,7 +171,8 @@ let claim_to_json claim =
       "source", (match claim.source with None -> `Null | Some source -> source_to_json source);
       "owner", json_string_opt claim.owner;
       "risk", `String (risk_to_string claim.risk);
-      "archived", `Bool claim.archived;
+      "status", `String (lifecycle_to_string claim.status);
+      "archived", `Bool (claim.status = Archived);
       "risks", json_strings claim.risks;
       "requirements", `List (List.map requirement_to_json claim.requirements);
       "falsifier", json_string claim.falsifier;
@@ -182,7 +183,7 @@ let claim_to_json claim =
 
 let claim_of_json json =
   let* pairs = object_ "claim" [ "id"; "text"; "scope"; "source"; "owner";
-                                 "risk"; "archived"; "requirements"; "falsifier"; "register"; "control";
+                                 "risk"; "status"; "archived"; "requirements"; "falsifier"; "register"; "control";
                                  "risks"; "waiver"; "environment" ] json in
   let* id = string "id" pairs in
   let* text = string "text" pairs in
@@ -225,6 +226,20 @@ let claim_of_json json =
     | Some _ -> Error "claim.archived must be a boolean"
     | None -> Error "archived is required"
   in
+  let* status =
+    match List.assoc_opt "status" pairs with
+    | None -> Ok (if archived then Archived else Active)
+    | Some (`String value) -> (
+        match lifecycle_of_string value with
+        | Some status -> Ok status
+        | None -> Error ("claim.status: unsupported " ^ value))
+    | Some _ -> Error "claim.status must be a string"
+  in
+  let* () =
+    if archived && status <> Archived then Error "claim.archived and claim.status disagree"
+    else if status = Archived && not archived then Error "claim.archived and claim.status disagree"
+    else Ok ()
+  in
   let* risks =
     match List.assoc_opt "risks" pairs with
     | None -> Ok []
@@ -233,7 +248,7 @@ let claim_of_json json =
   let* control = string_opt "control" pairs in
   let* environment = environment_of_json "claim.environment" pairs in
   Ok { id; text; scope; source; owner;
-       risk; archived; risks; requirements; falsifier; register; control; waiver; environment }
+       risk; status; risks; requirements; falsifier; register; control; waiver; environment }
 
 let goal_to_json goal =
   `Assoc [ "text", json_string goal.text;

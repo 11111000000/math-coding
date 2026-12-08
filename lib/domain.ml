@@ -33,6 +33,8 @@ type source_ref = {
 
 type register = Fact | Hypothesis | Judgment | Undeclared
 
+type lifecycle = Active | Dormant | Archived
+
 type requirement =
   | Verifier of string
   | Review of { authority : string; minimum_independence : independence }
@@ -57,7 +59,7 @@ type claim = {
   source : source_ref option;
   owner : string option;
   risk : risk;
-  archived : bool;
+  status : lifecycle;
   (* Empty means "unclassified"; claim_risks always returns a semantic label. *)
   risks : string list;
   requirements : requirement list;
@@ -111,7 +113,24 @@ type spec = { goal : goal option; claims : claim list; environment : string opti
 let effective_environment (spec : spec) (claim : claim) =
   match claim.environment with Some value -> Some value | None -> spec.environment
 
-let active_claims (spec : spec) = List.filter (fun (claim : claim) -> not claim.archived) spec.claims
+let active_claims (spec : spec) = List.filter (fun (claim : claim) -> claim.status = Active) spec.claims
+
+let dormant_claims (spec : spec) = List.filter (fun (claim : claim) -> claim.status = Dormant) spec.claims
+
+let archived_claims (spec : spec) = List.filter (fun (claim : claim) -> claim.status = Archived) spec.claims
+
+let runnable_claims (spec : spec) = active_claims spec @ dormant_claims spec
+
+let lifecycle_to_string = function
+  | Active -> "active"
+  | Dormant -> "dormant"
+  | Archived -> "archived"
+
+let lifecycle_of_string = function
+  | "active" -> Some Active
+  | "dormant" -> Some Dormant
+  | "archived" -> Some Archived
+  | _ -> None
 
 let valid_risk_label value =
   value <> ""
@@ -233,7 +252,7 @@ let definition_digest c =
   let requirements = List.map requirement_repr c.requirements |> List.sort_uniq String.compare in
   [ c.id; c.text; String.concat "," c.scope; Option.value ~default:"" c.owner;
     String.concat ";" requirements; c.falsifier; register_to_string c.register;
-    risk_to_string c.risk; string_of_bool c.archived;
+    risk_to_string c.risk; lifecycle_to_string c.status;
     String.concat "," (claim_risks c) ]
   @ source
   |> String.concat "\n"
