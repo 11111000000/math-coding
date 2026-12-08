@@ -1,173 +1,196 @@
 # math-coding (format v7)
 
-Слой проверки связей между требованиями, решениями, кодом и доказательствами.
-Показывает, что подтверждено, что устарело, что остаётся неизвестным и какая
-часть заявленной области не покрыта.
+A checking layer between requirements, decisions, code and evidence. It shows
+what is confirmed, what is stale, what remains unknown and which part of the
+declared scope is not covered.
 
-## Методология
+Русская версия: [README_ru.md](README_ru.md)
 
-Самостоятельное нормативное описание:
-**[Math Coding: методология связанных, свежих и проверяемых доказательств](skills/math-coding/references/METHODOLOGY.md)**.
-Оно не требует знания истории проекта и определяет понятия, протокол,
-вердикты, человеческие решения, рабочий цикл и границы применимости.
+## The chain the kernel checks
 
-Карта остальных документов:
+Every claim names its scope, falsifier, evidence requirements and control; a
+source is linked when present. Evidence records the subject, definition,
+verifier and environment digests — so the map below is computed, not declared.
 
-- `GOAL.md` — назначение, гипотеза пользы и критерии измерения.
-- `PHILOSOPHY.md` — принципы и их мотивировка.
-- `AXIOMS.md` — точный контракт текущей реализации и ограничения CLI.
-- `docs/ENGINEERING-PRACTICES.md` — обязательные инженерные правила.
-- `docs/V5-ARCHITECTURE-AND-PLAN.md` — архитектура, этапы и история решений.
-- `docs/V5-DEFECT-CATALOG.md` — отрицательные сценарии и safety case.
-- `docs/measurements/` — универсальный протокол измерения, валидатор ledger и
-  синтетические fixtures, не нормы метода. Полевые данные — инвентаризация
-  интеграции, журналы задач, сравнения и отчёты — ведутся во внешнем
-  репозитории лаборатории, отдельно от этого репозитория.
+![The chain of format version 7: source, claim, code, evidence, verdict, with a gap arc back](site/src/assets/claim-chain.svg)
 
-## Установка
+Execution-cost observations are separate from Evidence about correctness.
+They never mix and never raise confidence in a claim.
 
-Из каталога исходников:
+## Methodology
+
+A self-contained normative description:
+**[Math Coding: the methodology of linked, fresh and verifiable evidence](skills/math-coding/references/METHODOLOGY.md)**
+(Russian). It requires no knowledge of the project history and defines the
+concepts, the protocol, the verdicts, human decisions, the working loop and
+the limits of applicability.
+
+The map of the remaining documents (Russian):
+
+- `GOAL.md` — purpose, utility hypothesis and measurement criteria.
+- `PHILOSOPHY.md` — principles and their motivation.
+- `AXIOMS.md` — the exact contract of the current implementation and the
+  limits of the CLI.
+- `docs/ENGINEERING-PRACTICES.md` — mandatory engineering rules.
+- `docs/V5-ARCHITECTURE-AND-PLAN.md` — architecture, stages and the history
+  of decisions.
+- `docs/V5-DEFECT-CATALOG.md` — negative scenarios and the safety case.
+- `docs/measurements/` — the universal measurement protocol, the ledger
+  validator and synthetic fixtures; they are not norms of the method. Field
+  data — the integration inventory, task journals, comparisons and reports —
+  lives in an external laboratory repository, separate from this one.
+
+## Installation
+
+From the source directory:
 
 ```sh
 ./install.sh
 ```
 
-Без sudo устанавливаются статические `~/.local/bin/mathc` и
-`~/.local/bin/mathc-stand`, `mathc.build-id` и user-scope skill в
-`~/.agents/skills/math-coding`. Вместе со skill устанавливаются руководство по
-подключению и полная методология. Nix нужен только для сборки; для запуска
-нужны системные Git, POSIX shell и проектные verifier-команды.
+Without sudo it installs the static `~/.local/bin/mathc` and
+`~/.local/bin/mathc-stand`, `mathc.build-id` and a user-scope skill into
+`~/.agents/skills/math-coding`. Together with the skill, a setup guide and
+the complete methodology are installed. Nix is needed only for the build;
+running requires the system Git, a POSIX shell and the verifier commands of
+the project.
 
-Повторная установка идемпотентна. Чужой или изменённый файл не перезаписывается
-без явного `./install.sh --force`; заменяемые файлы сохраняются как `*.backup`.
-Другие пути задаются `--bin-dir`, `--skill-dir` или переменными
-`MATHC_INSTALL_DIR` и `MATHC_SKILL_DIR`. `MATHC_PACKAGE` выбирает уже собранный
-portable package.
+Reinstallation is idempotent. A foreign or modified file is not overwritten
+without an explicit `./install.sh --force`; replaced files are kept as
+`*.backup`. Other paths are set with `--bin-dir`, `--skill-dir` or the
+variables `MATHC_INSTALL_DIR` and `MATHC_SKILL_DIR`. `MATHC_PACKAGE` selects
+an already built portable package.
 
-Проверка установки:
+Verify the installation:
 
 ```sh
-mathc --version             # ожидается mathc 5
+mathc --version             # expected: mathc 7
 mathc --help
 mathc help add
 ```
 
-Полное руководство: `skills/math-coding/references/PROJECT-SETUP.md`.
+Full setup guide: `skills/math-coding/references/PROJECT-SETUP.md` (Russian).
 
-## Подключение проекта
+## Connecting a project
 
-Внутри существующего Git-репозитория:
+Inside an existing Git repository:
 
 ```sh
 mathc adopt
-mathc init                    # только если spec.json отсутствует
-mathc goal "ЦЕЛЬ" "src/,test/" "ВЛАДЕЛЕЦ"
-mathc add ID "ТРЕБОВАНИЕ" "src/file.ml,test/file.ml" "ОПРОВЕРЖИТЕЛЬ" fact \
-  --requirement "verifier:КОМАНДА_ПРОЕКТА" \
-  --control "КОМАНДА_ЛОМАЕТ_ПРЕДМЕТ" \
+mathc init                    # only if spec.json is absent
+mathc goal "GOAL" "src/,test/" "OWNER"
+mathc add ID "REQUIREMENT" "src/file.ml,test/file.ml" "FALSIFIER" fact \
+  --requirement "verifier:PROJECT_COMMAND" \
+  --control "BREAKS_THE_SUBJECT" \
   --risk high
 mathc run
 mathc install
 mathc doctor
 ```
 
-Вместо смены каталога можно передать `--root /absolute/path`. Цель и владельца
-задаёт человек. В scope claim включаются и предмет, и файлы проверки.
+Instead of changing the directory you can pass `--root /absolute/path`. The
+goal and the owner are set by a human. The scope of a claim includes both the
+subject and the files of the check.
 
-`run` выполняет verifier на кандидате и negative control в изолированной копии,
-затем показывает текущие verdict, состояния, `uncovered` и одно следующее
-действие; `run --json` отдаёт ту же карту в JSON. Машинный `holds` требует
-свежего `pass`, достаточной независимости и контроля, который изменил предмет и
-заставил verifier отклонить изменение.
+`run` executes the verifier on the candidate and the negative control in an
+isolated copy, then shows the current verdict, states, `uncovered` and one
+next action; `run --json` returns the same map as JSON. A machine `holds`
+requires a fresh `pass`, sufficient independence and a control that changed
+the subject and made the verifier reject the change.
 
-`Green` означает, что все объявленные claims имеют `holds`. Он не означает
-полное покрытие или доказательство правильности программы; смотрите `uncovered`
-и `next`.
+`Green` means all declared claims are `holds`. It does not mean full coverage
+or a proof of program correctness; see `uncovered` and `next`.
 
-Карта отделяет полезный сигнал от advisory-деталей. Основной объект `coverage`
-показывает активные и архивированные claims, уровни риска, открытые high-risk
-claim, `Observed`, превышение claim budget и semantic risks. Список непокрытых
-файлов остаётся рядом, но не заслоняет семантический риск.
+The map separates the useful signal from advisory detail. The primary
+`coverage` object shows active and archived claims, risk levels, open
+high-risk claims, `Observed`, claim-budget excess and semantic risks. The
+list of uncovered files stays nearby but does not eclipse the semantic risk.
 
-### Прогрессивная формальность
+### Progressive formality
 
-- `--risk low` и `--risk medium` допускают verifier без control: состояние
-  будет `observed`, не `holds`.
-- `--risk high` требует control; только такой claim может стать `holds`.
-- `mathc archive ID --by OWNER --reason WHY` убирает принятый claim из активной
-  карты и прогона, не удаляя историю.
-- `mathc bundle FILE` экспортирует spec и evidence; `mathc bundle FILE --import`
-  переносит их в другой clone. Карта всё равно проверяет fingerprint среды.
+- `--risk low` and `--risk medium` allow a verifier without a control: the
+  state will be `observed`, not `holds`.
+- `--risk high` requires a control; only such a claim can become `holds`.
+- `mathc archive ID --by OWNER --reason WHY` removes an accepted claim from
+  the active map and the run without deleting history.
+- `mathc bundle FILE` exports the spec and evidence; `mathc bundle FILE
+  --import` carries them into another clone. The map still checks the
+  environment fingerprint.
 
-Повседневная разработка начинается с одного–трёх change-scoped claims, а не с
-карты всего репозитория.
+Everyday development starts with one to three change-scoped claims, not with
+a map of the whole repository.
 
-## Источники и человеческие решения
+## Sources and human decisions
 
-`adopt` и `import-adr` read-only. Активное обязательство объявляется явно через
-`add --source PATH`. Изменение источника требует реального пересмотра и нового
-запуска:
+`adopt` and `import-adr` are read-only. An active claim is declared
+explicitly via `add --source PATH`. A change of the source requires a real
+review and a new run:
 
 ```sh
 mathc re-evaluate
-mathc review-source ID --by ВЛАДЕЛЕЦ --reason "ПРИЧИНА_ПЕРЕСМОТРА"
+mathc review-source ID --by OWNER --reason "REVIEW_REASON"
 mathc run
 ```
 
-Пересмотр сохраняет автора, причину, время и прежний digest, очищает waiver и
-не переписывает источник.
+![ADR change loop: source changed, outdated, review-source, run, holds](site/src/assets/adr-change-loop.svg)
 
-- `record` фиксирует фактически выполненное человеческое review для объявленного
+The review keeps the author, the reason, the time and the previous digest,
+clears the waiver and does not rewrite the source.
+
+- `record` records a human review that was actually performed, for a declared
   `review:AUTHORITY`.
-- `waive` фиксирует ограниченный по сроку риск; это не `pass` и не покрытие
-  `fail`.
-- `authorize` записывает разрешение защищённого перехода по `policy.json`.
-- `approve` одобряет команды, которые агент может исполнять в проекте.
-- Эти команды ведут журнал решений, а не аутентифицируют личность.
-- `install` обновляет только маркированный блок `AGENTS.md`; `doctor` проверяет
-  настройку без исправлений.
+- `waive` records a time-limited risk acceptance; it is not a `pass` and not
+  a coverage of a `fail`.
+- `authorize` records an authorization for a protected transition in
+  `policy.json`.
+- `approve` approves the commands an agent may execute in the project.
+- These commands keep a journal of decisions; they do not authenticate
+  identity.
+- `install` updates only the marked block of `AGENTS.md`; `doctor` checks
+  the setup without fixing anything.
 
-### Одобрение команд агентом
+### Agent command approval
 
-Поверхность агента (`mathc mcp`) исполняет команды в дереве проекта, а команда,
-объявленная через эту поверхность, произвольна. Поэтому человек сначала
-одобряет команды, и только одобренные команда поверхность исполняет:
+The agent surface (`mathc mcp`) executes commands in the project tree, and a
+command declared through this surface is arbitrary. Therefore a human
+approves the commands first, and the surface executes only approved commands:
 
 ```sh
-mathc approve --by ВЛАДЕЛЕЦ --reason "ПРИЧИНА"
-mathc approve --by ВЛАДЕЛЕЦ --reason "ПРИЧИНА" --command "grep -q expected subject.txt"
+mathc approve --by OWNER --reason "REASON"
+mathc approve --by OWNER --reason "REASON" --command "grep -q expected subject.txt"
 ```
 
-Без `--command` одобрение покрывает команды, которые спецификация объявляет
-сейчас: проверки всех утверждений и control каждого из них. Одобрение —
-растущий журнал решений в `.math/v7/approval.json`, привязанный к самим
-командам, а не к набору утверждений: команда, которую никто не одобрял, не
-проходит под одобрением другой.
+Without `--command` the approval covers the commands the specification
+declares now: the checks of all claims and the control of each of them. The
+approval is a growing decision journal in `.math/v7/approval.json`, bound to
+the commands themselves and not to the set of claims: a command nobody
+approved does not pass under the approval of another.
 
-Новое утверждение, которое предлагает агент, одобряется поимённо: его проверка
-и его control — две команды, и каждая требует своего `--command`. Пока
-одобрена только одна, поверхность отказывает и называет вторую.
+A new claim proposed by an agent is approved by name: its check and its
+control are two commands, and each requires its own `--command`. While only
+one is approved, the surface refuses and names the second.
 
-Без одобрения `add` и `run` через MCP отказывают и называют сами команды и шаг
-человека. Это протокольная дверь поверхности агента, а не sandbox: процесс,
-который умеет писать дерево, обходит её так же, как и любую запись в журнале.
+Without an approval, `add` and `run` over MCP refuse and name the commands
+themselves and the human step. This is a protocol gate of the agent surface,
+not a sandbox: a process that can write the tree bypasses it as easily as any
+journal record.
 
-Ответы `run` и `add` через MCP содержат structured approval provenance: по
-каждой команде — кто одобрил, когда, зачем и её digest. Отказ содержит
-`unapproved_commands` и `human_command`, а не только текст.
+`run` and `add` responses over MCP carry structured approval provenance: for
+each command — who approved it, when, why and its digest. A refusal contains
+`unapproved_commands` and `human_command`, not only text.
 
-Полезность измеряется отдельно от работоспособности. Контракт измерения —
-[docs/UTILITY-MEASUREMENT.md](docs/UTILITY-MEASUREMENT.md); исполняемый pilot
-kit — `docs/measurements/pilot-kit.sh`. До preregistered внешнего сравнения
-честное состояние — `not measured`.
+Utility is measured separately from working order. The measurement contract
+is [docs/UTILITY-MEASUREMENT.md](docs/UTILITY-MEASUREMENT.md); the executable
+pilot kit is `docs/measurements/pilot-kit.sh`. Until a preregistered external
+comparison, the honest state is `not measured`.
 
-Коды выхода: `0` — green/успешное действие, `1` — red/защищённый отказ, `2` —
-ошибка вызова, `3` — unknown/vacant, `4` — прогон остановлен, `5` — инструмент
-не смог ответить. Код `3` говорит, что состояние не установлено; код `5` говорит,
-что инструмент сломался, и это не то же самое. Точную справку показывает
-`mathc help COMMAND`.
+Exit codes: `0` — green or a successful action, `1` — red or a protected
+refusal, `2` — an invocation error, `3` — unknown/vacant, `4` — the run was
+stopped, `5` — the tool could not answer. Code `3` says that the state is not
+established; code `5` says that the tool broke, and that is not the same
+answer. `mathc help COMMAND` shows the exact reference.
 
-## Разработка
+## Development
 
 ```sh
 nix develop
@@ -177,8 +200,8 @@ dune runtest --root . --force
 ./_build/default/bin/mathc.exe --root . next
 ```
 
-Пакеты: `nix build .#default`, `nix build .#stand`, `nix build .#portable`.
-Проверки поставки:
+Packages: `nix build .#default`, `nix build .#stand`, `nix build .#portable`.
+Delivery checks:
 
 ```sh
 sh test/package_smoke.sh
@@ -186,47 +209,52 @@ sh test/package_smoke.sh portable
 sh test/agent_onboarding.sh
 ```
 
-Dev shell приходит из бинарного кэша: полный `nodejs` запрещает подмену и
-собирается из исходников двадцать минут, поэтому в оболочке стоит
-`nodejs-slim_22` с `npm` и `corepack`. При входе в оболочку
-`scripts/keep-dev-shell.sh` оставляет корень окружения в
-`~/.cache/nix/roots/math-coding-dev` — без прав администратора, — и сборщик
-мусора больше не забирает toolchain. Проверка: `sh test/dev_shell_smoke.sh`.
+The dev shell comes from the binary cache: the full `nodejs` is forbidden as
+a substitute and builds from source for twenty minutes, so the shell carries
+`nodejs-slim_22` with `npm` and `corepack`. On entering the shell,
+`scripts/keep-dev-shell.sh` leaves an environment root in
+`~/.cache/nix/roots/math-coding-dev` — without administrator rights — and the
+garbage collector no longer takes the toolchain. Check:
+`sh test/dev_shell_smoke.sh`.
 
-Пакеты двух JavaScript-проектов готовятся один раз на джобу, в дереве джобы.
-Проверка консоли идёт в копии дерева, а копия не несёт пакетов: раньше каждая
-копия ставила их заново и платила за сеть отдельно. Копия берёт готовые
-пакеты оттуда (`MATHC_CONSOLE_PLUGIN_DEPS`, `MATHC_CONSOLE_PAGE_DEPS` — путь
-к готовому дереву пакетов), а без готового дерева правило ставит пакеты сама.
-Проверка правила: `sh test/console_deps.sh`.
+The packages of the two JavaScript projects are prepared once per job, in the
+tree of the job. The console check runs in a copy of the tree, and the copy
+carries no packages: before, every copy installed them anew and paid for the
+network separately. The copy takes the ready packages from there
+(`MATHC_CONSOLE_PLUGIN_DEPS`, `MATHC_CONSOLE_PAGE_DEPS` — the path to the
+prepared package tree), and without a prepared tree the rule installs the
+packages itself. The rule's check: `sh test/console_deps.sh`.
 
-Пакеты не кладутся в store: store-кеш гейта читается и пишется на каждом
-прогоне, а 460 МБ пакетов в нём съедают больше времени, чем копии экономят.
-Кэш npm и так несёт загрузки.
+Packages are not put into the store: the store cache of the gate is read and
+written on every run, and 460 MB of packages in it eat more time than the
+copies save. The npm cache already carries the downloads.
 
-Сборщик Nix не достаёт registry: у него нет своего резолвера, а сборка без
-chroot отвергается, когда песочница строгая (так устроен раннер гейта).
-Поэтому пакеты ставит сам джоб, а не derivation.
+The Nix builder cannot reach the registry: it has no resolver of its own,
+and a build without chroot is rejected when the sandbox is strict (that is
+how the runner of the gate is set up). Therefore the job installs the
+packages, not the derivation.
 
-Для `agent_onboarding.sh` используются `MATHC` и `MATHC_STAND`; точную команду
-показывает self-run claim `external-onboarding` в `spec.json`.
+`agent_onboarding.sh` uses `MATHC` and `MATHC_STAND`; the exact command is
+shown by the self-run claim `external-onboarding` in `spec.json`.
 
-Сайт генерируется из исходных страниц, спецификации и живой карты:
+The site is generated from the source pages, the specification and the live
+map:
 
 ```sh
 sh site/build.sh
 sh site/check.sh
 ```
 
-`site/dist` является игнорируемым результатом сборки.
+`site/dist` is an ignored build output.
 
-## Текущий статус
+## Current status
 
-Unit, integration, package и onboarding checks проверяют реализацию, но не
-доказывают рост эффективности разработки. Внешнее сравнение трёх рук — обычная
-работа, чек-лист и полный протокол — ещё не выполнено. Его самостоятельный
-протокол находится в `docs/measurements/BENCHMARK-PROTOCOL.md`.
+Unit, integration, package and onboarding checks verify the implementation,
+but do not prove a growth of development efficiency. The external three-arm
+comparison — regular work, the checklist and the full protocol — has not been
+run yet. Its self-contained protocol is in
+`docs/measurements/BENCHMARK-PROTOCOL.md`.
 
-Полный граф зависимостей ADR остаётся отдельной работой. Evidence локальны и не
-попадают в Git; в новом clone проверки выполняются заново, если не перенести их
-явно через `mathc bundle`.
+The full dependency graph of ADRs remains separate work. Evidence is local
+and does not enter Git; in a fresh clone the checks run anew, unless carried
+over explicitly via `mathc bundle`.
