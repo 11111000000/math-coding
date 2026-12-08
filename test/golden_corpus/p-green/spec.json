@@ -29,7 +29,8 @@
       "control": "printf broken > subject.txt",
       "waiver": null,
       "risk": "medium",
-      "archived": false
+      "archived": false,
+      "status": "active"
     }
   ]
 }

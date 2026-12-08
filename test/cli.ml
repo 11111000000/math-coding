@@ -62,6 +62,34 @@ let () =
 let () =
   with_repo (fun root ->
       expect root "init" 0;
+      expect root "goal \"the full run keeps dormant claims\" subject.txt owner" 0;
+      write root "subject.txt" "expected\n";
+      expect root "add sample \"the subject is expected\" subject.txt \"the subject is not expected\" fact --requirement \"verifier:grep -q expected subject.txt\" --control \"printf broken > subject.txt\"" 0;
+      expect root "run" 0;
+      expect root "dormant sample --by owner --reason \"not part of the ordinary gate\"" 0;
+      let ordinary = run root "map --json" in
+      let ordinary_json = Yojson.Safe.from_string ordinary.stdout in
+      check "the ordinary map does not count a dormant claim"
+        (match field "coverage" ordinary_json with
+         | Some (`Assoc fields) ->
+             List.exists (fun (key, value) -> key = "active_claims" && value = `Int 0) fields
+         | _ -> false);
+      let full = run root "map --all --json" in
+      let full_json = Yojson.Safe.from_string full.stdout in
+      check "the full map reports the dormant claim"
+        (contains full.stdout "sample"
+         && match field "coverage" full_json with
+            | Some (`Assoc fields) ->
+                List.exists (fun (key, value) -> key = "dormant_claims" && value = `Int 1) fields
+            | _ -> false);
+      expect root "run --all" 0;
+      expect root "activate sample --by owner --reason \"the claim belongs to the ordinary gate again\"" 0;
+      expect root "run" 0;
+      print_endline "dormant-lifecycle: PASS")
+
+let () =
+  with_repo (fun root ->
+      expect root "init" 0;
       let goal = Some { text = "claim budget is visible"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None } in
       let claims =
         List.init 51 (fun index ->

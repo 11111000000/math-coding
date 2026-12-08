@@ -8,8 +8,9 @@
 
 - `SourceRef`: вид источника, путь, необязательный раздел, digest и
   необязательная запись пересмотра: автор, причина, время, прежний digest.
-- `Claim`: текст, scope, источник, владелец, риск, archived, semantic risks,
-  условия подтверждения, falsifier, register, control и необязательный waiver.
+- `Claim`: текст, scope, источник, владелец, риск, lifecycle
+  (`active`, `dormant`, `archived`), semantic risks, условия подтверждения,
+  falsifier, register, control и необязательный waiver.
 - `Evidence`: claim, requirement, candidate tree, materials/definition/verifier
   digests, environment, producer, independence, outcome, issue/expiry, evidence
   reference и control reach.
@@ -25,7 +26,7 @@
 - `mathc add` создаёт claim с риском `medium` по умолчанию, назначает владельца
   из цели и оставляет claim активным. `import-adr` создаёт неактивный черновик
   с пустыми scope и requirements и регистром `unknown`.
-- `risk`, `risks` и `archived` входят в definition digest: изменение риска,
+- `risk`, `risks` и lifecycle входят в definition digest: изменение риска,
   семантических рисков или lifecycle делает прежнее evidence неприменимым.
 - Пустой `risks` — не пустое покрытие: домен выводит `unclassified`, чтобы
   несформулированный риск оставался видимым.
@@ -175,7 +176,8 @@
 32. Частичный прогон не ослабляет модель: для исполненных утверждений он
     выполняет те же проверки и контроли в том же порядке, что и полный прогон,
     а карта после него считается по тому же журналу. Полный прогон остаётся
-    поведением по умолчанию.
+    поведением по умолчанию. Полный прогон `run --all` исполняет `active` и
+    `dormant` claims по тем же правилам; archived остаётся историей.
 33. Цена измеряется вокруг всей работы claim'а: проверка, отрицательный контроль
     и повторная проверка после контроля. Время, которое метод потратил на
     claim, — это наблюдение стоимости (`execution_log`), а не доказательство:

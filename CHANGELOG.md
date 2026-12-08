@@ -1,5 +1,29 @@
 # История изменений
 
+## v7.4.0 — 2026-12-08
+
+### Добавлено
+
+- **Dormant claims.** Claim теперь имеет lifecycle `active`, `dormant` или
+  `archived`. Обычные `map`, `run`, verdict и coverage видят только `active`;
+  `dormant` не считается бюджетом и не даёт обычному verdict'у `Green`.
+  Команды `mathc dormant ID --by OWNER --reason WHY` и
+  `mathc activate ID --by OWNER --reason WHY` управляют этим состоянием.
+- **Полный прогон.** `mathc run --all` исполняет machine-проверки `active` и
+  `dormant` claims; `mathc map --all` показывает их состояния. Это явный
+  audit-режим, а не новый default.
+
+### Что перестало работать
+
+- Ничего. Формат остаётся седьмым поколением; поле `status` добавлено, а
+  старое поле `archived` сохранено как совместимое представление lifecycle.
+
+### Что делать вместо
+
+- Если claim важен, но не должен участвовать в обычном гейте, используйте
+  `dormant`, а не `archive`. Для периодического полного прогона вызывайте
+  `mathc run --all`.
+
 ## v7.3.3 — 2026-12-07
 
 ### Исправлено

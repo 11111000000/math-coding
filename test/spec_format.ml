@@ -165,6 +165,10 @@ let () =
     (Spec.claim_of_json (`Assoc [ "id", `String "x"; "text", `String "x"; "scope", `List [];
                                   "risk", `String "high"; "status", `String "archived"; "archived", `Bool false;
                                   "requirements", `List []; "falsifier", `String "x"; "register", `String "fact" ]));
+  expect_error "archived and status cannot disagree"
+    (Spec.claim_of_json (`Assoc [ "id", `String "x"; "text", `String "x"; "scope", `List [];
+                                  "risk", `String "high"; "status", `String "active"; "archived", `Bool true;
+                                  "requirements", `List []; "falsifier", `String "x"; "register", `String "fact" ]));
   expect_error "an unsupported status is rejected"
     (Spec.claim_of_json (`Assoc [ "id", `String "x"; "text", `String "x"; "scope", `List [];
                                   "risk", `String "high"; "status", `String "invented"; "archived", `Bool false;
