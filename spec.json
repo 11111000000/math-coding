@@ -5,12 +5,12 @@
     "scope": [
       "lib/", "format/", "adapter/", "bin/", "test/", "spec.json",
       "flake.nix", "GOAL.md", "PHILOSOPHY.md", "AXIOMS.md", "README.md",
-      "AGENTS.md", "docs/", "dune-project", "install.sh", "skills/",
-      ".github/", "site/", "plugin/", "console/", "scripts/"
+      "README_ru.md", "AGENTS.md", "docs/", "dune-project", "install.sh",
+      "skills/", ".github/", "site/", "plugin/", "console/", "scripts/"
     ],
     "by": "owner",
-    "at": 1795387670,
-    "reason": "risk-scaled evidence replaces one-size-fits-all proof and keeps human judgment explicit"
+    "at": 1796752879,
+    "reason": "the Russian README is part of the aim boundary now that the main README is English"
   },
   "claims": [
     {
