@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { preferencesDefinition, rpcSchemas } from "../shared/schemas";
 import type { ConsoleTheme } from "../shared/theme";
@@ -29,6 +29,7 @@ import { previewIsOpen } from "./preview-target";
 import { QueueView } from "./queue-view";
 import { RunConfirmation } from "./run-confirmation";
 import { runScale } from "./run-scale";
+import { buildProjectSummary, summarizeDelta, type ProjectSummary, type SummaryDelta } from "./summary";
 import { verdictKey } from "./vocabulary";
 
 const VIEWS = [
@@ -68,6 +69,8 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
   const [confirmRun, setConfirmRun] = useState(false);
   const [decision, setDecision] = useState<{ action: HumanAction; values: HumanActionValues } | null>(null);
   const [previewPath, setPreviewPath] = useState<string | null>(null);
+  const [delta, setDelta] = useState<SummaryDelta | null>(null);
+  const lastSummary = useRef<ProjectSummary | null>(null);
   const autoRefreshSeconds = settings.status === "ready" ? settings.values?.autoRefreshSeconds ?? 0 : 0;
   const decisionsEnabled = settings.status === "ready" ? settings.values?.allowHumanDecisions ?? null : null;
   const run = useMutation({
@@ -122,6 +125,12 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
   const attention = useMemo(() => snapshot ? buildAttentionModel(snapshot, canonicalNow) : undefined, [snapshot, canonicalNow]);
   const briefContext = useMemo(() => snapshot && attention ? attentionContext(snapshot, attention) : undefined, [snapshot, attention]);
   const scale = useMemo(() => snapshot ? runScale(snapshot) : undefined, [snapshot]);
+  const summary = useMemo(() => snapshot ? buildProjectSummary(snapshot) : undefined, [snapshot]);
+  useEffect(() => {
+    if (!summary) return;
+    if (lastSummary.current) setDelta(summarizeDelta(lastSummary.current, summary));
+    lastSummary.current = summary;
+  }, [summary]);
   /**
    * The newest evidence of every condition of every claim.
    *
@@ -235,7 +244,9 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
         <View style={{ flex: 1, flexDirection: compact ? "column" : "row" }}>
           <View style={{ flex: 1 }}>
             <ScrollView nestedScrollEnabled contentContainerStyle={{ padding: compact ? 10 : 16, gap: 10 }}>
-              <InstrumentFrame theme={theme} compact={compact} snapshot={snapshot} attention={attention} onRefresh={refresh} refreshing={snapshotQuery.isFetching} onRun={() => setConfirmRun(true)} running={run.isPending} runEnabled={runEnabled} />
+              {summary && (
+                <InstrumentFrame theme={theme} compact={compact} snapshot={snapshot} summary={summary} attention={attention} delta={delta} onRefresh={refresh} refreshing={snapshotQuery.isFetching} onRun={() => setConfirmRun(true)} running={run.isPending} runEnabled={runEnabled} />
+              )}
               <PermissionsCard theme={theme} compact={compact} runEnabled={runEnabled} decisionsEnabled={decisionsEnabled} onOpenSettings={openSettings} />
               <Segmented theme={theme} options={views} value={view} onChange={(value) => { setView(value); if (value !== "explore") setShowScopeGraph(false); }} />
               {view === "attention" && queue && briefContext && (

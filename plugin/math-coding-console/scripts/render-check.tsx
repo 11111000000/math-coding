@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createElement, type ReactNode } from "react";
 import { QueryClient } from "@tanstack/react-query";
 import { attentionBrief, attentionContext, buildAttentionModel } from "../client/attention";
+import { buildProjectSummary } from "../client/summary";
 import { emptyHumanActionValues, humanActions } from "../shared/human-actions";
 import { buildHumanQueue } from "../client/human-queue";
 import { translate } from "../client/i18n/translate";
@@ -94,7 +95,9 @@ async function main() {
     theme,
     compact: false,
     snapshot: attentionData,
+    summary: buildProjectSummary(attentionData),
     attention,
+    delta: null,
     onRefresh: () => undefined,
     refreshing: false,
     onRun: () => undefined,

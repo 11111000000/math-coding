@@ -10,6 +10,7 @@ import { host, renderWithHost } from "./host-stub";
 import { claim, snapshot, theme } from "./fixtures";
 import { Pressable } from "react-native";
 import { HostProvider } from "../client/host/context";
+import { buildProjectSummary } from "../client/summary";
 import { LocaleProvider } from "../client/i18n";
 import { ConsolePanel } from "../client/console";
 import { PermissionsCard } from "../client/permissions";
@@ -106,11 +107,14 @@ test("the panel opens the settings of the host when the human asks for them", ()
 test("the frame names the switch that opens a closed run", () => {
   const data = snapshot();
   const attention = buildAttentionModel(data, 1_000);
+  const summary = buildProjectSummary(data);
   const markup = renderWithHost(
     React(InstrumentFrame, {
       theme,
       compact: false,
       snapshot: data,
+      summary,
+      delta: null,
       attention,
       onRefresh: () => undefined,
       refreshing: false,

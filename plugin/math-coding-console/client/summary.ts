@@ -1,4 +1,4 @@
-import type { ClaimRisk, ClaimState, StateReason, Verdict } from "../shared/domain";
+import { CLAIM_RISKS, type ClaimState, type StateReason, type Verdict } from "../shared/domain";
 import type { SnapshotReady } from "../shared/schemas";
 import { stateOrder } from "./vocabulary";
 
@@ -23,6 +23,8 @@ export interface ClaimStateEntry {
   risk: ClaimRisk | null;
   scopes: string[];
 }
+
+type ClaimRisk = (typeof CLAIM_RISKS)[number];
 
 /** One area of the project: a scope row of the shape layer. */
 export interface ScopeSummary {
@@ -161,7 +163,7 @@ export function buildProjectSummary(snapshot: SnapshotReady): ProjectSummary {
   return {
     verdict: snapshot.map.verdict,
     activeClaims: snapshot.map.claims,
-    archivedClaims: snapshot.map.archived_claims,
+    archivedClaims: snapshot.map.archived_claims ?? 0,
     claims,
     attentionReasons: [...attentionReasons.entries()]
       .map(([reason, count]) => ({ reason, count }))
