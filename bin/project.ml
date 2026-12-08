@@ -78,7 +78,7 @@ let next_text root spec =
            ~high_risk ~claim_budget ~claim_excess)
 
 let text_of verdict (states : Evaluation.evaluated_state list) goal_scope uncovered next damaged tool
-    ~active ~archived ~low ~medium ~high ~high_open ~observed ~file_uncovered =
+    ~profile ~active ~dormant ~archived ~low ~medium ~high ~high_open ~observed ~file_uncovered =
   String.concat ""
     ([ Printf.sprintf "verdict: %s\n" (verdict_to_string verdict) ]
     @ List.map
@@ -91,8 +91,9 @@ let text_of verdict (states : Evaluation.evaluated_state list) goal_scope uncove
        then [ "the tool changed: the tool that produced the evidence is not the tool that reads it\n" ]
        else [])
     @ [ Printf.sprintf "goal scope: %s\n" goal_scope ]
-    @ [ Printf.sprintf "coverage: active %d, archived %d, low %d, medium %d, high %d; high-risk open %d; observed %d\n"
-           active archived low medium high high_open observed ]
+    @ [ (if profile then "profile: active and dormant\n" else "profile: active\n");
+        Printf.sprintf "coverage: active %d, dormant %d, archived %d, low %d, medium %d, high %d; high-risk open %d; observed %d\n"
+          active dormant archived low medium high high_open observed ]
     @ (if active > claim_budget then
          [ Printf.sprintf "claim budget: %d active claim(s) exceed the budget of %d\n"
              (active - claim_budget) claim_budget ]
@@ -104,14 +105,17 @@ let text_of verdict (states : Evaluation.evaluated_state list) goal_scope uncove
       | _ -> [ Printf.sprintf "damaged records: %s\n" (Next_action.damage_words damaged) ])
     @ [ next ^ "\n" ])
 
-let map_output root spec =
-  match Evaluation.evaluate root spec with
+let map_output ?(all = false) root spec =
+  match Evaluation.evaluate ~all root spec with
   | Error error -> Error error
   | Ok evaluation ->
-      let* uncovered = Evaluation.uncovered root spec in
+      let* uncovered = Evaluation.uncovered ~all root spec in
       let active = active_claims spec in
-      let archived = List.length spec.claims - List.length active in
-      let high_risk = high_risk_states active evaluation.states in
+      let dormant = dormant_claims spec in
+      let archived = archived_claims spec in
+      let archived_count = List.length archived in
+      let profile_claims = if all then runnable_claims spec else active in
+      let high_risk = high_risk_states profile_claims evaluation.states in
       let claim_excess = max 0 (List.length active - claim_budget) in
       let next =
         Next_action.next_of_states evaluation.states uncovered evaluation.damaged
@@ -128,13 +132,13 @@ let map_output root spec =
       in
       let tool = Evaluation.tool () in
       let risk_count risk =
-        List.length (List.filter (fun (claim : claim) -> claim.risk = risk) active)
+        List.length (List.filter (fun (claim : claim) -> claim.risk = risk) profile_claims)
       in
       let label_claims label =
-        List.filter (fun (claim : claim) -> List.mem label (claim_risks claim)) active
+        List.filter (fun (claim : claim) -> List.mem label (claim_risks claim)) profile_claims
       in
       let label_open label =
-        let claims = List.filter (fun (claim : claim) -> List.mem label (claim_risks claim)) active in
+        let claims = List.filter (fun (claim : claim) -> List.mem label (claim_risks claim)) profile_claims in
         let is_open (item : Evaluation.evaluated_state) =
           List.exists (fun (claim : claim) -> claim.id = item.id) claims
           && match state_of evaluation.states item.id with
@@ -144,7 +148,7 @@ let map_output root spec =
         List.length (List.filter is_open evaluation.states)
       in
       let semantic_risks =
-        active
+        profile_claims
         |> List.concat_map claim_risks
         |> List.sort_uniq String.compare
         |> List.map
@@ -163,7 +167,8 @@ let map_output root spec =
       let coverage =
         `Assoc
           [ "active_claims", `Int (List.length active);
-            "archived_claims", `Int archived;
+            "dormant_claims", `Int (List.length dormant);
+            "archived_claims", `Int archived_count;
             "low", `Int (risk_count Low);
             "medium", `Int (risk_count Medium);
             "high", `Int (risk_count High);
@@ -189,8 +194,10 @@ let map_output root spec =
           [ "schema_version", `Int 7;
             "verdict", `String (verdict_to_string verdict);
             "exit", `Int (verdict_to_exit verdict);
-            "claims", `Int (List.length active);
-            "archived_claims", `Int archived;
+            "claims", `Int (List.length profile_claims);
+            "active_claims", `Int (List.length active);
+            "dormant_claims", `Int (List.length dormant);
+            "archived_claims", `Int archived_count;
             "tool", `Assoc [ "class", `String tool.class_; "fingerprint", `String tool.fingerprint ];
             "goal", (match spec.goal with None -> `Null | Some goal ->
               `Assoc [ "text", `String goal.text; "scope", `List (List.map (fun p -> `String p) goal.scope);
@@ -208,13 +215,13 @@ let map_output root spec =
       Ok
         { json;
           text = text_of verdict evaluation.states (goal_scope_words spec) uncovered next evaluation.damaged tool
-                   ~active:(List.length active) ~archived
+                   ~profile:all ~active:(List.length active) ~dormant:(List.length dormant) ~archived:archived_count
                    ~low:(risk_count Low) ~medium:(risk_count Medium) ~high:(risk_count High)
                    ~high_open:(List.length high_risk) ~observed
                    ~file_uncovered:(List.length uncovered);
           exit_code = verdict_to_exit verdict }
 
-let map_json root spec =
-  match map_output root spec with
+let map_json ?(all = false) root spec =
+  match map_output ~all root spec with
   | Error error -> Error error
   | Ok output -> Ok output.json

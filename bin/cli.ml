@@ -18,6 +18,7 @@ type options = {
   mutable environment : string;
   mutable risk : string;
   mutable archive : bool;
+  mutable all : bool;
   mutable changed : bool;
   mutable dry_run : bool;
   mutable import_bundle : bool;
@@ -36,6 +37,7 @@ let options () =
     valid_for = None; recovery = ""; control = ""; requirements = []; commands = [];
     write = false; version = false; help = false; source = ""; environment = "";
     risk = "medium"; archive = false;
+    all = false;
     changed = false;
     dry_run = false; import_bundle = false; merge_bundle = false; limit = Commands.default_limit;
     amend_text = None; amend_scope = None;
@@ -64,6 +66,7 @@ let parse_flags o arguments =
     | "--environment" :: value :: rest -> o.environment <- value; o.environment_given <- true; loop acc rest
     | "--risk" :: value :: rest -> o.risk <- value; o.risk_given <- true; loop acc rest
     | "--archive" :: rest -> o.archive <- true; loop acc rest
+    | "--all" :: rest -> o.all <- true; loop acc rest
     | "--requirement" :: value :: rest -> o.requirements <- o.requirements @ [ value ]; o.requirements_given <- true; loop acc rest
     | "--text" :: value :: rest -> o.amend_text <- Some value; loop acc rest
     | "--scope" :: value :: rest -> o.amend_scope <- Some (split_scope value); loop acc rest
@@ -124,8 +127,10 @@ let main () =
             Commands.add o.root id text (split_scope scope) falsifier register requirements o.control
               o.source o.environment o.risk)
     | "archive" :: id :: _ -> Commands.archive o.root id o.by o.reason
-    | [ "run" ] -> Commands.run o.root o.json ~changed:o.changed ~limit:o.limit
-    | [ "map" ] -> Commands.map o.root o.json
+    | "dormant" :: id :: _ -> Commands.dormant o.root id o.by o.reason
+    | "activate" :: id :: _ -> Commands.activate o.root id o.by o.reason
+    | [ "run" ] -> Commands.run o.root o.json ~changed:o.changed ~all:o.all ~limit:o.limit
+    | [ "map" ] -> Commands.map o.root o.json ~all:o.all
     | [ "next" ] -> Commands.next o.root
     | [ "context" ] -> Commands.context o.root
     | "waive" :: id :: _ -> Commands.waive o.root id o.by o.reason (Option.value ~default:0 o.valid_for) o.recovery

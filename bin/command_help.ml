@@ -2,8 +2,8 @@ let command_help = function
   | "init" -> "init: create an empty spec.json; refuses to overwrite an existing specification."
   | "goal" -> "goal AIM SCOPE OWNER [--reason WHY]; SCOPE is comma-separated. Replacing an existing goal requires --reason."
   | "add" -> "add ID TEXT SCOPE FALSIFIER REGISTER --requirement verifier:CMD|review:WHO [--control CMD] [--source PATH] [--environment ENV] [--risk low|medium|high]; REGISTER is fact, hypothesis, judgment or unknown; SCOPE is comma-separated. Judgment requires review:WHO and cannot use machine verifiers. ENVIRONMENT is the prefix the verifier runs under, e.g. nix develop -c; it is the rule of the format, so an empty line or a line break is refused. RISK selects the protocol: low and medium may omit --control and stay observed; high requires --control."
-  | "run" -> "run [--changed] [--limit SECONDS] [--json]: execute declared verifiers and negative controls, bind evidence, then show the current verdict, claim states, uncovered files and next action. --changed executes only the claims whose evidence is no longer current and leaves the rest as they are; the claims it cannot see are executed anyway. --limit is the time the run may take (3600 s by default); a run that reaches it or is stopped by a signal says that it was stopped and hands over the map over what was observed. Exit 0 green, 1 refuted/protected, 3 unknown, 4 stopped, 5 the tool could not answer."
-  | "map" -> "map [--json]: show the verdict, claim states, uncovered files and next action. Exit 0 green, 1 red, 3 unknown/vacant, 5 the tool could not answer."
+  | "run" -> "run [--changed] [--all] [--limit SECONDS] [--json]: execute declared verifiers and negative controls, bind evidence, then show the current verdict, claim states, uncovered files and next action. --changed executes only the claims whose evidence is no longer current and leaves the rest as they are; --all includes dormant claims in the run; the claims it cannot see are executed anyway. --limit is the time the run may take (3600 s by default); a run that reaches it or is stopped by a signal says that it was stopped and hands over the map over what was observed. Exit 0 green, 1 refuted/protected, 3 unknown, 4 stopped, 5 the tool could not answer."
+  | "map" -> "map [--json] [--all]: show the verdict, claim states, uncovered files and next action. --all includes dormant claims in the reported states. Exit 0 green, 1 red, 3 unknown/vacant, 5 the tool could not answer."
   | "next" -> "next: print exactly one next action. Exit 0 when an action can be printed, 5 when the tool could not answer."
   | "context" -> "context: print the bounded task context as JSON. Exit 0 on success, 5 when the tool could not answer."
   | "waive" -> "waive ID --by WHO --reason WHY --valid-for DAYS --recovery ACTION; DAYS is a positive number of days. A waiver is never a pass and cannot cover a refuted claim."
@@ -22,6 +22,8 @@ let command_help = function
   | "amend" -> "amend ID [--text TEXT] [--scope PATHS] [--requirement verifier:CMD|review:WHO] [--control CMD] [--environment ENV] [--risk low|medium|high] --by WHO --reason WHY: edit the named fields of a claim with an owner and a reason, instead of editing spec.json by hand. The definition digest moves, so the evidence of the claim is stale and a run has to answer again. An archived claim is not amended: a new claim carries the change."
   | "mcp" -> "mcp: serve the JSON-RPC tool surface over stdio."
   | "archive" -> "archive ID --by WHO --reason WHY: move a claim out of the active map and run. The claim stays in spec.json as history."
+  | "dormant" -> "dormant ID --by WHO --reason WHY: move a claim out of the ordinary map without declaring it history. The claim stays available to mathc run --all and mathc map --all."
+  | "activate" -> "activate ID --by WHO --reason WHY: move a dormant claim back into the ordinary map. The definition digest moves, so the evidence of the claim is stale and a run has to answer again."
   | "bundle" -> "bundle FILE [--import | --merge]: export the specification and evidence trail to a portable JSON bundle, import them into a project, or merge only the evidence that answers the current specification."
   | "migrate" -> "migrate [--dry-run]: move a project of the previous version of the format to the version of this method. It reads the specification and the journals of the previous version and writes the ones of this version; the files of the previous version stay where they are. The tool of a record stays the tool that wrote it. The claims of a migrated project have to be checked again, because the definition of a claim now names its risk and lifecycle: mathc run. Exit 0 when the project is migrated, 2 when it cannot be migrated."
   | _ -> ""
@@ -33,6 +35,7 @@ let help topic =
 Progressive formality:
   low and medium risk: verifier only, state observed
   high risk: verifier + negative control, state holds
+  dormant claims: leave the ordinary map, but stay in the full run
   archived claims: leave the active map and the run
 
 Usage: mathc [--root DIR] COMMAND [ARGS]
@@ -51,6 +54,8 @@ The budget of the workers:
   two by default). The run names what it took.
 
 Lifecycle:
+  mathc dormant ID --by WHO --reason WHY
+  mathc activate ID --by WHO --reason WHY
   mathc archive ID --by WHO --reason WHY
   mathc bundle FILE [--import | --merge]
 

@@ -96,6 +96,9 @@ claim, `Observed`, превышение claim budget и semantic risks. Спис
 - `--risk high` требует control; только такой claim может стать `holds`.
 - `mathc archive ID --by OWNER --reason WHY` убирает принятый claim из активной
   карты и прогона, не удаляя историю.
+- `mathc dormant ID --by OWNER --reason WHY` убирает ещё важный claim из
+  обычного гейта, но оставляет его в полном прогоне `mathc run --all`;
+  `mathc activate ID` возвращает его в активную карту.
 - `mathc bundle FILE` экспортирует spec и evidence; `mathc bundle FILE --import`
   переносит их в другой clone. Карта всё равно проверяет fingerprint среды.
 

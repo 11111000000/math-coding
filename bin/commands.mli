@@ -2,8 +2,10 @@ val init : string -> int
 val goal : string -> string -> string list -> string -> string -> int
 val add : string -> string -> string -> string list -> string -> string -> Domain.requirement list -> string -> string -> string -> string -> int
 val archive : string -> string -> string -> string -> int
-val run : ?changed:bool -> ?limit:float -> string -> bool -> int
-val map : string -> bool -> int
+val dormant : string -> string -> string -> string -> int
+val activate : string -> string -> string -> string -> int
+val run : ?changed:bool -> ?all:bool -> ?limit:float -> string -> bool -> int
+val map : ?all:bool -> string -> bool -> int
 val next : string -> int
 val context : string -> int
 val waive : string -> string -> string -> string -> int -> string -> int

@@ -23,5 +23,5 @@ val next_text : string -> spec -> (string, string) result
 
 (* The map: the verdict, the states, the tool that reads them and the next
    action. *)
-val map_output : string -> spec -> (map_output, string) result
-val map_json : string -> spec -> (Yojson.Safe.t, string) result
+val map_output : ?all:bool -> string -> spec -> (map_output, string) result
+val map_json : ?all:bool -> string -> spec -> (Yojson.Safe.t, string) result

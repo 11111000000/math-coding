@@ -95,7 +95,7 @@ let add root id text scope falsifier register requirements control source_path e
         id; text; scope; source;
         owner = Option.map (fun goal -> goal.by) spec.goal;
         risk = (match risk_of_string risk with Some value -> value | None -> Medium);
-        archived = false;
+        status = Active;
         risks = [];
         requirements; falsifier; register; control = (if control = "" then None else Some control);
         waiver = None; environment;
@@ -112,13 +112,49 @@ let archive root id by reason =
   else
     match List.find_opt (fun claim -> claim.id = id) spec.claims with
     | None -> fail Exit_code.usage ("there is no claim " ^ id)
-    | Some claim when claim.archived -> fail Exit_code.usage ("the claim " ^ id ^ " is already archived")
+    | Some claim when claim.status = Archived -> fail Exit_code.usage ("the claim " ^ id ^ " is already archived")
     | Some _ ->
         let claims =
-          List.map (fun current -> if current.id = id then { current with archived = true } else current) spec.claims
+          List.map (fun current -> if current.id = id then { current with status = Archived } else current) spec.claims
         in
         Project.save_spec root { spec with claims };
         Printf.printf "claim %s archived by %s: %s\n" id by reason;
+        0
+
+(* A dormant claim is still part of the catalogue, but not of the ordinary
+   gate: the default map and run leave it alone, and the full run takes it. *)
+let dormant root id by reason =
+  let spec = load root in
+  if by = "" || reason = "" then fail Exit_code.usage "dormant needs --by and --reason"
+  else
+    match List.find_opt (fun claim -> claim.id = id) spec.claims with
+    | None -> fail Exit_code.usage ("there is no claim " ^ id)
+    | Some claim when claim.status = Archived -> fail Exit_code.usage ("the claim " ^ id ^ " is archived: revive it in a new claim instead")
+    | Some claim when claim.status = Dormant -> fail Exit_code.usage ("the claim " ^ id ^ " is already dormant")
+    | Some _ ->
+        let claims =
+          List.map (fun current -> if current.id = id then { current with status = Dormant } else current) spec.claims
+        in
+        Project.save_spec root { spec with claims };
+        Printf.printf "claim %s dormant by %s: %s\n" id by reason;
+        0
+
+(* The opposite move is explicit: a dormant claim becomes active again, and its
+   old evidence is not promoted by the change of lifecycle. *)
+let activate root id by reason =
+  let spec = load root in
+  if by = "" || reason = "" then fail Exit_code.usage "activate needs --by and --reason"
+  else
+    match List.find_opt (fun claim -> claim.id = id) spec.claims with
+    | None -> fail Exit_code.usage ("there is no claim " ^ id)
+    | Some claim when claim.status = Archived -> fail Exit_code.usage ("the claim " ^ id ^ " is archived: revive it in a new claim instead")
+    | Some claim when claim.status = Active -> fail Exit_code.usage ("the claim " ^ id ^ " is already active")
+    | Some _ ->
+        let claims =
+          List.map (fun current -> if current.id = id then { current with status = Active } else current) spec.claims
+        in
+        Project.save_spec root { spec with claims };
+        Printf.printf "claim %s active by %s: %s\n" id by reason;
         0
 
 (* A journal with a damaged record is not whole. The records that can be read
@@ -155,7 +191,7 @@ let install_stop_handler stop reason =
   (Sys.signal Sys.sigterm (Sys.Signal_handle handler),
    Sys.signal Sys.sigint (Sys.Signal_handle handler))
 
-let run ?(changed = false) ?(limit = default_limit) root json =
+let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
   (* The budget of the workers is read before anything else: a machine that
      names no count has named a lie, and the run refuses it with the words
      of the interface instead of answering a lie with a default. *)
@@ -186,13 +222,13 @@ let run ?(changed = false) ?(limit = default_limit) root json =
      the evidence that is in the journal now. *)
   let selection =
     if changed then
-      match Evaluation.selection root spec with
+      match Evaluation.selection ~all root spec with
       | Error error -> fail Exit_code.internal_failure error
       | Ok selection -> Some selection
     else None
   in
   let claims =
-    match selection with None -> active_claims spec | Some selection -> selection.to_execute
+    match selection with None -> if all then runnable_claims spec else active_claims spec | Some selection -> selection.to_execute
   in
   let emit = Trail.append root in
   let started_at = Execution.now () in
@@ -234,7 +270,7 @@ let run ?(changed = false) ?(limit = default_limit) root json =
   let record : run_record =
     { started_at; finished_at = Execution.now ();
       wall_seconds = Unix.gettimeofday () -. started; machine_seconds;
-      claims = List.length (active_claims spec); executed = List.length durations;
+      claims = List.length (if all then runnable_claims spec else active_claims spec); executed = List.length durations;
       stopped; stop_reason = !stop_reason; durations }
   in
   (* A run that carried nothing and was not asked to stop observed nothing:
@@ -264,15 +300,15 @@ let run ?(changed = false) ?(limit = default_limit) root json =
         (List.length durations) (List.length claims) reason
     in
     if json then prerr_endline ("mathc: " ^ words) else print_endline words);
-  match Project.map_output root spec with
+  match Project.map_output ~all root spec with
   | Error error -> fail Exit_code.internal_failure error
   | Ok output ->
       if json then print_endline (Yojson.Safe.pretty_to_string output.json) else print_string output.text;
       if stopped then Exit_code.stopped else output.exit_code
 
-let map root json =
+let map ?(all = false) root json =
   let spec = load root in
-  match Project.map_output root spec with
+  match Project.map_output ~all root spec with
   | Error error -> fail Exit_code.internal_failure error
   | Ok output ->
       if json then print_endline (Yojson.Safe.pretty_to_string output.json) else print_string output.text;
