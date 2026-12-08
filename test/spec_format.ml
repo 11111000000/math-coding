@@ -150,10 +150,29 @@ let () =
                                       "risks", `List [ `String "security"; `String "migration" ];
                                       "requirements", `List []; "falsifier", `String "x"; "register", `String "fact" ]) with
    | Ok parsed ->
-       check "risk, archived, and risks survive the codec"
-         (parsed.risk = High && parsed.archived
+       check "risk, status, and risks survive the codec"
+         (parsed.risk = High && parsed.status = Archived
          && parsed.risks = [ "security"; "migration" ])
    | Error error -> failwith error);
+  (match Spec.claim_of_json (`Assoc [ "id", `String "x"; "text", `String "x"; "scope", `List [];
+                                      "risk", `String "high"; "status", `String "dormant"; "archived", `Bool false;
+                                      "risks", `List [ `String "security" ];
+                                      "requirements", `List []; "falsifier", `String "x"; "register", `String "fact" ]) with
+   | Ok parsed ->
+       check "a dormant claim survives the codec" (parsed.status = Dormant)
+   | Error error -> failwith error);
+  expect_error "status and archived cannot disagree"
+    (Spec.claim_of_json (`Assoc [ "id", `String "x"; "text", `String "x"; "scope", `List [];
+                                  "risk", `String "high"; "status", `String "archived"; "archived", `Bool false;
+                                  "requirements", `List []; "falsifier", `String "x"; "register", `String "fact" ]));
+  expect_error "archived and status cannot disagree"
+    (Spec.claim_of_json (`Assoc [ "id", `String "x"; "text", `String "x"; "scope", `List [];
+                                  "risk", `String "high"; "status", `String "active"; "archived", `Bool true;
+                                  "requirements", `List []; "falsifier", `String "x"; "register", `String "fact" ]));
+  expect_error "an unsupported status is rejected"
+    (Spec.claim_of_json (`Assoc [ "id", `String "x"; "text", `String "x"; "scope", `List [];
+                                  "risk", `String "high"; "status", `String "invented"; "archived", `Bool false;
+                                  "requirements", `List []; "falsifier", `String "x"; "register", `String "fact" ]));
   (match Spec.claim_of_json (`Assoc [ "id", `String "x"; "text", `String "x"; "scope", `List [];
                                       "risk", `String "medium"; "archived", `Bool false;
                                       "requirements", `List []; "falsifier", `String "x"; "register", `String "fact" ]) with

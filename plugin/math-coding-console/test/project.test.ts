@@ -251,3 +251,23 @@ test("a project with archived claims joins the map of the active ones", async (t
   assert.equal(actual.claims.length, 1);
   assert.equal(actual.claims[0]?.id, "hello");
 });
+
+/**
+ * A dormant claim is not history, but it is not part of the ordinary map.
+ *
+ * The map counts and states the active claims, and the specification keeps
+ * the dormant one in its file. The join compares the map with the active set,
+ * so a dormant claim does not become a missing state or an invented one.
+ */
+test("a project with dormant claims joins the map of the active ones", async (t) => {
+  const dormant = { ...claim(), id: "paused", status: "dormant" as const };
+  const spec = {
+    schema_version: 7,
+    goal: { text: "test the plugin", scope: ["scripts/", "test/"], by: "owner", at: 1_790_000_000, reason: null },
+    claims: [claim(), dormant],
+  };
+  const { root, binary } = await fixtureOf(t, spec, map([claim()]));
+  const actual = await loadProject(root, binary);
+  assert.equal(actual.claims.length, 1);
+  assert.equal(actual.claims[0]?.id, "hello");
+});

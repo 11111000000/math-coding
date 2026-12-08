@@ -34,7 +34,7 @@ let probe marker =
 let claim_with_environment id environment command =
   { id; text = "the subject is expected"; scope = [ "subject.txt" ];
     source = None; owner = None;
-    risk = Medium; archived = false;
+    risk = Medium; status = Active;
     risks = [];
     requirements = [ Verifier command ];
     falsifier = "the subject is not expected"; register = Fact;
@@ -120,7 +120,7 @@ let () =
 let alternatives id first second =
   { id; text = "the subject is expected"; scope = [ "subject.txt" ];
     source = None; owner = None;
-    risk = Medium; archived = false;
+    risk = Medium; status = Active;
     risks = [];
     requirements = [ Any [ Verifier first; Verifier second ] ];
     falsifier = "the subject is not expected"; register = Fact;

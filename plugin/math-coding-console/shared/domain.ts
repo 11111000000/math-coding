@@ -144,6 +144,7 @@ export const mapStateSchema = z.strictObject({
  */
 export const coverageSchema = z.strictObject({
   active_claims: z.number().int().nonnegative(),
+  dormant_claims: z.number().int().nonnegative().optional(),
   archived_claims: z.number().int().nonnegative(),
   low: z.number().int().nonnegative(),
   medium: z.number().int().nonnegative(),
@@ -191,6 +192,8 @@ export const mapSchema = z.strictObject({
   // the map. The generations before it carry neither, and the console does
   // not invent what a generation does not carry.
   archived_claims: z.number().int().nonnegative().optional(),
+  active_claims: z.number().int().nonnegative().optional(),
+  dormant_claims: z.number().int().nonnegative().optional(),
   coverage: coverageSchema.optional(),
   risk_coverage: riskCoverageSchema.optional(),
 });
@@ -261,6 +264,7 @@ export const claimSchema = z.strictObject({
   // A claim may be archived: it left the active map and the run, and the
   // console reads it as what it is.
   archived: z.boolean().default(false),
+  status: z.enum(["active", "dormant", "archived"]).optional(),
   // The semantic risks of the claim, as the current generation names them.
   risks: z.array(z.string()).default([]),
 });

@@ -31,7 +31,8 @@
       "control": "printf broken > keeps.txt",
       "waiver": null,
       "risk": "medium",
-      "archived": false
+      "archived": false,
+      "status": "active"
     },
     {
       "id": "refuted",
@@ -52,7 +53,8 @@
       "control": null,
       "waiver": null,
       "risk": "medium",
-      "archived": false
+      "archived": false,
+      "status": "active"
     },
     {
       "id": "gapped",
@@ -84,7 +86,8 @@
         "recovery": "revisit the corpus"
       },
       "risk": "medium",
-      "archived": false
+      "archived": false,
+      "status": "active"
     }
   ]
 }

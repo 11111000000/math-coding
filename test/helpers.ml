@@ -40,7 +40,7 @@ let expect root arguments code =
 let claim = {
   id = "sample"; text = "the subject is expected"; scope = [ "subject.txt" ];
   source = None; owner = None;
-  risk = Medium; archived = false;
+  risk = Medium; status = Active;
   risks = [];
   requirements = [ Verifier "grep -q expected subject.txt" ];
   falsifier = "the subject is not expected"; register = Fact;

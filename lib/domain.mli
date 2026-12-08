@@ -33,6 +33,8 @@ type source_ref = {
 
 type register = Fact | Hypothesis | Judgment | Undeclared
 
+type lifecycle = Active | Dormant | Archived
+
 type requirement =
   | Verifier of string
   | Review of { authority : string; minimum_independence : independence }
@@ -57,7 +59,7 @@ type claim = {
   source : source_ref option;
   owner : string option;
   risk : risk;
-  archived : bool;
+  status : lifecycle;
   risks : string list;
   requirements : requirement list;
   falsifier : string;
@@ -106,6 +108,11 @@ type spec = { goal : goal option; claims : claim list; environment : string opti
 
 val effective_environment : spec -> claim -> string option
 val active_claims : spec -> claim list
+val dormant_claims : spec -> claim list
+val archived_claims : spec -> claim list
+val runnable_claims : spec -> claim list
+val lifecycle_to_string : lifecycle -> string
+val lifecycle_of_string : string -> lifecycle option
 val valid_risk_label : string -> bool
 val claim_risks : claim -> string list
 

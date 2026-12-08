@@ -67,9 +67,9 @@ function parseMap(result: ProcessResult, operation: string, generation: Generati
 }
 
 function validateJoin(map: MathMap, claims: Claim[]): void {
-  // The archived claims left the active map and the run: the map counts and
+  // The archived and dormant claims left the ordinary map: the map counts and
   // states the active ones, and the join compares that same set.
-  const active = claims.filter((claim) => claim.archived !== true);
+  const active = claims.filter((claim) => (claim.status ?? (claim.archived ? "archived" : "active")) === "active");
   const claimIds = active.map((claim) => claim.id);
   const stateIds = map.states.map((state) => state.id);
   if (
@@ -172,7 +172,9 @@ async function attempt(
   if (!sameGoal(map, spec)) {
     throw new CodedError("goals_differ");
   }
-  const activeClaims = spec.claims.filter((claim) => claim.archived !== true);
+  const activeClaims = spec.claims.filter(
+    (claim) => (claim.status ?? (claim.archived ? "archived" : "active")) === "active",
+  );
   return {
     generatedAt: new Date().toISOString(),
     binary: { path: binary, version: programVersion },

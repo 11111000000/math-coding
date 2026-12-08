@@ -134,6 +134,7 @@ const claimFileV7 = z.strictObject({
   owner: z.string().nullable().default(null),
   risk: z.enum(CLAIM_RISKS).nullable(),
   archived: z.boolean(),
+  status: z.enum(["active", "dormant", "archived"]).optional(),
   requirements: z.array(requirementSchema),
   falsifier: z.string().default(""),
   register: z.enum(["fact", "hypothesis", "judgment", "unknown"]),
@@ -213,6 +214,8 @@ const mapFileV7 = z.strictObject({
   verdict: z.enum(["green", "red", "unknown", "vacant"]),
   exit: z.number().int(),
   claims: z.number().int().nonnegative(),
+  active_claims: z.number().int().nonnegative().optional(),
+  dormant_claims: z.number().int().nonnegative().optional(),
   archived_claims: z.number().int().nonnegative(),
   goal: goalFileSchema.nullable().default(null),
   tool: z.strictObject({ class: z.string().min(1), fingerprint: z.string().min(1) }),
@@ -564,6 +567,7 @@ function claimOfV7(claim: z.output<typeof claimFileV7>): Claim {
     environment: claim.environment,
     risk: claim.risk,
     archived: claim.archived,
+    status: claim.status ?? (claim.archived ? "archived" : "active"),
     risks: claim.risks,
   };
 }
