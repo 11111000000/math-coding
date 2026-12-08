@@ -21,6 +21,7 @@ type options = {
   mutable changed : bool;
   mutable dry_run : bool;
   mutable import_bundle : bool;
+  mutable merge_bundle : bool;
   mutable limit : float;
   mutable amend_text : string option;
   mutable amend_scope : string list option;
@@ -36,7 +37,7 @@ let options () =
     write = false; version = false; help = false; source = ""; environment = "";
     risk = "medium"; archive = false;
     changed = false;
-    dry_run = false; import_bundle = false; limit = Commands.default_limit;
+    dry_run = false; import_bundle = false; merge_bundle = false; limit = Commands.default_limit;
     amend_text = None; amend_scope = None;
     requirements_given = false; control_given = false; environment_given = false; risk_given = false }
 
@@ -71,6 +72,9 @@ let parse_flags o arguments =
     | "--changed" :: rest -> o.changed <- true; loop acc rest
     | "--dry-run" :: rest -> o.dry_run <- true; loop acc rest
     | "--import" :: rest -> o.import_bundle <- true; loop acc rest
+    | "--merge" :: rest ->
+        o.merge_bundle <- true;
+        if o.import_bundle then failwith "choose one bundle mode: --import or --merge" else loop acc rest
     | "--limit" :: value :: rest -> (
         match float_of_string_opt value with
         | Some seconds when seconds >= 0.0 -> o.limit <- seconds; loop acc rest
@@ -146,7 +150,7 @@ let main () =
     | "import-junit" :: path :: _ -> Junit.import_file path
     | [ "mcp" ] -> Mcp.loop ~root:o.root
     | [ "migrate" ] -> Commands.migrate o.root o.dry_run
-    | "bundle" :: path :: _ -> Commands.bundle o.root path o.import_bundle
+    | "bundle" :: path :: _ -> Commands.bundle o.root path o.import_bundle o.merge_bundle
     | verb :: _ -> fail Exit_code.usage ("unknown verb: " ^ verb)
   in
   exit code
