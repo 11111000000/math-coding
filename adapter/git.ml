@@ -1,5 +1,67 @@
 open Domain
 
+(* The budget of reading the subject. The file list of a repository grows
+   with the repository, so a fixed wall of one mebibyte was a wall against
+   large projects, not a guard: mathc map refused to observe a subject that
+   was merely big. The machine names what it carries through the
+   environment - MATHC_GIT_LIMIT in MiB and MATHC_GIT_TIMEOUT in seconds -
+   and a name that names neither is refused, not silently ignored. *)
+type limits = { output_bytes : int; timeout : float }
+
+let default_output_mib = 64
+
+let max_output_mib = 1024
+
+let default_timeout_seconds = 60
+
+let max_timeout_seconds = 3600
+
+let read_limits () =
+  let output =
+    match Sys.getenv_opt "MATHC_GIT_LIMIT" with
+    | None -> Ok default_output_mib
+    | Some raw -> (
+        let text = String.trim raw in
+        match int_of_string_opt text with
+        | Some mib when mib >= 1 && mib <= max_output_mib -> Ok mib
+        | _ ->
+            Error
+              (Printf.sprintf
+                 "MATHC_GIT_LIMIT=%s does not name a limit: name a number of MiB from 1 to %d"
+                 text max_output_mib))
+  in
+  let timeout =
+    match Sys.getenv_opt "MATHC_GIT_TIMEOUT" with
+    | None -> Ok (float_of_int default_timeout_seconds)
+    | Some raw -> (
+        let text = String.trim raw in
+        match int_of_string_opt text with
+        | Some seconds when seconds >= 1 && seconds <= max_timeout_seconds ->
+            Ok (float_of_int seconds)
+        | _ ->
+            Error
+              (Printf.sprintf
+                 "MATHC_GIT_TIMEOUT=%s does not name a timeout: name a number of seconds from 1 to %d"
+                 text max_timeout_seconds))
+  in
+  match output, timeout with
+  | Ok mib, Ok seconds -> Ok { output_bytes = mib * 1024 * 1024; timeout = seconds }
+  | Error message, _ | _, Error message -> Error message
+
+let ls_files root command =
+  match read_limits () with
+  | Error message -> Error message
+  | Ok limits -> (
+      match
+        Process.run ~timeout:limits.timeout ~limit:limits.output_bytes ~root command
+      with
+      | { code = 0; stdout; truncated = true; _ } ->
+          Error
+            "git ls-files output exceeded the limit: raise MATHC_GIT_LIMIT (MiB) or prune the tree"
+      | { code = 0; stdout; truncated = false; _ } -> Ok stdout
+      | { code; stderr; _ } ->
+          Error (Printf.sprintf "git ls-files failed (%d): %s" code stderr))
+
 let is_repository root =
   match Process.run ~timeout:5.0 ~root "git rev-parse --git-dir" with
   | { code = 0; stdout; _ } -> String.trim stdout <> ""
@@ -11,15 +73,14 @@ let head_commit root =
   | _ -> None
 
 let repository_files root =
-  match Process.run ~timeout:10.0 ~root "git ls-files -z --cached --others --exclude-standard" with
-  | { code = 0; stdout; truncated = true; _ } -> Error "git ls-files output exceeded the limit"
-  | { code = 0; stdout; truncated = false; _ } ->
+  match ls_files root "git ls-files -z --cached --others --exclude-standard" with
+  | Error error -> Error error
+  | Ok stdout ->
       Ok (String.split_on_char '\000' stdout
           |> List.filter (fun value ->
             let path = Filename.concat root value in
             value <> "" && Sys.file_exists path
             && (try (Unix.lstat path).Unix.st_kind <> Unix.S_LNK with _ -> false)))
-  | { code; stderr; _ } -> Error (Printf.sprintf "git ls-files failed (%d): %s" code stderr)
 
 (* The mode of the files of a repository, as the repository declares it.
    Git keeps one bit of a file: the one that says it is executable. The
@@ -29,9 +90,9 @@ let repository_files root =
    evidence in that scope turned outdated for a reason that had nothing to
    do with the subject. *)
 let index_modes root =
-  match Process.run ~timeout:10.0 ~root "git ls-files -s" with
-  | { code = 0; stdout; truncated = true; _ } -> Error "git ls-files output exceeded the limit"
-  | { code = 0; stdout; truncated = false; _ } ->
+  match ls_files root "git ls-files -s" with
+  | Error error -> Error error
+  | Ok stdout ->
       Ok (String.split_on_char '\n' stdout
           |> List.filter_map (fun line ->
                match String.split_on_char '\t' line with
@@ -40,7 +101,6 @@ let index_modes root =
                    | mode :: _ when mode <> "" -> Some (path, mode)
                    | _ -> None)
                | _ -> None))
-  | { code; stderr; _ } -> Error (Printf.sprintf "git ls-files failed (%d): %s" code stderr)
 
 (* The mode a file would have in the index: git records the bit that says the
    file is executable, and nothing else. *)

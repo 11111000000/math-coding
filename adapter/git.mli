@@ -1,5 +1,13 @@
 open Domain
 
+(* The budget of reading the subject: how much of git ls-files the tool reads
+   and how long it may run. The machine names what it carries through
+   MATHC_GIT_LIMIT (MiB) and MATHC_GIT_TIMEOUT (seconds); a name that names
+   neither is refused, not silently ignored. *)
+type limits = { output_bytes : int; timeout : float }
+
+val read_limits : unit -> (limits, string) result
+
 val is_repository : string -> bool
 val head_commit : string -> string option
 val repository_files : string -> (string list, string) result

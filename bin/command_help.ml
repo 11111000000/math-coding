@@ -50,6 +50,13 @@ The budget of the workers:
   MATHC_WORKERS names what the machine carries (a number from 1 to 8;
   two by default). The run names what it took.
 
+The budget of reading the subject:
+  MATHC_GIT_LIMIT names how much of git ls-files the tool reads (a
+  number of MiB from 1 to 1024; 64 by default). MATHC_GIT_TIMEOUT names
+  how long git ls-files may run (a number of seconds from 1 to 3600; 60
+  by default). A name that names neither is refused, not silently
+  ignored.
+
 Lifecycle:
   mathc archive ID --by WHO --reason WHY
   mathc bundle FILE [--import]

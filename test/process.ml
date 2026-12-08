@@ -68,3 +68,21 @@ let () =
   check "a fresh copy of a live run is kept" (Sys.file_exists fresh_dir);
   Io.remove_tree fresh_dir;
   print_endline "process-sweep: PASS"
+
+(* The budget of the output is declared by the caller. A stream larger than
+   the budget marks the observation truncated; a caller that names a larger
+   budget reads the whole stream; a smaller budget caps it. The default
+   stays a mebibyte, so the protection of the verifier evidence does not
+   move with this. *)
+let () =
+  let root = Sys.getcwd () in
+  let pour = "head -c 2097152 /dev/zero" in
+  let default_run = Process.run ~root pour in
+  check "a stream over the default budget is truncated" default_run.truncated;
+  let named_run = Process.run ~limit:(4 * 1024 * 1024) ~root pour in
+  check "a named budget holds the whole stream" (not named_run.truncated);
+  check "the named budget reads every byte" (String.length named_run.stdout = 2097152);
+  let capped_run = Process.run ~limit:1024 ~root pour in
+  check "a smaller budget caps the stream"
+    (String.length capped_run.stdout = 1024 && capped_run.truncated);
+  print_endline "process-limit: PASS"

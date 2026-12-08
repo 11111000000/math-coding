@@ -106,47 +106,54 @@ let main () =
     let topic = match positional with verb :: _ -> Some verb | [] -> None in
     if o.help then Command_help.help topic
     else if o.version then Commands.version ()
-    else
-      match positional with
-    | [] -> Commands.map o.root false
-    | "help" :: topic :: _ -> Command_help.help (Some topic)
-    | [ "help" ] -> Command_help.help None
-    | [ "init" ] -> Commands.init o.root
-    | "goal" :: text :: scope :: by :: _ -> Commands.goal o.root text (split_scope scope) by o.reason
-    | "add" :: id :: text :: scope :: falsifier :: register :: _ -> (
-        match parse_all o.requirements with
-        | Error error -> fail Exit_code.usage error
-        | Ok requirements ->
-            Commands.add o.root id text (split_scope scope) falsifier register requirements o.control
-              o.source o.environment o.risk)
-    | "archive" :: id :: _ -> Commands.archive o.root id o.by o.reason
-    | [ "run" ] -> Commands.run o.root o.json ~changed:o.changed ~limit:o.limit
-    | [ "map" ] -> Commands.map o.root o.json
-    | [ "next" ] -> Commands.next o.root
-    | [ "context" ] -> Commands.context o.root
-    | "waive" :: id :: _ -> Commands.waive o.root id o.by o.reason (Option.value ~default:0 o.valid_for) o.recovery
-    | "record" :: id :: authority :: _ -> Commands.record o.root id authority o.by o.outcome o.valid_for None
-    | "review-decision" :: id :: _ -> Commands.review_decision o.root id o.by o.reason o.outcome o.valid_for
-    | [ "install" ] -> Commands.install o.root
-    | [ "doctor" ] -> Doctor.doctor o.root
-    | [ "compact" ] -> Compact.run o.root
-    | [ "adopt" ] -> Adopt.run o.root
-    | [ "authorize" ] -> Commands.authorize o.root o.by o.reason
-    | [ "approve" ] -> Commands.approve o.root o.by o.reason o.commands
-    | [ "re-evaluate" ] -> Commands.re_evaluate o.root
-    | "review-source" :: id :: _ -> Commands.review_source o.root id o.by o.reason
-    | "amend" :: id :: _ ->
-        Amend.run ~root:o.root ~id ~text:o.amend_text ~scope:o.amend_scope
-          ~requirements:(if o.requirements_given then Some o.requirements else None)
-          ~control:(if o.control_given then Some o.control else None)
-          ~environment:(if o.environment_given then Some o.environment else None)
-          ~risk:(if o.risk_given then Some o.risk else None)
-          ~by:o.by ~reason:o.reason
-    | "import-adr" :: path :: _ -> Adr.import_file o.root path
-    | "import-junit" :: path :: _ -> Junit.import_file path
-    | [ "mcp" ] -> Mcp.loop ~root:o.root
-    | [ "migrate" ] -> Commands.migrate o.root o.dry_run
-    | "bundle" :: path :: _ -> Commands.bundle o.root path o.import_bundle
-    | verb :: _ -> fail Exit_code.usage ("unknown verb: " ^ verb)
+    else (
+      (* The budget of reading the subject is named by the machine before
+         any verb runs: a name that names neither a limit nor a timeout is
+         refused at the door instead of turning the subject into "absent"
+         somewhere inside a digest. *)
+      match Git.read_limits () with
+      | Error message -> fail Exit_code.internal_failure message
+      | Ok _ ->
+        match positional with
+        | [] -> Commands.map o.root false
+        | "help" :: topic :: _ -> Command_help.help (Some topic)
+        | [ "help" ] -> Command_help.help None
+        | [ "init" ] -> Commands.init o.root
+        | "goal" :: text :: scope :: by :: _ -> Commands.goal o.root text (split_scope scope) by o.reason
+        | "add" :: id :: text :: scope :: falsifier :: register :: _ -> (
+            match parse_all o.requirements with
+            | Error error -> fail Exit_code.usage error
+            | Ok requirements ->
+                Commands.add o.root id text (split_scope scope) falsifier register requirements o.control
+                  o.source o.environment o.risk)
+        | "archive" :: id :: _ -> Commands.archive o.root id o.by o.reason
+      | [ "run" ] -> Commands.run o.root o.json ~changed:o.changed ~limit:o.limit
+      | [ "map" ] -> Commands.map o.root o.json
+      | [ "next" ] -> Commands.next o.root
+      | [ "context" ] -> Commands.context o.root
+      | "waive" :: id :: _ -> Commands.waive o.root id o.by o.reason (Option.value ~default:0 o.valid_for) o.recovery
+      | "record" :: id :: authority :: _ -> Commands.record o.root id authority o.by o.outcome o.valid_for None
+      | "review-decision" :: id :: _ -> Commands.review_decision o.root id o.by o.reason o.outcome o.valid_for
+      | [ "install" ] -> Commands.install o.root
+      | [ "doctor" ] -> Doctor.doctor o.root
+      | [ "compact" ] -> Compact.run o.root
+      | [ "adopt" ] -> Adopt.run o.root
+      | [ "authorize" ] -> Commands.authorize o.root o.by o.reason
+      | [ "approve" ] -> Commands.approve o.root o.by o.reason o.commands
+      | [ "re-evaluate" ] -> Commands.re_evaluate o.root
+      | "review-source" :: id :: _ -> Commands.review_source o.root id o.by o.reason
+      | "amend" :: id :: _ ->
+          Amend.run ~root:o.root ~id ~text:o.amend_text ~scope:o.amend_scope
+            ~requirements:(if o.requirements_given then Some o.requirements else None)
+            ~control:(if o.control_given then Some o.control else None)
+            ~environment:(if o.environment_given then Some o.environment else None)
+            ~risk:(if o.risk_given then Some o.risk else None)
+            ~by:o.by ~reason:o.reason
+      | "import-adr" :: path :: _ -> Adr.import_file o.root path
+      | "import-junit" :: path :: _ -> Junit.import_file path
+      | [ "mcp" ] -> Mcp.loop ~root:o.root
+      | [ "migrate" ] -> Commands.migrate o.root o.dry_run
+      | "bundle" :: path :: _ -> Commands.bundle o.root path o.import_bundle
+      | verb :: _ -> fail Exit_code.usage ("unknown verb: " ^ verb))
   in
   exit code
