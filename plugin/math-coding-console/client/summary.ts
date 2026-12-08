@@ -24,7 +24,7 @@ export interface ClaimStateEntry {
   scopes: string[];
 }
 
-type ClaimRisk = (typeof CLAIM_RISKS)[number];
+export type ClaimRisk = (typeof CLAIM_RISKS)[number];
 
 /** One area of the project: a scope row of the shape layer. */
 export interface ScopeSummary {
@@ -54,8 +54,18 @@ export interface ProjectSummary {
 /** The change between two summaries of the same project. */
 export interface SummaryDelta {
   verdictChanged: boolean;
+  verdictFrom: Verdict;
+  verdictTo: Verdict;
   changedClaims: Array<{ id: string; from: ClaimState; to: ClaimState }>;
+  /** Claims the current snapshot reads for the first time in this session. */
+  addedClaims: string[];
+  /** Claims that left the active map since the previous snapshot. */
+  removedClaims: string[];
+  /** Claims whose named risk changed, including a risk that appeared or vanished. */
+  riskChanges: Array<{ id: string; from: ClaimRisk | null; to: ClaimRisk | null }>;
   newUncovered: string[];
+  /** Whether anything moved at all; a quiet line is not a movement. */
+  hasMovement: boolean;
 }
 
 /**
@@ -178,19 +188,46 @@ export function buildProjectSummary(snapshot: SnapshotReady): ProjectSummary {
 /**
  * The movement between two summaries.
  *
- * The delta names the claims whose state changed and the paths that became
- * uncovered. It never says why: the reason belongs to the claim, and the
- * summary of the current snapshot already carries it.
+ * The delta names the claims whose state changed, the claims that entered or
+ * left the map, the risks that changed and the paths that became uncovered.
+ * It never says why: the reason belongs to the claim, and the summary of the
+ * current snapshot already carries it.
  */
 export function summarizeDelta(previous: ProjectSummary, current: ProjectSummary): SummaryDelta {
   const before = new Map(previous.claims.map((claim) => [claim.id, claim]));
+  const after = new Map(current.claims.map((claim) => [claim.id, claim]));
   const changedClaims = current.claims
-    .filter((claim) => before.get(claim.id)?.state !== claim.state)
+    .filter((claim) => before.has(claim.id) && before.get(claim.id)?.state !== claim.state)
     .map((claim) => ({ id: claim.id, from: before.get(claim.id)?.state ?? "never-checked", to: claim.state }));
+  const addedClaims = current.claims
+    .filter((claim) => !before.has(claim.id))
+    .map((claim) => claim.id);
+  const removedClaims = previous.claims
+    .filter((claim) => !after.has(claim.id))
+    .map((claim) => claim.id);
+  const riskChanges = current.claims
+    .filter((claim) => before.get(claim.id) !== undefined && before.get(claim.id)?.risk !== claim.risk)
+    .map((claim) => ({ id: claim.id, from: before.get(claim.id)?.risk ?? null, to: claim.risk }));
   const uncoveredBefore = new Set(previous.scopes.flatMap((scope) => scope.uncovered).concat(previous.uncoveredRoot));
   const newUncovered = current.scopes
     .flatMap((scope) => scope.uncovered)
     .concat(current.uncoveredRoot)
     .filter((path) => !uncoveredBefore.has(path));
-  return { verdictChanged: previous.verdict !== current.verdict, changedClaims, newUncovered };
+  const verdictChanged = previous.verdict !== current.verdict;
+  return {
+    verdictChanged,
+    verdictFrom: previous.verdict,
+    verdictTo: current.verdict,
+    changedClaims,
+    addedClaims,
+    removedClaims,
+    riskChanges,
+    newUncovered,
+    hasMovement: verdictChanged
+      || changedClaims.length > 0
+      || addedClaims.length > 0
+      || removedClaims.length > 0
+      || riskChanges.length > 0
+      || newUncovered.length > 0,
+  };
 }

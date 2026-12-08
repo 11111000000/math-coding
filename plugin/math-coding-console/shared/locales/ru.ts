@@ -121,6 +121,27 @@ export const ru = {
     meta_line: "снимок {{time}} · рев. {{revision}} · {{generation}}",
   },
 
+  delta: {
+    title: "Движение",
+    subtitle: "с прошлого снимка этой сессии",
+    moved: "двинулось",
+    quiet_badge: "тихо",
+    verdict_change: "вердикт: {{from}} → {{to}}",
+    risk_changes: "{{count}} смен риска",
+    risk_changes_one: "{{count}} смена риска",
+    risk_changes_few: "{{count}} смены риска",
+    claims_added: "{{count}} утверждений пришли в карту",
+    claims_added_one: "{{count}} утверждение пришло в карту",
+    claims_added_few: "{{count}} утверждения пришли в карту",
+    claims_removed: "{{count}} утверждений ушли из карты",
+    claims_removed_one: "{{count}} утверждение ушло из карты",
+    claims_removed_few: "{{count}} утверждения ушли из карты",
+    risk_line: "риск: {{from}} → {{to}}",
+    added_label: "пришло",
+    removed_label: "ушло из карты",
+    scope_note: "Сравнение покрывает снимки, прочитанные этой сессией; полную историю проекта хранит след свидетельств.",
+  },
+
   shape: {
     title: "Форма проекта",
     subtitle: "Утверждения по областям, худшее состояние первым",

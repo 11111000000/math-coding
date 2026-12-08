@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 import type { SnapshotReady } from "../shared/schemas";
 import { generationName } from "../shared/schema";
 import type { AttentionModel } from "./attention";
-import type { ProjectSummary, SummaryDelta } from "./summary";
+import type { ProjectSummary } from "./summary";
 import { useT } from "./i18n";
 import { Badge, Body, Button, Card, Mono } from "./parts";
 import { stateReasonShortKey, verdictColor, verdictKey } from "./vocabulary";
@@ -16,13 +16,12 @@ import { stateReasonShortKey, verdictColor, verdictKey } from "./vocabulary";
  * do I do now?" — before any catalogue. The metadata of the observation stays
  * reachable, but folded, because it names the observer, not the next step.
  */
-export function InstrumentFrame({ theme, compact, snapshot, summary, attention, delta, onRefresh, refreshing, onRun, running, runEnabled }: {
+export function InstrumentFrame({ theme, compact, snapshot, summary, attention, onRefresh, refreshing, onRun, running, runEnabled }: {
   theme: ConsoleTheme;
   compact: boolean;
   snapshot: SnapshotReady;
   summary: ProjectSummary;
   attention: AttentionModel;
-  delta: SummaryDelta | null;
   onRefresh: () => void;
   refreshing: boolean;
   onRun: () => void;
@@ -42,12 +41,6 @@ export function InstrumentFrame({ theme, compact, snapshot, summary, attention, 
     .slice(0, 2)
     .map((item) => t("summary.reason_count", { count: item.count, reason: t(stateReasonShortKey(item.reason)) }))
     .join(" · ");
-  const deltaParts = delta
-    ? [
-      delta.changedClaims.length > 0 ? t("summary.delta_changed", { count: delta.changedClaims.length }) : "",
-      delta.newUncovered.length > 0 ? t("summary.delta_uncovered", { count: delta.newUncovered.length }) : "",
-    ].filter((part) => part !== "").join(" · ")
-    : "";
   return (
     <Card theme={theme} compact={compact}>
       <View style={{ flexDirection: compact ? "column" : "row", gap: 14, alignItems: compact ? "stretch" : "flex-start" }}>
@@ -75,7 +68,6 @@ export function InstrumentFrame({ theme, compact, snapshot, summary, attention, 
           ) : summary.verdict === "green" ? (
             <Body theme={theme} muted>{t("summary.reason_empty")}</Body>
           ) : null}
-          {delta && <Body theme={theme} muted lines={1}>{deltaParts === "" ? t("summary.delta_quiet") : deltaParts}</Body>}
         </View>
         <View style={{ flexDirection: "row", gap: 7, alignItems: "center" }}>
           <Button theme={theme} compact label={refreshing ? t("panel.refreshing") : t("common.refresh")} icon="RefreshCw" onPress={onRefresh} disabled={refreshing || running} />

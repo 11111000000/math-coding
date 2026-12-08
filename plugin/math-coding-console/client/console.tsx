@@ -15,6 +15,7 @@ import { AttentionView } from "./attention-view";
 import { ClaimsView } from "./claims";
 import { CoverageView } from "./coverage";
 import { ClaimDetailView } from "./detail";
+import { DeltaView } from "./delta-view";
 import { EvidenceView } from "./evidence";
 import { FilePreview } from "./file-preview";
 import { InstrumentFrame } from "./frame";
@@ -247,8 +248,9 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
           <View style={{ flex: 1 }}>
             <ScrollView nestedScrollEnabled contentContainerStyle={{ padding: compact ? 10 : 16, gap: 10 }}>
               {summary && (
-                <InstrumentFrame theme={theme} compact={compact} snapshot={snapshot} summary={summary} attention={attention} delta={delta} onRefresh={refresh} refreshing={snapshotQuery.isFetching} onRun={() => setConfirmRun(true)} running={run.isPending} runEnabled={runEnabled} />
+                <InstrumentFrame theme={theme} compact={compact} snapshot={snapshot} summary={summary} attention={attention} onRefresh={refresh} refreshing={snapshotQuery.isFetching} onRun={() => setConfirmRun(true)} running={run.isPending} runEnabled={runEnabled} />
               )}
+              {view === "attention" && delta && <DeltaView theme={theme} compact={compact} delta={delta} />}
               <PermissionsCard theme={theme} compact={compact} runEnabled={runEnabled} decisionsEnabled={decisionsEnabled} onOpenSettings={openSettings} />
               <Segmented theme={theme} options={views} value={view} onChange={(value) => { setView(value); if (value !== "catalog") setShowScopeGraph(false); }} />
               {view === "attention" && queue && briefContext && (

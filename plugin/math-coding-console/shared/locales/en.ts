@@ -112,6 +112,24 @@ export const en = {
     meta_line: "snapshot {{time}} · rev {{revision}} · {{generation}}",
   },
 
+  delta: {
+    title: "Movement",
+    subtitle: "since the previous snapshot of this session",
+    moved: "moved",
+    quiet_badge: "quiet",
+    verdict_change: "verdict: {{from}} → {{to}}",
+    risk_changes: "{{count}} risk changes",
+    risk_changes_one: "{{count}} risk change",
+    claims_added: "{{count}} claims joined the map",
+    claims_added_one: "{{count}} claim joined the map",
+    claims_removed: "{{count}} claims left the map",
+    claims_removed_one: "{{count}} claim left the map",
+    risk_line: "risk: {{from}} → {{to}}",
+    added_label: "joined",
+    removed_label: "left the map",
+    scope_note: "The comparison covers the snapshots this session read; the evidence trail keeps the full history of the project.",
+  },
+
   shape: {
     title: "Project shape",
     subtitle: "Claims by area, worst state first",
