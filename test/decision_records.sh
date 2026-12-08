@@ -55,10 +55,12 @@ expect '2026-12-03-v730-release-scope.md' \
   '# ADR: the scope of v7.3.0' '^Accepted for release preparation\.'
 expect '2026-12-03-verifier-strength-and-control-twin.md' \
   '# ADR: the declared strength of a verifier and the control twin' '^Proposed\.'
+expect '2026-12-07-claim-budget-50.md' \
+  '# ADR: the budget of the active map rises to 50' '^Accepted\.'
 
 # The record grows only through a decision: a file the check does not know is
 # a decision nobody declared, and the fixture follows the rule it proves.
-expected=' 2026-11-26-risk-scaled-method.md 2026-11-28-console-aspect-verifiers.md 2026-11-28-killed-step-is-not-a-broken-subject.md 2026-11-28-parallel-claims.md 2026-12-02-claim-budget.md 2026-12-03-v730-release-scope.md 2026-12-03-verifier-strength-and-control-twin.md '
+expected=' 2026-11-26-risk-scaled-method.md 2026-11-28-console-aspect-verifiers.md 2026-11-28-killed-step-is-not-a-broken-subject.md 2026-11-28-parallel-claims.md 2026-12-02-claim-budget.md 2026-12-03-v730-release-scope.md 2026-12-03-verifier-strength-and-control-twin.md 2026-12-07-claim-budget-50.md '
 known=0
 for path in "$RECORDS"/*.md; do
   [ -f "$path" ] || continue
@@ -70,8 +72,8 @@ for path in "$RECORDS"/*.md; do
       fail "the record grew a file the check does not know: $name" ;;
   esac
 done
-[ "$known" -eq 7 ] ||
-  fail "the record holds $known known decisions, not the seven it promised"
+[ "$known" -eq 8 ] ||
+  fail "the record holds $known known decisions, not the eight it promised"
 
 if [ "$failures" -ne 0 ]; then
   printf 'decision-records: %d failure(s)\n' "$failures" >&2
