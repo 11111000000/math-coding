@@ -50,6 +50,12 @@
  (libraries mathc_test_helpers mathcoding_adapter))
 
 (test
+ (name git_limits)
+ (modules git_limits)
+ (libraries mathc_test_helpers mathcoding_adapter)
+ (deps %{exe:../bin/mathc.exe}))
+
+(test
  (name mcp)
  (modules mcp)
  (libraries mathc_test_helpers mathcoding_adapter)
