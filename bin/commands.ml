@@ -415,54 +415,5 @@ let review_source root id by reason =
    human action: the agent surface does not move the journals of a project. *)
 let migrate root dry_run = Migrate.run root dry_run
 
-(* A bundle is the portable form of a project's evidence: the specification,
-   the evidence trail, and the environment and tool that produced it. It is
-   enough to move a project's evidence between machines; it is not a proof
-   that the environment is the same, and the map still says when it is not. *)
-let bundle root path import_bundle =
-  if import_bundle then
-    let text = Io.read_file path in
-    match Yojson.Safe.from_string text with
-    | exception Yojson.Json_error error -> fail Exit_code.usage ("the bundle is not readable: " ^ error)
-    | json -> (
-        match json with
-        | `Assoc fields ->
-            let version = match List.assoc_opt "schema_version" fields with Some (`Int v) -> v | _ -> 0 in
-            if version <> Spec.version then
-              fail Exit_code.usage "the bundle is not of the version of this method"
-            else
-              let spec_json = match List.assoc_opt "spec" fields with Some json -> json | None -> `Null in
-              let evidence_json = match List.assoc_opt "evidence" fields with Some (`List items) -> items | _ -> [] in
-              (match Spec.parse_json spec_json, evidence_json with
-               | Error error, _ -> fail Exit_code.usage ("the bundle specification is not readable: " ^ error)
-               | Ok spec, items ->
-                   let rec read_evidence acc = function
-                     | [] -> Ok (List.rev acc)
-                     | item :: rest -> (
-                         match Evidence.of_json item with
-                         | Ok record -> read_evidence (record :: acc) rest
-                         | Error error -> Error error)
-                   in
-                   (match read_evidence [] items with
-                    | Error error -> fail Exit_code.usage ("the bundle evidence is not readable: " ^ error)
-                    | Ok evidence ->
-                        Project.save_spec root spec;
-                        Trail.write root evidence;
-                        Printf.printf "bundle imported: %d record(s)\n" (List.length evidence);
-                        0))
-        | _ -> fail Exit_code.usage "the bundle is not an object")
-  else (
-    let spec = load root in
-    match Trail.read root with
-    | Error error -> fail Exit_code.internal_failure error
-    | Ok journal ->
-        let json =
-          `Assoc
-            [ "schema_version", `Int Spec.version;
-              "spec", Spec.to_json spec;
-              "evidence", `List (List.map (fun record -> Evidence.to_json record) journal.records);
-              "generated_at", `Int (Execution.now ()) ]
-        in
-        Io.write_atomic path (Yojson.Safe.pretty_to_string json ^ "\n");
-        Printf.printf "bundle written: %s\n" path;
-        0)
+let bundle root path import_bundle merge_bundle =
+  Bundle.run root path ~import:import_bundle ~merge:merge_bundle

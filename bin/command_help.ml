@@ -22,7 +22,7 @@ let command_help = function
   | "amend" -> "amend ID [--text TEXT] [--scope PATHS] [--requirement verifier:CMD|review:WHO] [--control CMD] [--environment ENV] [--risk low|medium|high] --by WHO --reason WHY: edit the named fields of a claim with an owner and a reason, instead of editing spec.json by hand. The definition digest moves, so the evidence of the claim is stale and a run has to answer again. An archived claim is not amended: a new claim carries the change."
   | "mcp" -> "mcp: serve the JSON-RPC tool surface over stdio."
   | "archive" -> "archive ID --by WHO --reason WHY: move a claim out of the active map and run. The claim stays in spec.json as history."
-  | "bundle" -> "bundle FILE [--import]: export the specification and evidence trail to a portable JSON bundle, or import them into a project."
+  | "bundle" -> "bundle FILE [--import | --merge]: export the specification and evidence trail to a portable JSON bundle, import them into a project, or merge only the evidence that answers the current specification."
   | "migrate" -> "migrate [--dry-run]: move a project of the previous version of the format to the version of this method. It reads the specification and the journals of the previous version and writes the ones of this version; the files of the previous version stay where they are. The tool of a record stays the tool that wrote it. The claims of a migrated project have to be checked again, because the definition of a claim now names its risk and lifecycle: mathc run. Exit 0 when the project is migrated, 2 when it cannot be migrated."
   | _ -> ""
 
@@ -52,7 +52,7 @@ The budget of the workers:
 
 Lifecycle:
   mathc archive ID --by WHO --reason WHY
-  mathc bundle FILE [--import]
+  mathc bundle FILE [--import | --merge]
 
 Sources and evidence:
   mathc import-adr PATH | mathc import-junit PATH

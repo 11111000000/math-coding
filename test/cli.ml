@@ -106,6 +106,113 @@ let () =
 
 let () =
   with_repo (fun root ->
+      expect root "init" 0;
+      expect root "goal \"the base evidence is portable\" subject.txt owner" 0;
+      write root "subject.txt" "expected\n";
+      expect root "add sample \"the subject is expected\" subject.txt \"the subject is not expected\" fact --requirement \"verifier:grep -q expected subject.txt\" --control \"printf broken > subject.txt\"" 0;
+      expect root "run" 0;
+      let bundle = Filename.concat root "bundle.json" in
+      expect root ("bundle " ^ Filename.quote bundle) 0;
+      with_repo (fun other ->
+          expect other "init" 0;
+          expect other "goal \"only the current specification decides\" subject.txt owner" 0;
+          write other "subject.txt" "expected\n";
+          expect other "add sample \"the subject is expected\" subject.txt \"the subject is not expected\" fact --requirement \"verifier:grep -q expected subject.txt\" --control \"printf broken > subject.txt\"" 0;
+          expect other "add extra \"the subject says one more thing\" subject.txt \"the subject says one less thing\" fact --requirement \"verifier:grep -q expected subject.txt\" --control \"printf broken > subject.txt\"" 0;
+          let merged = run other ("bundle " ^ Filename.quote bundle ^ " --merge") in
+          check "a merged bundle keeps the current specification"
+            (merged.code = 0 && contains merged.stdout "bundle merged: 1 record(s)");
+          let map = run other "map --json" in
+          let json = Yojson.Safe.from_string map.stdout in
+          check "a merged bundle does not answer a claim the specification added"
+            (state_of_map json "sample" = "holds" && state_of_map json "extra" = "never-checked");
+          check "a merged bundle leaves one record in the trail"
+            (List.length (trail_records other) = 1);
+          let merged_again = run other ("bundle " ^ Filename.quote bundle ^ " --merge") in
+          check "a merged bundle does not append the same record twice"
+            (merged_again.code = 0
+             && contains merged_again.stdout "1 duplicate(s)"
+             && List.length (trail_records other) = 1);
+          let partial = run other "run --changed" in
+          check "a partial run pays only for the claim the merge did not answer"
+            (partial.code = 0 && contains partial.stdout "partial run: 1 of 2 claim(s) executed");
+          let green = run other "map --json" in
+          let green_json = Yojson.Safe.from_string green.stdout in
+          check "a merged bundle plus a partial run reaches the same green map"
+            (green.code = 0 && field "verdict" green_json = Some (`String "green")));
+      print_endline "bundle-merge: PASS")
+
+let () =
+  with_repo (fun root ->
+      expect root "init" 0;
+      expect root "goal \"the bundle refuses modes that disagree\" subject.txt owner" 0;
+      write root "subject.txt" "expected\n";
+      expect root "add sample \"the subject is expected\" subject.txt \"the subject is not expected\" fact --requirement \"verifier:grep -q expected subject.txt\" --control \"printf broken > subject.txt\"" 0;
+      expect root "run" 0;
+      let bundle = Filename.concat root "bundle.json" in
+      expect root ("bundle " ^ Filename.quote bundle) 0;
+      with_repo (fun other ->
+          expect other "init" 0;
+          expect other "goal \"the current project has another claim\" subject.txt owner" 0;
+          write other "subject.txt" "expected\n";
+          expect other "add other \"the subject is expected\" subject.txt \"the subject is not expected\" fact --requirement \"verifier:grep -q expected subject.txt\" --control \"printf broken > subject.txt\"" 0;
+          let conflict = run other ("bundle " ^ Filename.quote bundle ^ " --import --merge") in
+          check "a bundle refuses import and merge at once"
+            (conflict.code = 2 && contains conflict.stderr "choose one bundle mode");
+          let skipped = run other ("bundle " ^ Filename.quote bundle ^ " --merge") in
+          check "a merge skips a record whose claim the specification does not carry"
+            (skipped.code = 0
+             && contains skipped.stdout "1 unknown claim(s)"
+             && List.length (trail_records other) = 0);
+          let map = run other "map --json" in
+          check "a skipped record does not answer the claim of the current project"
+            (state_of_map (Yojson.Safe.from_string map.stdout) "other" = "never-checked"));
+      print_endline "bundle-merge-rejecting: PASS")
+
+let () =
+  let write_project root record =
+    let spec = { goal = Some { text = "the journal decides"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None };
+                 claims = [ Helpers.claim ]; environment = None } in
+    write root "spec.json" (Yojson.Safe.pretty_to_string (Spec.to_json spec));
+    Io.mkdir_p (Filename.concat root ".math/v7");
+    write root ".math/v7/evidence.jsonl"
+      (Yojson.Safe.to_string (Evidence.to_json record) ^ "\n")
+  in
+  let write_bundle root record =
+    let spec = { goal = Some { text = "the journal decides"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None };
+                 claims = [ Helpers.claim ]; environment = None } in
+    write root "bundle.json"
+      (Yojson.Safe.pretty_to_string
+         (`Assoc
+            [ "schema_version", `Int Spec.version;
+              "spec", Spec.to_json spec;
+              "evidence", `List [ Evidence.to_json record ] ]))
+  in
+  with_repo (fun root ->
+      let bundled = Helpers.evidence Helpers.claim in
+      let same_time = { bundled with outcome = Fail } in
+      write_project root same_time;
+      write_bundle root bundled;
+      let conflict = run root "bundle bundle.json --merge" in
+      check "a merge refuses two observations of one binding and time"
+        (conflict.code = 2
+         && contains conflict.stderr "conflicts with a record"
+         && List.length (trail_records root) = 1);
+      print_endline "bundle-merge-conflict: PASS");
+  with_repo (fun root ->
+      let bundled = Helpers.evidence Helpers.claim in
+      let newer = { bundled with issued_at = 2; outcome = Fail } in
+      write_project root newer;
+      write_bundle root bundled;
+      let superseded = run root "bundle bundle.json --merge" in
+      check "a merge does not bury a newer local observation"
+        (superseded.code = 0
+         && contains superseded.stdout "1 superseded record(s)"
+         && List.length (trail_records root) = 1);
+      print_endline "bundle-merge-superseded: PASS")
+
+let () =
+  with_repo (fun root ->
       let help = run root "--help" in
       check "help is available before project setup"
         (help.code = 0 && contains help.stdout "review-source" && contains help.stdout "./install.sh");
