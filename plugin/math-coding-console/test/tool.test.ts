@@ -27,7 +27,6 @@ test("the frame names the program that produced the map", async () => {
     compact: false,
     snapshot: data,
     summary,
-    delta: null,
     attention: model,
     onRefresh: () => undefined,
     refreshing: false,
