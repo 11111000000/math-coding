@@ -84,6 +84,14 @@ let () =
             | _ -> false);
       expect root "run --all" 0;
       expect root "activate sample --by owner --reason \"the claim belongs to the ordinary gate again\"" 0;
+      let activated = run root "map --json" in
+      let activated_json = Yojson.Safe.from_string activated.stdout in
+      check "activation makes the evidence of a dormant claim stale"
+        (match field "states" activated_json with
+         | Some (`List [ `Assoc fields ]) ->
+             List.exists (fun (key, value) -> key = "state" && value = `String "outdated") fields
+             && List.exists (fun (key, value) -> key = "reason" && value = `String "definition-changed") fields
+         | _ -> false);
       expect root "run" 0;
       print_endline "dormant-lifecycle: PASS")
 
