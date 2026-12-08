@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import { buildAttentionModel } from "../client/attention";
+import { buildProjectSummary } from "../client/summary";
 import { mapSchema } from "../shared/domain";
 import { rpcSchemas } from "../shared/schemas";
 import { claim, evidence, map, snapshot, theme, unknownTool } from "./fixtures";
@@ -20,10 +21,13 @@ test("the frame names the program that produced the map", async () => {
   const { InstrumentFrame } = await import("../client/frame");
   const data = snapshot();
   const model = buildAttentionModel(data, 1_000);
+  const summary = buildProjectSummary(data);
   const markup = renderWithHost(createElement(InstrumentFrame, {
     theme,
     compact: false,
     snapshot: data,
+    summary,
+    delta: null,
     attention: model,
     onRefresh: () => undefined,
     refreshing: false,

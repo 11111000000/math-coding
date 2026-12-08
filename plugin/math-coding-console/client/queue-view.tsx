@@ -92,7 +92,7 @@ export function QueueView({ theme, compact, queue, context, onOpenFile, onSelect
           </View>
         ) : (
           <View style={{ gap: 10 }}>
-            {queue.items.map((item) => (
+            {queue.items.map((item, index) => (
               <QueueItemCard
                 key={item.id}
                 theme={theme}
@@ -100,6 +100,7 @@ export function QueueView({ theme, compact, queue, context, onOpenFile, onSelect
                 item={item}
                 action={primaryActionForClaim(actions, item.claimIds[0] ?? "")}
                 decisionsEnabled={decisionsEnabled}
+                initiallyExpanded={index === 0}
                 onOpenFile={onOpenFile}
                 onSelect={onSelect}
                 onTakeAction={onTakeAction}
@@ -193,41 +194,31 @@ export function QueueView({ theme, compact, queue, context, onOpenFile, onSelect
   );
 }
 
-function QueueItemCard({ theme, compact, item, action, decisionsEnabled, onOpenFile, onSelect, onTakeAction, onCopyBrief }: {
+function QueueItemCard({ theme, compact, item, action, decisionsEnabled, initiallyExpanded = false, onOpenFile, onSelect, onTakeAction, onCopyBrief }: {
   theme: ConsoleTheme;
   compact: boolean;
   item: HumanQueueItem;
   action: HumanAction | undefined;
   decisionsEnabled: boolean;
+  initiallyExpanded?: boolean;
   onOpenFile: (path: string) => void;
   onSelect: (selection: GraphSelection) => void;
   onTakeAction: (action: HumanAction) => void;
   onCopyBrief: (item: HumanQueueItem) => void;
 }) {
   const t = useT();
+  const [expanded, setExpanded] = useState(initiallyExpanded);
   return (
-    <View style={{ borderWidth: 1, borderColor: theme.colors.statusWarning, borderRadius: 10, padding: compact ? 12 : 14, gap: 9 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
+    <View style={{ borderWidth: 1, borderColor: theme.colors.statusWarning, borderRadius: 10, padding: compact ? 10 : 12, gap: 7 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5, alignItems: "center" }}>
         <Badge theme={theme} label={t("queue.needs_you")} tone="warn" icon="UserRoundCheck" />
-        {item.attention.states.map((state) => <Badge key={state} theme={theme} label={t(claimStateKey(state))} color={claimStateColor(theme, state)} icon={claimStateIcon(state)} />)}
-        {attentionReasonCodes(item.attention.reasons).map((reason) => <Badge key={reason} theme={theme} label={t(stateReasonKey(reason))} tone={stateReasonTone(reason)} />)}
+        {item.attention.states.slice(0, 2).map((state) => <Badge key={state} theme={theme} label={t(claimStateKey(state))} color={claimStateColor(theme, state)} icon={claimStateIcon(state)} />)}
+        {attentionReasonCodes(item.attention.reasons).slice(0, 1).map((reason) => <Badge key={reason} theme={theme} label={t(stateReasonKey(reason))} tone={stateReasonTone(reason)} />)}
       </View>
-      <Text style={{ color: theme.colors.foreground, fontSize: 15, fontWeight: "700" }}>{t(item.title)}</Text>
-      {item.expectation.length > 0 && <QueueLine theme={theme} label={t("queue.expected")}>{item.expectation}</QueueLine>}
-      {item.conditions.length > 0 && (
-        <View style={{ gap: 3 }}>
-          <Text style={{ color: theme.colors.foregroundMuted, fontSize: 10, fontWeight: "700", textTransform: "uppercase" }}>{t("queue.how_checked")}</Text>
-          {item.conditions.map((condition) => <ConditionLine key={condition.path} theme={theme} condition={condition} />)}
-        </View>
-      )}
-      <QueueLine theme={theme} label={t("queue.reason")}>{attentionReasonText(item.attention.reasons, t)}</QueueLine>
+      <Text numberOfLines={1} style={{ color: theme.colors.foreground, fontSize: 14, fontWeight: "700" }}>{t(item.title)}</Text>
       <QueueLine theme={theme} label={t("queue.your_decision")} emphasis>{t(item.attention.humanQuestion)}</QueueLine>
-      <QueueLine theme={theme} label={t("queue.why_needs_you")}>{t(item.attention.why)}</QueueLine>
-      <QueueLine theme={theme} label={t("queue.agent_may")}>{t(item.attention.agentMay)}</QueueLine>
-      <QueueLine theme={theme} label={t("queue.agent_must_not")}>{t(item.attention.agentMustNot)}</QueueLine>
-      <QueueLine theme={theme} label={t("queue.next_safe_step")}>{t(item.attention.suggestedAction)}</QueueLine>
-      {action ? (
-        <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+        {action ? (
           <Button
             theme={theme}
             compact
@@ -236,18 +227,38 @@ function QueueItemCard({ theme, compact, item, action, decisionsEnabled, onOpenF
             onPress={() => onTakeAction(action)}
             disabled={!decisionsEnabled}
           />
-          {!decisionsEnabled && (
-            <Body theme={theme} muted>{t("permissions.decisions_closed")}</Body>
-          )}
-        </View>
-      ) : (
-        <Note theme={theme} tone="neutral">{manualNote(item, t)}</Note>
-      )}
-      <FileButtons theme={theme} paths={item.files} onOpenFile={onOpenFile} />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
-        {item.claimIds[0] && <Button theme={theme} compact label={t("common.inspect")} icon="Search" onPress={() => onSelect({ claimId: item.claimIds[0]! })} />}
-        <Button theme={theme} compact label={t("queue.copy_brief")} icon="Clipboard" onPress={() => onCopyBrief(item)} />
+        ) : null}
+        <Button
+          theme={theme}
+          compact
+          label={expanded ? t("common.close") : t("common.inspect")}
+          icon={expanded ? "ChevronUp" : "ChevronDown"}
+          onPress={() => setExpanded(!expanded)}
+        />
       </View>
+      {!decisionsEnabled && action && <Body theme={theme} muted lines={1}>{t("permissions.decisions_closed")}</Body>}
+      {expanded && (
+        <View style={{ gap: 8, paddingTop: 2 }}>
+          {item.expectation.length > 0 && <QueueLine theme={theme} label={t("queue.expected")}>{item.expectation}</QueueLine>}
+          {item.conditions.length > 0 && (
+            <View style={{ gap: 3 }}>
+              <Text style={{ color: theme.colors.foregroundMuted, fontSize: 10, fontWeight: "700", textTransform: "uppercase" }}>{t("queue.how_checked")}</Text>
+              {item.conditions.map((condition) => <ConditionLine key={condition.path} theme={theme} condition={condition} />)}
+            </View>
+          )}
+          <QueueLine theme={theme} label={t("queue.reason")}>{attentionReasonText(item.attention.reasons, t)}</QueueLine>
+          <QueueLine theme={theme} label={t("queue.why_needs_you")}>{t(item.attention.why)}</QueueLine>
+          <QueueLine theme={theme} label={t("queue.agent_may")}>{t(item.attention.agentMay)}</QueueLine>
+          <QueueLine theme={theme} label={t("queue.agent_must_not")}>{t(item.attention.agentMustNot)}</QueueLine>
+          <QueueLine theme={theme} label={t("queue.next_safe_step")}>{t(item.attention.suggestedAction)}</QueueLine>
+          {!action && <Note theme={theme} tone="neutral">{manualNote(item, t)}</Note>}
+          <FileButtons theme={theme} paths={item.files} onOpenFile={onOpenFile} />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+            {item.claimIds[0] && <Button theme={theme} compact label={t("common.inspect")} icon="Search" onPress={() => onSelect({ claimId: item.claimIds[0]! })} />}
+            <Button theme={theme} compact label={t("queue.copy_brief")} icon="Clipboard" onPress={() => onCopyBrief(item)} />
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -310,8 +321,8 @@ function ManualStepsCard({ theme, compact, actions, decisionsEnabled, onTakeActi
                 {action.claimId && <Badge theme={theme} label={action.claimId} icon="Target" />}
                 {action.authority && <Badge theme={theme} label={t("queue.review_authority", { authority: action.authority })} />}
               </View>
-              <Text style={{ color: theme.colors.foreground, fontSize: 13, fontWeight: "700" }}>{t(action.title)}</Text>
-              <Body theme={theme} muted lines={4}>{t(action.detail)}</Body>
+              <Text numberOfLines={1} style={{ color: theme.colors.foreground, fontSize: 13, fontWeight: "700" }}>{t(action.title)}</Text>
+              <Body theme={theme} muted lines={2}>{t(action.detail)}</Body>
               <Button
                 theme={theme}
                 compact
@@ -382,7 +393,7 @@ function RetirementCard({ theme, compact, retirement, actions, decisionsEnabled,
                   {candidate.risk && <Badge theme={theme} label={candidate.risk} tone="neutral" icon="ShieldAlert" />}
                 </View>
                 {candidate.expectation.length > 0 && (
-                  <Body theme={theme} muted lines={3}>{candidate.expectation}</Body>
+                  <Body theme={theme} muted lines={2}>{candidate.expectation}</Body>
                 )}
                 {step && (
                   <Button

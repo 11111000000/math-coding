@@ -120,6 +120,38 @@ export function stateReasonKey(reason?: StateReason): MessageKey {
 }
 
 /**
+ * The short word of a reason, for the one line that says why the verdict is
+ * not a plain green.
+ *
+ * The short word never replaces the sentence: the sentence belongs to the
+ * claim, the short word belongs to the summary. A reason the map does not
+ * report keeps the word of the unknown, so the line never invents a cause.
+ */
+const REASON_SHORT_KEYS: Record<StateReason, MessageKey> = {
+  current: "summary.reason_current",
+  "never-checked": "summary.reason_never_checked",
+  "source-changed": "summary.reason_source_changed",
+  "materials-changed": "summary.reason_materials_changed",
+  "definition-changed": "summary.reason_definition_changed",
+  "verifier-changed": "summary.reason_verifier_changed",
+  "environment-changed": "summary.reason_environment_changed",
+  expired: "summary.reason_expired",
+  "not-run": "summary.reason_not_run",
+  inconclusive: "summary.reason_inconclusive",
+  "infrastructure-error": "summary.reason_infrastructure_error",
+  refuted: "summary.reason_refuted",
+  waived: "summary.reason_waived",
+  "tool-changed": "summary.reason_tool_changed",
+  observed: "summary.reason_observed",
+  "not-checkable": "summary.reason_not_checkable",
+};
+
+/** The key of the short word of a reason. */
+export function stateReasonShortKey(reason?: StateReason): MessageKey {
+  return reason === undefined ? "summary.reason_unknown" : REASON_SHORT_KEYS[reason];
+}
+
+/**
  * The tone of the reason of a state.
  *
  * The reason `tool-changed` is an information: the claim still holds, and the

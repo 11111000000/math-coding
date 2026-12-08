@@ -79,7 +79,9 @@ test("the console panel renders with the browser host", () => {
   );
   assert.ok(markup.length > 500, `the panel rendered too little content: ${String(markup.length)}`);
   assert.ok(markup.includes("test the plugin"), "the goal of the project is missing");
-  assert.ok(markup.includes("Queue"), "the queue view is missing");
+  assert.ok(markup.includes("Now"), "the now view is missing");
+  assert.ok(markup.includes("Shape"), "the shape view is missing");
+  assert.ok(markup.includes("Catalog"), "the catalog view is missing");
   assert.ok(markup.includes("Your queue"), "the human queue is missing");
 });
 

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { preferencesDefinition, rpcSchemas } from "../shared/schemas";
 import type { ConsoleTheme } from "../shared/theme";
@@ -29,18 +29,21 @@ import { previewIsOpen } from "./preview-target";
 import { QueueView } from "./queue-view";
 import { RunConfirmation } from "./run-confirmation";
 import { runScale } from "./run-scale";
+import { ShapeView } from "./shape-view";
+import { buildProjectSummary, summarizeDelta, type ProjectSummary, type SummaryDelta } from "./summary";
 import { verdictKey } from "./vocabulary";
 
 const VIEWS = [
-  { value: "attention", labelKey: "panel.tab_queue", icon: "UserRoundCheck" },
-  { value: "explore", labelKey: "panel.tab_explore", icon: "Search" },
-  { value: "evidence", labelKey: "panel.tab_evidence", icon: "History" },
+  { value: "attention", labelKey: "panel.tab_now", icon: "UserRoundCheck" },
+  { value: "shape", labelKey: "panel.tab_shape", icon: "FolderTree" },
+  { value: "catalog", labelKey: "panel.tab_catalog", icon: "Boxes" },
 ] as const;
 
-const EXPLORE_VIEWS = [
+const CATALOG_VIEWS = [
   { value: "claims", labelKey: "panel.tab_claims", icon: "Boxes" },
   { value: "proof", labelKey: "panel.tab_proof", icon: "Workflow" },
   { value: "scope", labelKey: "panel.tab_scope", icon: "FolderTree" },
+  { value: "evidence", labelKey: "panel.tab_evidence", icon: "History" },
 ] as const;
 
 export interface ConsolePanelProps {
@@ -61,13 +64,15 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
   const applyDecision = useRpc(rpcSchemas.humanDecision);
   const settings = useSettings(preferencesDefinition);
   const [view, setView] = useState("attention");
-  const [exploreView, setExploreView] = useState("claims");
+  const [catalogView, setCatalogView] = useState("claims");
   const [showScopeGraph, setShowScopeGraph] = useState(false);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<GraphSelection | null>(null);
   const [confirmRun, setConfirmRun] = useState(false);
   const [decision, setDecision] = useState<{ action: HumanAction; values: HumanActionValues } | null>(null);
   const [previewPath, setPreviewPath] = useState<string | null>(null);
+  const [delta, setDelta] = useState<SummaryDelta | null>(null);
+  const lastSummary = useRef<ProjectSummary | null>(null);
   const autoRefreshSeconds = settings.status === "ready" ? settings.values?.autoRefreshSeconds ?? 0 : 0;
   const decisionsEnabled = settings.status === "ready" ? settings.values?.allowHumanDecisions ?? null : null;
   const run = useMutation({
@@ -122,6 +127,12 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
   const attention = useMemo(() => snapshot ? buildAttentionModel(snapshot, canonicalNow) : undefined, [snapshot, canonicalNow]);
   const briefContext = useMemo(() => snapshot && attention ? attentionContext(snapshot, attention) : undefined, [snapshot, attention]);
   const scale = useMemo(() => snapshot ? runScale(snapshot) : undefined, [snapshot]);
+  const summary = useMemo(() => snapshot ? buildProjectSummary(snapshot) : undefined, [snapshot]);
+  useEffect(() => {
+    if (!summary) return;
+    if (lastSummary.current) setDelta(summarizeDelta(lastSummary.current, summary));
+    lastSummary.current = summary;
+  }, [summary]);
   /**
    * The newest evidence of every condition of every claim.
    *
@@ -212,7 +223,7 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
   const snapshotError = snapshotQuery.error ? String(snapshotQuery.error) : null;
   const workspaceBusy = snapshotError?.includes("busy") ?? false;
   const views = VIEWS.map((option) => ({ value: option.value, label: t(option.labelKey), icon: option.icon }));
-  const exploreViews = EXPLORE_VIEWS.map((option) => ({ value: option.value, label: t(option.labelKey), icon: option.icon }));
+  const catalogViews = CATALOG_VIEWS.map((option) => ({ value: option.value, label: t(option.labelKey), icon: option.icon }));
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.surface0 }}>
       {snapshotQuery.isPending ? (
@@ -235,9 +246,11 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
         <View style={{ flex: 1, flexDirection: compact ? "column" : "row" }}>
           <View style={{ flex: 1 }}>
             <ScrollView nestedScrollEnabled contentContainerStyle={{ padding: compact ? 10 : 16, gap: 10 }}>
-              <InstrumentFrame theme={theme} compact={compact} snapshot={snapshot} attention={attention} onRefresh={refresh} refreshing={snapshotQuery.isFetching} onRun={() => setConfirmRun(true)} running={run.isPending} runEnabled={runEnabled} />
+              {summary && (
+                <InstrumentFrame theme={theme} compact={compact} snapshot={snapshot} summary={summary} attention={attention} delta={delta} onRefresh={refresh} refreshing={snapshotQuery.isFetching} onRun={() => setConfirmRun(true)} running={run.isPending} runEnabled={runEnabled} />
+              )}
               <PermissionsCard theme={theme} compact={compact} runEnabled={runEnabled} decisionsEnabled={decisionsEnabled} onOpenSettings={openSettings} />
-              <Segmented theme={theme} options={views} value={view} onChange={(value) => { setView(value); if (value !== "explore") setShowScopeGraph(false); }} />
+              <Segmented theme={theme} options={views} value={view} onChange={(value) => { setView(value); if (value !== "catalog") setShowScopeGraph(false); }} />
               {view === "attention" && queue && briefContext && (
                 <>
                   <QueueView
@@ -256,24 +269,27 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
                   <AttentionView theme={theme} compact={compact} model={attention} context={briefContext} onSelect={setSelected} onRun={() => setConfirmRun(true)} runEnabled={runEnabled === true} />
                 </>
               )}
-              {view === "explore" && (
+              {view === "shape" && summary && (
+                <ShapeView theme={theme} compact={compact} snapshot={snapshot} summary={summary} onSelect={setSelected} />
+              )}
+              {view === "catalog" && (
                 <>
                   <Segmented
                     theme={theme}
-                    options={exploreViews}
-                    value={exploreView}
-                    onChange={(value) => { setExploreView(value); setShowScopeGraph(false); }}
+                    options={catalogViews}
+                    value={catalogView}
+                    onChange={(value) => { setCatalogView(value); setShowScopeGraph(false); }}
                   />
-                  {exploreView === "claims" && <ClaimsView theme={theme} compact={compact} snapshot={snapshot} onSelect={setSelected} />}
-                  {exploreView === "proof" && <GraphView theme={theme} compact={compact} snapshot={snapshot} mode="proof" expanded={expanded} onToggleClaim={toggleClaim} selected={selected} onSelect={setSelected} />}
-                  {exploreView === "scope" && (
+                  {catalogView === "claims" && <ClaimsView theme={theme} compact={compact} snapshot={snapshot} onSelect={setSelected} />}
+                  {catalogView === "proof" && <GraphView theme={theme} compact={compact} snapshot={snapshot} mode="proof" expanded={expanded} onToggleClaim={toggleClaim} selected={selected} onSelect={setSelected} />}
+                  {catalogView === "scope" && (
                     showScopeGraph
                       ? <GraphView theme={theme} compact={compact} snapshot={snapshot} mode="scope" expanded={expanded} onToggleClaim={toggleClaim} selected={selected} onSelect={setSelected} onClose={() => setShowScopeGraph(false)} />
                       : <CoverageView theme={theme} compact={compact} snapshot={snapshot} onSelect={setSelected} onOpenScope={() => setShowScopeGraph(true)} />
                   )}
+                  {catalogView === "evidence" && <EvidenceView theme={theme} compact={compact} snapshot={snapshot} />}
                 </>
               )}
-              {view === "evidence" && <EvidenceView theme={theme} compact={compact} snapshot={snapshot} />}
             </ScrollView>
           </View>
           {selected && (
