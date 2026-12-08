@@ -20,6 +20,7 @@ async function main() {
     { AttentionView },
     { GraphView },
     { ClaimsView },
+    { ShapeView },
     { CoverageView },
     { ClaimDetailView },
     { EvidenceView },
@@ -35,6 +36,7 @@ async function main() {
     import("../client/attention-view"),
     import("../client/graph"),
     import("../client/claims"),
+    import("../client/shape-view"),
     import("../client/coverage"),
     import("../client/detail"),
     import("../client/evidence"),
@@ -115,6 +117,7 @@ async function main() {
     ["proof graph", React(GraphView, { theme, compact: false, snapshot: data, mode: "proof", expanded: new Set<string>(["hello"]), onToggleClaim: () => undefined, selected: null, onSelect: () => undefined })],
     ["scope graph", React(GraphView, { theme, compact: true, snapshot: data, mode: "scope", expanded: new Set<string>(), onToggleClaim: () => undefined, selected: null, onSelect: () => undefined })],
     ["claims", React(ClaimsView, { theme, compact: false, snapshot: data, onSelect: () => undefined })],
+    ["shape view", React(ShapeView, { theme, compact: false, snapshot: data, summary: buildProjectSummary(data), onSelect: () => undefined })],
     ["coverage", React(CoverageView, { theme, compact: true, snapshot: data, onSelect: () => undefined, onOpenScope: () => undefined })],
     ["claim detail", React(ClaimDetailView, { theme, compact: false, snapshot: data, selection: { claimId: "hello" }, onClose: () => undefined, onSelect: () => undefined, onRefresh: () => undefined, onOpenFile: () => undefined })],
     ["claim detail in the sheet of the host", React(ClaimDetailView, { theme, compact: true, snapshot: data, selection: { claimId: "hello" }, onClose: () => undefined, onSelect: () => undefined, onRefresh: () => undefined, onOpenFile: () => undefined })],
@@ -217,7 +220,8 @@ async function main() {
   const ru = (key: MessageKey) => translate("ru", key);
   const en = (key: MessageKey) => translate("en", key);
   const russianScreens: [string, ReactNode, MessageKey[]][] = [
-    ["console panel", React(ConsolePanel, { theme, layout: { compact: false }, workspaceId: "workspace-1" }), ["panel.tab_queue", "panel.tab_explore", "panel.tab_evidence"]],
+    ["console panel", React(ConsolePanel, { theme, layout: { compact: false }, workspaceId: "workspace-1" }), ["panel.tab_now", "panel.tab_shape", "panel.tab_catalog"]],
+    ["shape view", React(ShapeView, { theme, compact: false, snapshot: data, summary: buildProjectSummary(data), onSelect: () => undefined }), ["shape.title", "shape.subtitle", "shape.strip_note"]],
     ["human queue", React(QueueView, { theme, compact: false, queue: humanQueue, context: humanContext, actions: humanActionsForFixture, decisionsEnabled: true, onTakeAction: () => undefined, onOpenFile: () => undefined, onSelect: () => undefined }), ["queue.title", "queue.accept_title", "queue.next_safe_step"]],
     ["claim detail", React(ClaimDetailView, { theme, compact: false, snapshot: data, selection: { claimId: "hello" }, onClose: () => undefined, onSelect: () => undefined, onRefresh: () => undefined, onOpenFile: () => undefined }), ["detail.requirements_title", "detail.proof_title", "detail.evidence_title"]],
     ["proof graph", React(GraphView, { theme, compact: false, snapshot: data, mode: "proof", expanded: new Set<string>(["hello"]), onToggleClaim: () => undefined, selected: null, onSelect: () => undefined }), ["graph.links_note", "graph.kind_goal"]],

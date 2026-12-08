@@ -126,6 +126,24 @@ test("the frame names the switch that opens a closed run", () => {
   assert.ok(markup.includes("Run checks are closed."), "the frame does not say that the run is closed");
 });
 
+test("the panel moves from now to shape to catalogue", () => {
+  const panel = drawPanel();
+  const tabs = () => panel.renderer.root.findAllByType(Pressable).filter((button) => button.props.accessibilityRole === "tab");
+  const shape = tabs().find((button) => button.props.accessibilityLabel === "Shape");
+  assert.ok(shape, "the panel does not offer the shape of the project");
+  act(() => {
+    shape!.props.onPress();
+  });
+  assert.ok(panel.markup().includes("Project shape"), "the shape tab does not show the project shape");
+  assert.ok(panel.markup().includes("scripts/"), "the shape tab does not name an area");
+  const catalog = tabs().find((button) => button.props.accessibilityLabel === "Catalog");
+  assert.ok(catalog, "the panel does not offer the catalogue");
+  act(() => {
+    catalog!.props.onPress();
+  });
+  assert.ok(panel.markup().includes("the command prints hello"), "the catalogue does not show the claims");
+});
+
 test("the queue names the switch that opens a closed decision", () => {
   const changed = claim({
     id: "changed",

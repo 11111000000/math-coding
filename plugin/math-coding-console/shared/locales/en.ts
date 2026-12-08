@@ -33,8 +33,9 @@ export const en = {
   },
 
   panel: {
-    tab_queue: "Queue",
-    tab_explore: "Explore",
+    tab_now: "Now",
+    tab_shape: "Shape",
+    tab_catalog: "Catalog",
     tab_evidence: "Evidence",
     tab_claims: "Claims",
     tab_proof: "Proof graph",
@@ -109,6 +110,24 @@ export const en = {
     delta_uncovered_one: "{{count}} path became uncovered",
     delta_quiet: "No movement since the last snapshot.",
     meta_line: "snapshot {{time}} · rev {{revision}} · {{generation}}",
+  },
+
+  shape: {
+    title: "Project shape",
+    subtitle: "Claims by area, worst state first",
+    claims_count: "{{count}} claims",
+    claims_count_one: "{{count}} claim",
+    high_risk: "{{count}} high risk",
+    high_risk_one: "{{count}} high risk",
+    uncovered_count: "{{count}} uncovered",
+    uncovered_count_one: "{{count}} uncovered",
+    worst: "worst: {{state}}",
+    root_uncovered: "uncovered at the project root",
+    uncovered_segment: "uncovered path",
+    empty_title: "No area declared",
+    empty_detail: "The claims of this map name no scope yet, so the shape has nothing to draw.",
+    strip_note: "The width of a segment is the number of claims in that state; the faded warning segments are uncovered paths, not claims.",
+    open_claim: "Open the claim {{claim}}",
   },
 
   state: {

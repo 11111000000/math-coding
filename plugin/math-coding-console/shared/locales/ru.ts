@@ -31,8 +31,9 @@ export const ru = {
   },
 
   panel: {
-    tab_queue: "Очередь",
-    tab_explore: "Обзор",
+    tab_now: "Сейчас",
+    tab_shape: "Форма",
+    tab_catalog: "Каталог",
     tab_evidence: "Свидетельства",
     tab_claims: "Утверждения",
     tab_proof: "Граф доказательств",
@@ -118,6 +119,27 @@ export const ru = {
     delta_uncovered_few: "{{count}} пути стали непокрытыми",
     delta_quiet: "Движения с прошлого снимка нет.",
     meta_line: "снимок {{time}} · рев. {{revision}} · {{generation}}",
+  },
+
+  shape: {
+    title: "Форма проекта",
+    subtitle: "Утверждения по областям, худшее состояние первым",
+    claims_count: "{{count}} утверждений",
+    claims_count_one: "{{count}} утверждение",
+    claims_count_few: "{{count}} утверждения",
+    high_risk: "{{count}} высокого риска",
+    high_risk_one: "{{count}} высокого риска",
+    high_risk_few: "{{count}} высокого риска",
+    uncovered_count: "{{count}} непокрытых",
+    uncovered_count_one: "{{count}} непокрытый",
+    uncovered_count_few: "{{count}} непокрытых",
+    worst: "худшее: {{state}}",
+    root_uncovered: "непокрыто в корне проекта",
+    uncovered_segment: "непокрытый путь",
+    empty_title: "Области не объявлены",
+    empty_detail: "Утверждения этой карты не называют областей, поэтому форме нечего рисовать.",
+    strip_note: "Ширина сегмента — число утверждений в этом состоянии; приглушённые предупреждающие сегменты — непокрытые пути, а не утверждения.",
+    open_claim: "Открыть утверждение {{claim}}",
   },
 
   state: {
