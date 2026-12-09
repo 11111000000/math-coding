@@ -579,6 +579,9 @@ export const en = {
   graph: {
     search_placeholder: "Filter the visible graph",
     back_to_lists: "Back to lists",
+    focus: "Focus one",
+    free: "All claims",
+    focused_badge: "focus: {{claim}}",
     expand: "Expand",
     collapse: "Collapse",
     fit: "Fit",

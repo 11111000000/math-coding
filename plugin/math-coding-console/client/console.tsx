@@ -52,12 +52,13 @@ const CATALOG_VIEWS = [
 
 export interface ConsolePanelProps {
   theme: ConsoleTheme;
-  layout: { compact: boolean };
+  layout: { compact: boolean; wide?: boolean };
   workspaceId: string;
 }
 
 export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) {
   const compact = layout.compact;
+  const wide = layout.wide ?? false;
   const { Modal, copyText, openSettings, useRpc, useSettings, useToast } = useHost();
   const t = useT();
   const queryClient = useQueryClient();
@@ -305,7 +306,7 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
           </Card>
         </View>
       ) : snapshot && attention && briefContext ? (
-        <View style={{ flex: 1, flexDirection: compact ? "column" : "row" }}>
+        <View style={{ flex: 1, flexDirection: compact && !wide ? "column" : "row" }}>
           <View style={{ flex: 1 }}>
             <ScrollView nestedScrollEnabled stickyHeaderIndices={[0]} contentContainerStyle={{ padding: compact ? 10 : 16, gap: 10 }}>
               {summary && snapshot && (
@@ -314,12 +315,34 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
               {summary && (
                 <InstrumentFrame theme={theme} compact={compact} snapshot={snapshot} summary={summary} attention={attention} onRefresh={refresh} refreshing={snapshotQuery.isFetching} onRun={() => setConfirmRun(true)} running={run.isPending} runEnabled={runEnabled} />
               )}
-              {view === "attention" && delta && <DeltaView theme={theme} compact={compact} delta={delta} visit={deltaVisit} />}
               <PermissionsCard theme={theme} compact={compact} runEnabled={runEnabled} decisionsEnabled={decisionsEnabled} onOpenSettings={openSettings} />
               <LegendView theme={theme} compact={compact} />
               <Segmented theme={theme} options={views} value={view} onChange={(value) => { setView(value); if (value !== "catalog") setShowScopeGraph(false); }} />
-              {view === "attention" && queue && briefContext && (
+              {view === "attention" && queue && briefContext && (wide ? (
+                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+                  <View style={{ flex: 1, gap: 10 }}>
+                    {delta && <DeltaView theme={theme} compact={compact} delta={delta} visit={deltaVisit} />}
+                  </View>
+                  <View style={{ flex: 1, gap: 10 }}>
+                    <QueueView
+                      theme={theme}
+                      compact={compact}
+                      queue={queue}
+                      context={briefContext}
+                      actions={actions}
+                      decisionsEnabled={decisionsEnabled === true}
+                      onTakeAction={openDecision}
+                      onOpenFile={setPreviewPath}
+                      onSelect={setSelected}
+                      trailComplete={evidenceQuery.data?.complete ?? true}
+                      trailExhausted={evidenceQuery.data?.exhausted ?? true}
+                    />
+                    <AttentionView theme={theme} compact={compact} model={attention} context={briefContext} now={canonicalNow} onSelect={setSelected} onRun={() => setConfirmRun(true)} runEnabled={runEnabled === true} />
+                  </View>
+                </View>
+              ) : (
                 <>
+                  {delta && <DeltaView theme={theme} compact={compact} delta={delta} visit={deltaVisit} />}
                   <QueueView
                     theme={theme}
                     compact={compact}
@@ -335,9 +358,10 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
                   />
                   <AttentionView theme={theme} compact={compact} model={attention} context={briefContext} now={canonicalNow} onSelect={setSelected} onRun={() => setConfirmRun(true)} runEnabled={runEnabled === true} />
                 </>
+                )
               )}
               {view === "shape" && summary && (
-                <ShapeView theme={theme} compact={compact} snapshot={snapshot} summary={summary} freshness={freshness} onSelect={setSelected} />
+                <ShapeView theme={theme} compact={compact} snapshot={snapshot} summary={summary} freshness={freshness} wide={wide} onSelect={setSelected} />
               )}
               {view === "catalog" && (
                 <>

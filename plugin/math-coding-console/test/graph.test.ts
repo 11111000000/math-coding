@@ -51,3 +51,14 @@ test("large claim sets are bounded and reported as truncated", () => {
   assert.equal(graph.nodes.filter((node) => node.kind === "claim").length, 120);
   assert.equal(graph.truncated, 30);
 });
+
+test("focus narrows the proof graph to one claim and its neighbourhood", () => {
+  const claims = [nestedClaim(), claim({ id: "other" })];
+  const data = snapshot(claims);
+  const focused = buildProofGraph(data, new Set(["nested"]), "", "nested");
+  assert.ok(focused.nodes.some((node) => node.id === "claim:nested"));
+  assert.equal(focused.nodes.some((node) => node.id === "claim:other"), false);
+  assert.ok(focused.nodes.every((node) => node.kind !== "claim" || node.claimId === "nested"));
+  const free = buildProofGraph(data, new Set());
+  assert.ok(free.nodes.some((node) => node.id === "claim:other"), "the free mode lost the other claims");
+});

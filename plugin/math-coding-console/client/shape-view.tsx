@@ -18,13 +18,15 @@ import { claimStateColor, claimStateIcon, claimStateKey, stateOrder } from "./vo
  * uncovered paths inside the same line. The strip never hides a state: the
  * width is the number of claims, and the colour is the colour of the state.
  */
-export function ShapeView({ theme, compact, snapshot, summary, freshness, onSelect }: {
+export function ShapeView({ theme, compact, snapshot, summary, freshness, wide = false, onSelect }: {
   theme: ConsoleTheme;
   compact: boolean;
   snapshot: SnapshotReady;
   summary: ProjectSummary;
   /** The freshness horizon per claim, when the trail of the session is available. */
   freshness?: Map<string, ClaimFreshness>;
+  /** The wide workplace draws the areas as a treemap above the rows. */
+  wide?: boolean;
   onSelect: (selection: GraphSelection) => void;
 }) {
   const t = useT();
@@ -46,6 +48,7 @@ export function ShapeView({ theme, compact, snapshot, summary, freshness, onSele
         <Empty theme={theme} title={t("shape.empty_title")} detail={t("shape.empty_detail")} icon="FolderTree" />
       ) : (
         <View style={{ gap: 10 }}>
+          {wide && <ScopeTreemap theme={theme} scopes={scopes} claims={claims} onSelect={onSelect} />}
           {scopes.map((scope) => (
             <ScopeRow
               key={scope.scope}
@@ -83,6 +86,89 @@ function scopeOrder(a: ScopeSummary, b: ScopeSummary): number {
   return stateOrder(a.worst) - stateOrder(b.worst)
     || b.uncovered.length - a.uncovered.length
     || a.scope.localeCompare(b.scope);
+}
+
+interface TreemapRect {
+  scope: ScopeSummary;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * The slice-and-dice of the areas.
+ *
+ * The weight of an area is its claims plus its holes: an uncovered path
+ * occupies space too. The split alternates along the longer side, so the
+ * rectangles stay readable without any library.
+ */
+function sliceAreas(scopes: ScopeSummary[], x: number, y: number, width: number, height: number): TreemapRect[] {
+  if (scopes.length === 0) return [];
+  if (scopes.length === 1) return [{ scope: scopes[0]!, x, y, width, height }];
+  const weightOf = (scope: ScopeSummary) => scope.claimIds.length + scope.uncovered.length;
+  const total = scopes.reduce((sum, scope) => sum + weightOf(scope), 0);
+  let acc = 0;
+  let index = 0;
+  while (index < scopes.length - 1 && acc + weightOf(scopes[index]!) < total / 2) {
+    acc += weightOf(scopes[index]!);
+    index += 1;
+  }
+  const head = scopes.slice(0, index + 1);
+  const tail = scopes.slice(index + 1);
+  const headWeight = head.reduce((sum, scope) => sum + weightOf(scope), 0);
+  const fraction = headWeight / total;
+  if (width >= height) {
+    return [...sliceAreas(head, x, y, width * fraction, height), ...sliceAreas(tail, x + width * fraction, y, width * (1 - fraction), height)];
+  }
+  return [...sliceAreas(head, x, y, width, height * fraction), ...sliceAreas(tail, x, y + height * fraction, width, height * (1 - fraction))];
+}
+
+/** The treemap of the wide workplace: every area is a rectangle, holes included. */
+function ScopeTreemap({ theme, scopes, claims, onSelect }: {
+  theme: ConsoleTheme;
+  scopes: ScopeSummary[];
+  claims: Map<string, Claim>;
+  onSelect: (selection: GraphSelection) => void;
+}) {
+  const t = useT();
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const weighted = useMemo(() => [...scopes].sort((a, b) => (b.claimIds.length + b.uncovered.length) - (a.claimIds.length + a.uncovered.length)), [scopes]);
+  const rects = size.width > 0 && size.height > 0 ? sliceAreas(weighted, 0, 0, size.width, size.height) : [];
+  return (
+    <View
+      onLayout={(event) => setSize({ width: event.nativeEvent.layout.width, height: 300 })}
+      style={{ height: 300, flexDirection: "row", flexWrap: "wrap", borderWidth: 1, borderColor: theme.colors.border, borderRadius: 10, overflow: "hidden" }}
+    >
+      {rects.map((rect) => {
+        const worst = rect.scope.worst;
+        return (
+          <Pressable
+            key={rect.scope.scope}
+            accessibilityRole="button"
+            accessibilityLabel={t("shape.open_claim", { claim: rect.scope.scope })}
+            onPress={() => onSelect({ claimId: rect.scope.claimIds[0] ?? rect.scope.scope })}
+            style={{
+              position: "absolute",
+              left: rect.x,
+              top: rect.y,
+              width: rect.width,
+              height: rect.height,
+              backgroundColor: claimStateColor(theme, worst),
+              opacity: 0.82,
+              borderWidth: 1,
+              borderColor: theme.colors.surface0,
+              padding: 8,
+            }}
+          >
+            <Text numberOfLines={1} style={{ color: theme.colors.accentForeground, fontSize: 12, fontWeight: "700" }}>{rect.scope.scope}</Text>
+            <Text style={{ color: theme.colors.accentForeground, fontSize: 10, opacity: 0.9 }}>{t("shape.claims_count", { count: rect.scope.claimIds.length })}</Text>
+            {rect.scope.uncovered.length > 0 && <Text style={{ color: theme.colors.accentForeground, fontSize: 10 }}>{t("shape.uncovered_count", { count: rect.scope.uncovered.length })}</Text>}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }
 
 function ScopeRow({ theme, compact, scope, claims, states, freshness, expanded, onToggle, onSelect }: {

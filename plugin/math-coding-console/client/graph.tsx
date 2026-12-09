@@ -113,12 +113,20 @@ export function GraphView({ theme, compact, snapshot, mode, expanded, onToggleCl
   onClose?: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const [freeMode, setFreeMode] = useState(false);
   const [scale, setScale] = useState(compact ? 0.85 : 1);
   const [viewportWidth, setViewportWidth] = useState(0);
   const t = useT();
   const model = useMemo(
-    () => mode === "proof" ? buildProofGraph(snapshot, expanded, query) : buildScopeGraph(snapshot, query),
-    [snapshot, mode, expanded, query],
+    () => {
+      if (mode !== "proof") return buildScopeGraph(snapshot, query);
+      // The focus mode reads one claim with its neighbourhood; the free mode
+      // keeps the whole warehouse. The focus is the default, because a reader
+      // who picked a claim asked for that claim.
+      const focus = !freeMode && selected?.claimId ? selected.claimId : undefined;
+      return buildProofGraph(snapshot, expanded, query, focus);
+    },
+    [snapshot, mode, expanded, query, freeMode, selected],
   );
   const graph = useMemo(() => layoutGraph(model, compact, scale), [model, compact, scale]);
   const fit = () => {
@@ -139,6 +147,7 @@ export function GraphView({ theme, compact, snapshot, mode, expanded, onToggleCl
         <View style={{ flex: 1 }}><SearchBox theme={theme} value={query} onChange={setQuery} placeholder={t("graph.search_placeholder")} /></View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
           {onClose && <Button theme={theme} compact label={t("graph.back_to_lists")} icon="ArrowLeft" onPress={onClose} />}
+          {mode === "proof" && <Button theme={theme} compact label={freeMode ? t("graph.focus") : t("graph.free")} icon={freeMode ? "ScanSearch" : "Focus"} onPress={() => setFreeMode((value) => !value)} />}
           <Button theme={theme} compact label={t("graph.expand")} icon="UnfoldVertical" onPress={() => snapshot.claims.forEach((claim) => { if (!expanded.has(claim.id)) onToggleClaim(claim.id); })} />
           <Button theme={theme} compact label={t("graph.collapse")} icon="FoldVertical" onPress={() => [...expanded].forEach(onToggleClaim)} />
         </View>
@@ -147,6 +156,7 @@ export function GraphView({ theme, compact, snapshot, mode, expanded, onToggleCl
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
           <Badge theme={theme} label={t("graph.nodes_count", { count: model.nodes.length })} icon="Workflow" />
           <Badge theme={theme} label={t("graph.links_count", { count: model.edges.length })} />
+          {mode === "proof" && !freeMode && selected?.claimId && <Badge theme={theme} label={t("graph.focused_badge", { claim: selected.claimId })} tone="info" icon="Focus" />}
           {model.truncated > 0 && <Badge theme={theme} label={t("graph.hidden_count", { count: model.truncated })} tone="warn" />}
         </View>
         <View style={{ flexDirection: "row", gap: 4 }}>

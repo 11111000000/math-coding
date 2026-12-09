@@ -32,6 +32,14 @@ const queryClient = new QueryClient({
 
 function ConsoleRoot() {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // The wide workplace gives the panel two columns and the treemap of areas;
+  // a narrower window keeps the single column the panel is built around.
+  const [wide, setWide] = useState(() => window.innerWidth >= 1100);
+  useEffect(() => {
+    const onResize = () => setWide(window.innerWidth >= 1100);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
   /**
    * The host of the console.
    *
@@ -45,6 +53,7 @@ function ConsoleRoot() {
         <ConsolePage
           settingsOpen={settingsOpen}
           onToggleSettings={() => setSettingsOpen((open) => !open)}
+          wide={wide}
         />
       </LocaleProvider>
     </HostProvider>
@@ -58,9 +67,10 @@ function ConsoleRoot() {
  * it. The host of the console is above it, so every part of the page reads
  * the same host.
  */
-function ConsolePage({ settingsOpen, onToggleSettings }: {
+function ConsolePage({ settingsOpen, onToggleSettings, wide }: {
   settingsOpen: boolean;
   onToggleSettings: () => void;
+  wide: boolean;
 }) {
   const theme = useSystemTheme();
   const t = useT();
@@ -85,7 +95,7 @@ function ConsolePage({ settingsOpen, onToggleSettings }: {
           <SettingsScreen theme={theme} />
         </div>
       )}
-      <ConsolePanel theme={theme} layout={{ compact: false }} workspaceId={WORKSPACE_ID} />
+      <ConsolePanel theme={theme} layout={{ compact: false, wide }} workspaceId={WORKSPACE_ID} />
     </div>
   );
 }
