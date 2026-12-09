@@ -11,7 +11,7 @@ let human_evidence ~root ~claim ~requirement ~by ~outcome ~valid_for ~run ~evide
   { claim_id = claim.id; requirement;
     candidate_tree = Option.value ~default:"unborn" (Git.head_commit root);
     materials_digest = Git.binding_of_scope root ~scope:claim.scope;
-    definition_digest = definition_digest claim; verifier_digest = verifier_digest claim;
+    definition_digest = Subject.definition_digest claim; verifier_digest = Subject.verifier_digest claim;
     environment = Evaluation.environment root;
     tool = Evaluation.tool ();
     producer = { class_ = "human"; identity = by; run };

@@ -27,7 +27,7 @@ let path root = Filename.concat root ".math/v7/approval.json"
    evidence of what happened - and the migration reads it. *)
 let previous_path root = Filename.concat root ".math/v6/approval.json"
 
-let digest_of_command command = Domain.digest_string command
+let digest_of_command command = Subject.digest_string command
 
 (* The commands a specification declares: the environment, the checks of every
    claim and the control of every claim. A run executes all of them, so all of
@@ -38,14 +38,14 @@ let commands_of_claim ~environment (claim : Domain.claim) =
     | Some prefix -> prefix ^ " sh -c " ^ Filename.quote command
     | None -> command
   in
-  List.concat_map (fun requirement -> Domain.verifier_commands requirement) claim.requirements
+  List.concat_map (fun requirement -> Subject.verifier_commands requirement) claim.requirements
   @ Option.to_list claim.control
   |> List.map command
 
 let commands_of_spec (spec : Domain.spec) =
   List.concat_map
     (fun claim -> commands_of_claim ~environment:(Domain.effective_environment spec claim) claim)
-    (Domain.active_claims spec)
+    (Lifecycle.active_claims spec)
   |> List.sort_uniq String.compare
 
 let record_to_json record =

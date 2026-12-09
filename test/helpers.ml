@@ -55,7 +55,7 @@ let evidence claim =
   { claim_id = claim.id;
     requirement = Verifier "grep -q expected subject.txt";
     candidate_tree = "tree"; materials_digest = "materials";
-    definition_digest = definition_digest claim; verifier_digest = verifier_digest claim;
+    definition_digest = Subject.definition_digest claim; verifier_digest = Subject.verifier_digest claim;
     environment = { class_ = "local"; fingerprint = "environment" };
     tool;
     producer = { class_ = "mathc"; identity = "runner"; run = Some "true" };

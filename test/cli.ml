@@ -407,7 +407,7 @@ let () =
        | Ok { claims = [ claim ]; _ } ->
            (match claim.source with
             | Some source ->
-                check "source digest is bound" (source.digest = Domain.digest_string adr);
+                check "source digest is bound" (source.digest = Subject.digest_string adr);
                 check "source path is retained" (source.path = "docs/adr/0001.md")
             | None -> failwith "the claim lost its source")
        | Ok _ -> failwith "unexpected claims");
@@ -443,8 +443,8 @@ let () =
        | Ok { claims = [ claim ]; _ } ->
            (match claim.source with
             | Some { review = Some review; digest; _ } ->
-                check "source review records the previous digest" (review.previous_digest = Domain.digest_string adr);
-                check "source review records the new digest" (digest = Domain.digest_string changed_adr);
+                check "source review records the previous digest" (review.previous_digest = Subject.digest_string adr);
+                check "source review records the new digest" (digest = Subject.digest_string changed_adr);
                 check "source review records the owner and reason"
                   (review.by = "owner" && review.reason = "reviewed the changed ADR")
             | _ -> failwith "source review was not retained")

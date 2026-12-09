@@ -39,8 +39,8 @@ let evidence_for ?files root (claim : claim) requirement command outcome control
   { claim_id = claim.id; requirement;
     candidate_tree = Option.value ~default:"unborn" (Git.head_commit root);
     materials_digest = binding;
-    definition_digest = definition_digest claim;
-    verifier_digest = verifier_digest claim;
+    definition_digest = Subject.definition_digest claim;
+    verifier_digest = Subject.verifier_digest claim;
     environment = Evaluation.environment root;
     tool = Evaluation.tool ();
     producer = { class_ = "mathc"; identity = Sys.executable_name; run = Some command };

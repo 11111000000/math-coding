@@ -32,8 +32,8 @@ let defect ?materials ?environment ?(binds_machine = true) claim evidence =
     Materials_changed
   else if binds_machine && (match materials with Some digest -> evidence.materials_digest <> digest | None -> false) then
     Materials_changed
-  else if evidence.definition_digest <> definition_digest claim then Definition_changed
-  else if evidence.verifier_digest <> verifier_digest claim then Verifier_changed
+  else if evidence.definition_digest <> Subject.definition_digest claim then Definition_changed
+  else if evidence.verifier_digest <> Subject.verifier_digest claim then Verifier_changed
   else if
     binds_machine
     && (match environment with

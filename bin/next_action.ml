@@ -39,7 +39,7 @@ let human_action (item : Evaluation.evaluated_state) =
    evidence settles yet. The next action names them, because a hint that does
    not say what to run leaves the reader guessing. *)
 let open_checks (item : Evaluation.evaluated_state) =
-  List.concat_map (fun (requirement, _) -> Domain.verifier_commands requirement) item.open_branches
+  List.concat_map (fun (requirement, _) -> Subject.verifier_commands requirement) item.open_branches
 
 (* The checks that refuted the claim. A refutation is not closed by another
    run: the same check would reject the same subject again. The action that
@@ -48,7 +48,7 @@ let open_checks (item : Evaluation.evaluated_state) =
 let refuting_checks (item : Evaluation.evaluated_state) =
   List.filter_map
     (fun (requirement, state) ->
-      match state, Domain.verifier_commands requirement with
+      match state, Subject.verifier_commands requirement with
       | Refuted, commands when commands <> [] -> Some (String.concat " && " commands)
       | _ -> None)
     item.open_branches

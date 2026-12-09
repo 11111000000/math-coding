@@ -597,7 +597,7 @@ let count_of needle text =
 let build root dist meta map_path =
   (* The site shows the active map: the claims that were archived left it,
      and the map states no state for them. *)
-  let claims = active_claims (load_spec root) in
+  let claims = Lifecycle.active_claims (load_spec root) in
   let map = read_map map_path in
   let fragment_en = fragment labels_en map claims in
   let fragment_ru = fragment labels_ru map claims in
@@ -634,7 +634,7 @@ let build root dist meta map_path =
 let check root dist map_path =
   (* The check reads the active map as well: a claim that was archived has no
      state in the map and no page in the site. *)
-  let claims = active_claims (load_spec root) in
+  let claims = Lifecycle.active_claims (load_spec root) in
   let map = read_map map_path in
   let failures = ref 0 in
   let fail message =
