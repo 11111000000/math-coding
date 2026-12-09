@@ -21,12 +21,12 @@
         "kind": "madr",
         "path": "AXIOMS.md",
         "section": null,
-        "digest": "72d5774468d58fad435470cc11ddbe3ba39225e38f4ecc8debdc4869be1a64ea",
+        "digest": "84da305b6ee6ed8606240058a350b6cbbeca44448ed98c5f549236e57d4cc481",
         "review": {
           "by": "owner",
-          "reason": "observations 42-44 add streaming, compact and review-order facts; the verdict, freshness and independence laws are unchanged",
-          "at": 1796290072,
-          "previous_digest": "592df126720763759de6e4b34ab3559ecf7930aa322df4f12f80f54beeb39994"
+          "reason": "all ok",
+          "at": 1796836675,
+          "previous_digest": "72d5774468d58fad435470cc11ddbe3ba39225e38f4ecc8debdc4869be1a64ea"
         }
       },
       "owner": "owner",
@@ -54,12 +54,12 @@
         "kind": "madr",
         "path": "docs/ENGINEERING-PRACTICES.md",
         "section": null,
-        "digest": "68faa4edb09fa2338aefb9bca335a595229019229fd30741f994439924a5575c",
+        "digest": "50d5b5889df3e93e96b5cbfbbe318f04b2e315b8b7a386a06d9759bf5f473bde",
         "review": {
           "by": "owner",
-          "reason": "the practices document names the verifier limit the release already uses and gains the role ritual for contract decisions; the rules of the versioned codecs themselves are untouched, so the codecs stay strict and versioned and the claim still holds",
-          "at": 1796654690,
-          "previous_digest": "2d33d7aa1f6d590a0676b419dd7f51292ffe335821c66258423bc3807f3e34e6"
+          "reason": "all ok",
+          "at": 1796836713,
+          "previous_digest": "68faa4edb09fa2338aefb9bca335a595229019229fd30741f994439924a5575c"
         }
       },
       "owner": "owner",
@@ -391,12 +391,12 @@
         "kind": "madr",
         "path": "docs/measurements/BENCHMARK-PROTOCOL.md",
         "section": null,
-        "digest": "28d738fd8b88514150b166ca0320a3045d0d63f1c1f50546bd30b963233ae1d3",
+        "digest": "70c39654585d77ed3998ace7b2be82110916e559b8192d341c2c750b8b32efe4",
         "review": {
           "by": "owner",
-          "reason": "the protocol of the field measurement now declares the preregistration, the ledger and the pilot kit; the apparatus of the measurement is whole and runnable as the claim says",
-          "at": 1795939001,
-          "previous_digest": "08879e16d373a75ef8f9f1b0cb888300f5511cbf50ecfa2661f50c3a76a6e60c"
+          "reason": "all ok",
+          "at": 1796836696,
+          "previous_digest": "28d738fd8b88514150b166ca0320a3045d0d63f1c1f50546bd30b963233ae1d3"
         }
       },
       "owner": "owner",
