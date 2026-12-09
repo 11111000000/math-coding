@@ -22,6 +22,27 @@ if [ "$branch" = "main" ] || [ -z "$branch" ]; then
   exit 0
 fi
 
+# Any live process whose working directory is inside the checkout means an
+# operation is running — dune, nix, a site build. The guard waits, because a
+# stash under a running check breaks the check the way a broken step breaks
+# a measurement.
+guard_pid=$$
+alive=0
+for proc in /proc/[0-9]*; do
+  pid=${proc#/proc/}
+  [ "$pid" = "$guard_pid" ] && continue
+  target=$(readlink "$proc/cwd" 2>/dev/null) || continue
+  case "$target" in
+    "$MAIN"|"$MAIN"/*)
+      alive=1
+      break
+      ;;
+  esac
+done
+if [ "$alive" = "1" ]; then
+  exit 0
+fi
+
 # A workspace somebody edited recently is alive: the guard waits.
 recent=$(find . \
   -path ./.git -prune -o \
