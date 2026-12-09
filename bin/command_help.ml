@@ -10,7 +10,7 @@ let command_help = function
   | "record" -> "record ID AUTHORITY --by WHO --outcome OUTCOME [--valid-for DAYS]; OUTCOME is pass, fail, inconclusive, infrastructure-error or not-run. The claim must declare review:AUTHORITY."
   | "review-decision" -> "review-decision ID --by WHO --reason WHY [--outcome OUTCOME] [--valid-for DAYS]: revise the human decision about a claim. The decision is bound to the decision, not to the bytes of the document that carries it, so a growing document does not make it stale; the revision records the author, the reason and the time, and the previous decision stays in the journal. Only the owner of the claim or the author of the decision may revise it."
   | "install" -> "install: update only the math-coding block in this project's AGENTS.md; it does not install binaries."
-  | "doctor" -> "doctor: check git, specification, aim, protected policy and the agent page without changing them."
+  | "doctor" -> "doctor [--json]: check git, specification, format, protected policy, agent page and evidence, then list the exact repair commands without changing them."
   | "compact" -> "compact: turn the page of the evidence journal - the newest record of every binding stays, the history moves to an archive beside the journal, and a damaged line stays where it was. The map is read before and after; if it would differ, the original is restored. The journal is read as a stream, so the turn costs one record per binding of memory, not the whole history."
   | "adopt" -> "adopt: detect ADR and specification source directories read-only."
   | "import-adr" -> "import-adr PATH: read a MADR/adr-tools document and print a draft claim; the source and spec.json are not changed."
@@ -80,7 +80,7 @@ Human decisions (record only what a person actually decided):
 
 Other commands:
   mathc install              update only the math-coding block in AGENTS.md
-  mathc doctor               check setup without changing it
+  mathc doctor [--json]      check setup and name the repairs without changing it
   mathc migrate              move a project of the previous format version to this one
   mathc mcp                  JSON-RPC over stdio
   mathc help [COMMAND] | mathc --help

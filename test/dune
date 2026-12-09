@@ -109,6 +109,12 @@
  (deps %{exe:../bin/mathc.exe}))
 
 (test
+ (name alignment)
+ (modules alignment)
+ (libraries mathc_test_helpers mathcoding_adapter)
+ (deps %{exe:../bin/mathc.exe}))
+
+(test
  (name stand)
  (modules stand)
  (libraries mathc_test_helpers mathcoding_adapter)
