@@ -54,12 +54,12 @@
         "kind": "madr",
         "path": "docs/ENGINEERING-PRACTICES.md",
         "section": null,
-        "digest": "50d5b5889df3e93e96b5cbfbbe318f04b2e315b8b7a386a06d9759bf5f473bde",
+        "digest": "04051b08d2a2c3618cdf00b0b6563c115d53a8a3b00f650955fc019380eb4119",
         "review": {
           "by": "owner",
-          "reason": "all ok",
-          "at": 1796836713,
-          "previous_digest": "68faa4edb09fa2338aefb9bca335a595229019229fd30741f994439924a5575c"
+          "reason": "rebase-only documentation change to engineering practices; codec verifier and negative control rechecked",
+          "at": 1796853507,
+          "previous_digest": "50d5b5889df3e93e96b5cbfbbe318f04b2e315b8b7a386a06d9759bf5f473bde"
         }
       },
       "owner": "owner",
@@ -204,7 +204,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "delivery", "integration" ],
       "requirements": [
         { "kind": "verifier", "spec": "sh test/package_smoke.sh" }
       ],
@@ -284,7 +284,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "delivery", "agent-boundary" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -306,7 +306,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "adoption", "agent-boundary" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -367,7 +367,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "presentation" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -432,7 +432,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "security", "agent-boundary" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -453,7 +453,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "integration" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -475,7 +475,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "cost" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -497,7 +497,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "human-boundary", "handoff" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -518,7 +518,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "security", "agent-boundary" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -541,7 +541,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "integration", "cost" ],
       "requirements": [
         { "kind": "verifier", "spec": "sh test/dev_shell_smoke.sh" }
       ],
@@ -559,7 +559,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "presentation", "handoff" ],
       "requirements": [
         { "kind": "verifier", "spec": "sh console/scripts/check-page.sh" }
       ],
@@ -609,7 +609,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "presentation", "handoff" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -632,7 +632,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "presentation" ],
       "requirements": [
         { "kind": "verifier", "spec": "sh test/i18n_report.sh" }
       ],
@@ -650,7 +650,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "security", "human-boundary" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -677,7 +677,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "method-shape" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -713,7 +713,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "evidence" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -737,7 +737,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "format", "evidence" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -759,7 +759,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "format", "evidence" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -845,7 +845,7 @@
       ],
       "falsifier": "a control leaves the subject unchanged",
       "register": "fact",
-      "control": "sed -i 's|if not condition/,+1d|if never condition/,+1d|' scripts/control-library.sh",
+      "control": "sed -i '11s/expected/unchanged/' test/control_library.sh",
       "waiver": null
     },
     {
@@ -887,13 +887,16 @@
     {
       "id": "battery-budget",
       "text": "the price of the battery of the project is declared and checked",
-      "scope": [ "test/battery_budget.sh", "test/battery_budget.ml" ],
+      "scope": [
+        "test/battery_budget.sh", "test/battery_budget.ml",
+        "scripts/prepare-battery.sh"
+      ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "cost" ],
       "requirements": [
         { "kind": "verifier", "spec": "sh test/battery_budget.sh" }
       ],
@@ -946,7 +949,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "cost" ],
       "requirements": [
         { "kind": "verifier", "spec": "sh test/plugin_reload_cost.sh" }
       ],
@@ -964,7 +967,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "method-shape" ],
       "requirements": [
         { "kind": "verifier", "spec": "sh test/decision_records.sh" }
       ],
@@ -984,7 +987,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "method-shape" ],
       "requirements": [
         { "kind": "verifier", "spec": "sh test/method_quality_report.sh" }
       ],
@@ -1004,7 +1007,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [],
+      "risks": [ "freshness", "integration" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -1014,6 +1017,59 @@
       "falsifier": "a repository with a submodule copies the gitlink as a file and every claim ends infrastructure-error",
       "register": "fact",
       "control": "sed -i \"s/(Unix.lstat path).Unix.st_kind = Unix.S_REG/(Unix.lstat path).Unix.st_kind <> Unix.S_LNK/\" adapter/git.ml",
+      "waiver": null,
+      "environment": "nix develop -c"
+    },
+    {
+      "id": "agent-failure-kit",
+      "text": "the agent failure kit covers the declared industry failure classes",
+      "scope": [
+        "skills/math-coding/references/AGENT-FAILURE-KIT.md",
+        "skills/math-coding/SKILL.md", "install.sh",
+        "scripts/control-library.sh", "test/control_library.sh",
+        "test/agent_failure_kit.sh", "test/agent_failure_kit.ml",
+        "test/agent_installer.ml", "test/dune"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "high",
+      "status": "active",
+      "archived": false,
+      "risks": [ "method-shape", "agent-boundary", "adoption" ],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/agent_failure_kit.exe test/control_library.exe test/agent_installer.exe"
+        }
+      ],
+      "falsifier": "a declared industry failure class has no template, semantic risk, or control",
+      "register": "fact",
+      "control": "sed -i 's/## Handoff/## Missing/' skills/math-coding/references/AGENT-FAILURE-KIT.md",
+      "waiver": null,
+      "environment": "nix develop -c"
+    },
+    {
+      "id": "agent-boundary-hygiene",
+      "text": "the agent boundary surfaces are aligned, readable, and bounded",
+      "scope": [
+        "README_ru.md", "scripts/main-checkout-guard.sh",
+        "test/alignment.ml", "test/git_limits.ml"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "high",
+      "status": "active",
+      "archived": false,
+      "risks": [ "method-shape", "agent-boundary" ],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "sh -n scripts/main-checkout-guard.sh && test -s README_ru.md && grep -q '^## Методология' README_ru.md && dune runtest --root . --force test/alignment.exe test/git_limits.exe"
+        }
+      ],
+      "falsifier": "a missing boundary document, broken guard script, or failing alignment or git-limit test passes",
+      "register": "fact",
+      "control": ": > README_ru.md",
       "waiver": null,
       "environment": "nix develop -c"
     }

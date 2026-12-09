@@ -25,11 +25,18 @@ let () =
       expect root {|amend sample --text "the subject is expected" --by owner --reason why|} 2;
       (* a bad risk *)
       expect root {|amend sample --risk urgent --by owner --reason why|} 2;
+      (* a bad semantic risk *)
+      expect root
+        (Printf.sprintf {|amend sample --risks "bad%slabel" --by owner --reason why|} "\n")
+        2;
       (* the amendment itself *)
+      expect root {|amend sample --risks false-success,evidence --by owner --reason "the claim now names its industry risk"|} 0;
       expect root {|amend sample --text "the subject reads as expected" --by owner --reason "the wording of the claim was vague"|} 0;
       let spec = Io.read_file (Filename.concat root "spec.json") in
       check "the text of the claim is the amended text"
         (contains spec "the subject reads as expected");
+      check "the semantic risks of the claim are amended"
+        (contains spec "\"false-success\"" && contains spec "\"evidence\"");
       (* the definition moved, so the evidence is stale *)
       check "the evidence of the amended claim is stale"
         (contains (run root "map").stdout "outdated");

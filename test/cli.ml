@@ -62,6 +62,24 @@ let () =
 let () =
   with_repo (fun root ->
       expect root "init" 0;
+      expect root "goal \"semantic risks are declared\" subject.txt owner" 0;
+      write root "subject.txt" "expected\n";
+      expect root
+        {|add sample "the subject is expected" subject.txt "the subject is not expected" fact --requirement "verifier:grep -q expected subject.txt" --risk low --risks false-success,evidence|}
+        0;
+      let spec = Io.read_file (Filename.concat root "spec.json") in
+      check "the claim carries semantic risks"
+        (contains spec "\"false-success\"" && contains spec "\"evidence\"");
+      expect root
+        (Printf.sprintf
+           {|add bad "the subject is expected" subject.txt "the subject is not expected" fact --requirement "verifier:grep -q expected subject.txt" --risk low --risks "bad%slabel"|}
+           "\n")
+        2;
+      print_endline "semantic-risks: PASS")
+
+let () =
+  with_repo (fun root ->
+      expect root "init" 0;
       expect root "goal \"the full run keeps dormant claims\" subject.txt owner" 0;
       write root "subject.txt" "expected\n";
       expect root "add sample \"the subject is expected\" subject.txt \"the subject is not expected\" fact --requirement \"verifier:grep -q expected subject.txt\" --control \"printf broken > subject.txt\"" 0;

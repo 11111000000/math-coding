@@ -9,6 +9,7 @@ val run :
   control:string option ->
   environment:string option ->
   risk:string option ->
+  risks:string list option ->
   by:string ->
   reason:string ->
   int

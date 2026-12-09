@@ -63,7 +63,8 @@ fi
 for required in \
   "$repo/skills/math-coding/SKILL.md" \
   "$repo/skills/math-coding/references/PROJECT-SETUP.md" \
-  "$repo/skills/math-coding/references/METHODOLOGY.md"
+  "$repo/skills/math-coding/references/METHODOLOGY.md" \
+  "$repo/skills/math-coding/references/AGENT-FAILURE-KIT.md"
 do
   if [ ! -f "$required" ]; then
     printf 'install: agent skill file is missing: %s\n' "$required" >&2
@@ -77,7 +78,8 @@ cleanup() {
     "$bin_dir/mathc.candidate.$$" "$bin_dir/mathc-stand.candidate.$$" \
     "$bin_dir/mathc.build-id.tmp.$$" "$skill_dir/SKILL.md.tmp.$$" \
     "$skill_dir/references/PROJECT-SETUP.md.tmp.$$" \
-    "$skill_dir/references/METHODOLOGY.md.tmp.$$"
+    "$skill_dir/references/METHODOLOGY.md.tmp.$$" \
+    "$skill_dir/references/AGENT-FAILURE-KIT.md.tmp.$$"
 }
 trap cleanup EXIT HUP INT TERM
 
@@ -134,6 +136,8 @@ copy_file "$repo/skills/math-coding/references/PROJECT-SETUP.md" \
   "$skill_dir/references/PROJECT-SETUP.md" 0644
 copy_file "$repo/skills/math-coding/references/METHODOLOGY.md" \
   "$skill_dir/references/METHODOLOGY.md" 0644
+copy_file "$repo/skills/math-coding/references/AGENT-FAILURE-KIT.md" \
+  "$skill_dir/references/AGENT-FAILURE-KIT.md" 0644
 
 printf 'mathc: %s\nmathc-stand: %s\nskill: %s\n' \
   "$bin_dir/mathc" "$bin_dir/mathc-stand" "$skill_dir/SKILL.md"

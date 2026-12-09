@@ -42,7 +42,7 @@ let rec has_review = function
   | Review _ -> true
   | All requirements | Any requirements -> List.exists has_review requirements
 
-let add root id text scope falsifier register requirements control source_path environment risk =
+let add root id text scope falsifier register requirements control source_path environment risk risks =
   let spec = load root in
   let inside_aim goal_scope prefix =
     List.exists (fun allowed -> Git.path_contains ~dir:allowed ~path:prefix) goal_scope
@@ -91,12 +91,17 @@ let add root id text scope falsifier register requirements control source_path e
           | Ok value -> Some value
           | Error error -> fail Exit_code.usage error
       in
+      let risks =
+        match Spec.risks_of_json (`List (List.map (fun risk -> `String risk) risks)) with
+        | Ok value -> value
+        | Error error -> fail Exit_code.usage error
+      in
       let claim = {
         id; text; scope; source;
         owner = Option.map (fun goal -> goal.by) spec.goal;
         risk = (match risk_of_string risk with Some value -> value | None -> Medium);
         status = Active;
-        risks = [];
+        risks;
         requirements; falsifier; register; control = (if control = "" then None else Some control);
         waiver = None; environment;
       } in
