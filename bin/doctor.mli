@@ -1,4 +1,4 @@
-(* The doctor looks at the state of the project and at the state of its
-   evidence. *)
+(* The doctor looks at the project, its evidence and its agent page, then
+   proposes the exact commands that repair what is out of alignment. *)
 
-val doctor : string -> int
+val report : json:bool -> string -> int
