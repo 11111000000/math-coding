@@ -845,7 +845,7 @@
       ],
       "falsifier": "a control leaves the subject unchanged",
       "register": "fact",
-      "control": "sed -i 's|if not condition/,+1d|if never condition/,+1d|' scripts/control-library.sh",
+      "control": "sed -i '11s/expected/unchanged/' test/control_library.sh",
       "waiver": null
     },
     {
