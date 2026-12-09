@@ -202,6 +202,32 @@ test("the permission to record a human decision is closed by default", () => {
   assert.equal(values.allowRunChecks, false);
 });
 
+test("version four settings gain the empty memory of the last visit", () => {
+  const migrated = preferences.migrate?.({
+    binaryPath: "",
+    allowRunChecks: true,
+    allowHumanDecisions: true,
+    locale: "ru",
+    autoRefreshSeconds: 30,
+  }, 4);
+  assert.equal((migrated as { lastVisit?: unknown }).lastVisit, null);
+});
+
+test("the memory of the last visit accepts a note and refuses a stranger", () => {
+  const values = preferences.schema.parse({});
+  assert.equal(values.lastVisit, null);
+  const note = {
+    revision: "a".repeat(64),
+    at: 1_000,
+    verdict: "green",
+    states: { hello: { state: "holds", risk: null } },
+    uncovered: [],
+  };
+  const parsed = preferences.schema.parse({ ...values, lastVisit: note });
+  assert.deepEqual(parsed.lastVisit, note);
+  assert.equal(preferences.schema.safeParse({ ...values, lastVisit: { junk: true } }).success, false);
+});
+
 test("carries the environment a claim declares for itself", () => {
   const withEnvironment = claimSchema.parse({
     ...claim(),

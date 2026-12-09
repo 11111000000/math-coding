@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import type { SnapshotReady } from "../shared/schemas";
 import { generationName } from "../shared/schema";
 import type { AttentionModel } from "./attention";
+import { runScale } from "./run-scale";
 import type { ProjectSummary } from "./summary";
 import { useT } from "./i18n";
 import { Badge, Body, Button, Card, Mono } from "./parts";
@@ -30,6 +31,7 @@ export function InstrumentFrame({ theme, compact, snapshot, summary, attention, 
 }) {
   const t = useT();
   const [metaOpen, setMetaOpen] = useState(false);
+  const scale = runScale(snapshot);
   const agentLabel = attention.agentOnlyClaimCount > 0
     ? t("panel.can_move_without_you", { count: attention.agentOnlyClaimCount })
     : attention.agentClaimCount > 0
@@ -70,6 +72,7 @@ export function InstrumentFrame({ theme, compact, snapshot, summary, attention, 
           ) : null}
         </View>
         <View style={{ flexDirection: "row", gap: 7, alignItems: "center" }}>
+          <Badge theme={theme} label={`${t("panel.claims_count", { count: scale.claimCount })} · ${t("panel.run_commands", { count: scale.commandCount })}`} icon="Gauge" />
           <Button theme={theme} compact label={refreshing ? t("panel.refreshing") : t("common.refresh")} icon="RefreshCw" onPress={onRefresh} disabled={refreshing || running} />
           <Button theme={theme} compact label={running ? t("panel.running") : t("attention.run_checks")} icon="Play" variant="primary" onPress={onRun} disabled={running || refreshing || runEnabled !== true} />
         </View>

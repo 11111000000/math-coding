@@ -53,6 +53,8 @@ export const en = {
     run_modal_title: "Run project checks?",
     decision_modal_title: "Record a decision of the method",
     claims_count: "{{count}} claims",
+    run_commands: "{{count}} commands",
+    run_commands_one: "{{count}} command",
     claims_count_other: "{{count}} claims",
     need_decision: "{{count}} need your decision",
     need_decision_other: "{{count}} need your decision",
@@ -115,6 +117,7 @@ export const en = {
   delta: {
     title: "Movement",
     subtitle: "since the previous snapshot of this session",
+    subtitle_visit: "since your last visit — the trail keeps the fuller history",
     moved: "moved",
     quiet_badge: "quiet",
     verdict_change: "verdict: {{from}} → {{to}}",

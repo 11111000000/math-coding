@@ -69,6 +69,9 @@ export const ru = {
     refreshing: "Обновление",
     running: "Выполняется",
     run_pending_note: "Доступность проверок станет известна после загрузки настроек хоста.",
+    run_commands: "{{count}} команд",
+    run_commands_one: "{{count}} команда",
+    run_commands_few: "{{count}} команды",
     next_action_title: "Каноническое следующее действие",
     snapshot_line: "снимок {{time}} · ревизия {{revision}}",
     binary_line: "{{path}} · {{version}}",
@@ -124,6 +127,7 @@ export const ru = {
   delta: {
     title: "Движение",
     subtitle: "с прошлого снимка этой сессии",
+    subtitle_visit: "с вашего прошлого визита — полную историю хранит след",
     moved: "двинулось",
     quiet_badge: "тихо",
     verdict_change: "вердикт: {{from}} → {{to}}",

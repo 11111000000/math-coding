@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildProjectSummary, summarizeDelta } from "../client/summary";
+import { buildProjectSummary, buildVisitSummary, summarizeDelta, visitMemoryOf } from "../client/summary";
 import { claim, snapshot } from "./fixtures";
 
 function stateSnapshot() {
@@ -125,4 +125,21 @@ test("a quiet comparison is not a movement", () => {
   assert.deepEqual(delta.removedClaims, []);
   assert.deepEqual(delta.newUncovered, []);
   assert.equal(delta.hasMovement, false);
+});
+
+test("the memory of a visit rebuilds enough of the previous for the movement card", () => {
+  const summary = buildProjectSummary(stateSnapshot());
+  const memory = visitMemoryOf(summary, "a".repeat(64), 1_000);
+  assert.equal(memory.verdict, "unknown");
+  assert.deepEqual(memory.uncovered.sort(), ["README.md", "bin/uncovered.ml"]);
+  const currentData = stateSnapshot();
+  currentData.map.states = [
+    { id: "fresh", state: "holds", source_changed: false, reason: "current" },
+    { id: "tool", state: "holds", source_changed: false, reason: "current" },
+    { id: "stale", state: "holds", source_changed: false, reason: "current" },
+  ];
+  const current = buildProjectSummary(currentData);
+  const delta = summarizeDelta(buildVisitSummary(memory), current);
+  assert.deepEqual(delta.changedClaims.map((item) => item.id), ["stale"]);
+  assert.equal(delta.hasMovement, true);
 });

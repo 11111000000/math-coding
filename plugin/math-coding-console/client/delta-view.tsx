@@ -15,10 +15,12 @@ import { claimStateColor, claimStateIcon, claimStateKey, verdictColor, verdictKe
  * comparison is honest about its own reach — it never pretends to be the
  * history of the project, because the evidence trail is the history.
  */
-export function DeltaView({ theme, compact, delta, initiallyExpanded = false }: {
+export function DeltaView({ theme, compact, delta, visit = false, initiallyExpanded = false }: {
   theme: ConsoleTheme;
   compact: boolean;
   delta: SummaryDelta;
+  /** The movement is since the human's last visit, not since this session. */
+  visit?: boolean;
   initiallyExpanded?: boolean;
 }) {
   const t = useT();
@@ -28,7 +30,7 @@ export function DeltaView({ theme, compact, delta, initiallyExpanded = false }: 
       theme={theme}
       compact={compact}
       title={t("delta.title")}
-      subtitle={t("delta.subtitle")}
+      subtitle={visit ? t("delta.subtitle_visit") : t("delta.subtitle")}
       right={<Badge theme={theme} label={delta.hasMovement ? t("delta.moved") : t("delta.quiet_badge")} tone={delta.hasMovement ? "info" : "good"} icon={delta.hasMovement ? "Activity" : "Check"} />}
     >
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5, alignItems: "center" }}>

@@ -31,7 +31,7 @@ import { QueueView } from "./queue-view";
 import { RunConfirmation } from "./run-confirmation";
 import { runScale } from "./run-scale";
 import { ShapeView } from "./shape-view";
-import { buildProjectSummary, summarizeDelta, type ProjectSummary, type SummaryDelta } from "./summary";
+import { buildProjectSummary, buildVisitSummary, summarizeDelta, visitMemoryOf, type ProjectSummary, type SummaryDelta } from "./summary";
 import { claimFreshness } from "./trail";
 import { verdictKey } from "./vocabulary";
 
@@ -74,7 +74,9 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
   const [decision, setDecision] = useState<{ action: HumanAction; values: HumanActionValues } | null>(null);
   const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [delta, setDelta] = useState<SummaryDelta | null>(null);
+  const [deltaVisit, setDeltaVisit] = useState(false);
   const lastSummary = useRef<ProjectSummary | null>(null);
+  const visitSaved = useRef<string | null>(null);
   const autoRefreshSeconds = settings.status === "ready" ? settings.values?.autoRefreshSeconds ?? 0 : 0;
   const decisionsEnabled = settings.status === "ready" ? settings.values?.allowHumanDecisions ?? null : null;
   const run = useMutation({
@@ -132,9 +134,38 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
   const summary = useMemo(() => snapshot ? buildProjectSummary(snapshot) : undefined, [snapshot]);
   useEffect(() => {
     if (!summary) return;
-    if (lastSummary.current) setDelta(summarizeDelta(lastSummary.current, summary));
+    if (lastSummary.current) {
+      setDelta(summarizeDelta(lastSummary.current, summary));
+      setDeltaVisit(false);
+    }
     lastSummary.current = summary;
   }, [summary]);
+  /**
+   * The movement since the last visit.
+   *
+   * The note the human's previous visit left in the preferences names the
+   * states they saw; the card compares them with what the map says now and
+   * names itself honestly: this movement is since the last visit, and the
+   * trail of the project keeps the fuller history.
+   */
+  const lastVisit = settings.status === "ready" ? settings.values?.lastVisit ?? null : null;
+  useEffect(() => {
+    if (!summary || !snapshot || !lastVisit || delta) return;
+    if (lastVisit.revision === snapshot.revision) return;
+    setDelta(summarizeDelta(buildVisitSummary(lastVisit), summary));
+    setDeltaVisit(true);
+  }, [summary, snapshot, lastVisit, delta]);
+  /** The console writes the note for the next visit once per revision. */
+  useEffect(() => {
+    if (!summary || !snapshot || settings.status !== "ready") return;
+    if (settings.values === undefined || settings.revision === undefined || settings.save === undefined) return;
+    if (visitSaved.current === snapshot.revision) return;
+    visitSaved.current = snapshot.revision;
+    void settings.save(
+      { ...settings.values, lastVisit: visitMemoryOf(summary, snapshot.revision, Math.floor(Date.now() / 1000)) },
+      settings.revision,
+    );
+  }, [summary, snapshot, settings.status, settings.values, settings.revision]);
   /**
    * The newest evidence of every condition of every claim.
    *
@@ -255,7 +286,7 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
               {summary && (
                 <InstrumentFrame theme={theme} compact={compact} snapshot={snapshot} summary={summary} attention={attention} onRefresh={refresh} refreshing={snapshotQuery.isFetching} onRun={() => setConfirmRun(true)} running={run.isPending} runEnabled={runEnabled} />
               )}
-              {view === "attention" && delta && <DeltaView theme={theme} compact={compact} delta={delta} />}
+              {view === "attention" && delta && <DeltaView theme={theme} compact={compact} delta={delta} visit={deltaVisit} />}
               <PermissionsCard theme={theme} compact={compact} runEnabled={runEnabled} decisionsEnabled={decisionsEnabled} onOpenSettings={openSettings} />
               <Segmented theme={theme} options={views} value={view} onChange={(value) => { setView(value); if (value !== "catalog") setShowScopeGraph(false); }} />
               {view === "attention" && queue && briefContext && (

@@ -231,3 +231,58 @@ export function summarizeDelta(previous: ProjectSummary, current: ProjectSummary
       || newUncovered.length > 0,
   };
 }
+
+/**
+ * The memory of one visit, as the preferences of the host carry it.
+ *
+ * It keeps what the movement card needs — the states, the risks and the
+ * uncovered paths the human saw — and nothing else. It is not a smaller map:
+ * it is the note the visitor leaves for their own next visit.
+ */
+export interface VisitMemory {
+  revision: string;
+  at: number;
+  verdict: Verdict;
+  states: Record<string, { state: ClaimState; risk: ClaimRisk | null }>;
+  uncovered: string[];
+}
+
+/** The note the console writes at the end of a visit. */
+export function visitMemoryOf(summary: ProjectSummary, revision: string, at: number): VisitMemory {
+  const states: VisitMemory["states"] = {};
+  for (const claim of summary.claims) states[claim.id] = { state: claim.state, risk: claim.risk };
+  return {
+    revision,
+    at,
+    verdict: summary.verdict,
+    states,
+    uncovered: [...new Set(summary.scopes.flatMap((scope) => scope.uncovered).concat(summary.uncoveredRoot))],
+  };
+}
+
+/**
+ * The previous, rebuilt from the note of the last visit.
+ *
+ * The rebuilt summary is honest about its narrowness: it carries the states,
+ * risks and uncovered paths the note kept, and leaves the rest empty, because
+ * the movement card compares exactly these three and no more.
+ */
+export function buildVisitSummary(memory: VisitMemory): ProjectSummary {
+  const claims: ClaimStateEntry[] = Object.entries(memory.states).map(([id, entry]) => ({
+    id,
+    state: entry.state,
+    risk: entry.risk,
+    scopes: [],
+  }));
+  return {
+    verdict: memory.verdict,
+    activeClaims: claims.length,
+    archivedClaims: 0,
+    claims,
+    attentionReasons: [],
+    risk: { low: 0, medium: 0, high: 0, unknown: 0 },
+    scopes: [],
+    uncoveredRoot: memory.uncovered,
+    next: "",
+  };
+}

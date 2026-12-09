@@ -20,6 +20,7 @@ import { attentionContext, buildAttentionModel } from "../client/attention";
 import { buildHumanQueue } from "../client/human-queue";
 import { humanActions } from "../shared/human-actions";
 import type { HostContextValue } from "../client/host/contract";
+import type { Preferences } from "../shared/schemas";
 
 const React = createElement;
 
@@ -171,6 +172,52 @@ test("the now screen shows the movement after a new snapshot", async () => {
   assert.ok(markup.includes("Movement"), "the now screen does not show the movement card");
   assert.ok(markup.includes("1 claim changed state"), "the movement card does not count the changed claim");
   assert.ok(markup.includes("verdict: green → unknown"), "the movement card does not name the verdict change");
+});
+
+test("the movement card says when the change happened since the last visit", () => {
+  const visitValues = {
+    binaryPath: "",
+    allowRunChecks: false,
+    allowHumanDecisions: false,
+    locale: "auto" as const,
+    autoRefreshSeconds: 30 as const,
+    lastVisit: {
+      revision: "b".repeat(64),
+      at: 1_000,
+      verdict: "unknown" as const,
+      states: { hello: { state: "outdated" as const, risk: null } },
+      uncovered: [],
+    },
+  };
+  const hostVisit: HostContextValue = {
+    ...host,
+    useSettings: (() => ({
+      status: "ready",
+      values: visitValues as Preferences,
+      revision: "settings",
+      saving: false,
+      saveError: null,
+      save: async () => true,
+      reset: async () => true,
+      reload: async () => undefined,
+    })) as unknown as HostContextValue["useSettings"],
+  };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+  client.setQueryData(["mathcoding-snapshot", "workspace-1"], snapshot());
+  let renderer: TestRenderer.ReactTestRenderer | undefined;
+  act(() => {
+    renderer = TestRenderer.create(
+      React(
+        QueryClientProvider,
+        { client },
+        React(HostProvider, { value: hostVisit, children: React(LocaleProvider, { children: React(ConsolePanel, { theme, layout: { compact: false }, workspaceId: "workspace-1" }) }) }),
+      ),
+    );
+  });
+  const markup = JSON.stringify(renderer!.toJSON());
+  assert.ok(markup.includes("Movement"), "the visited panel does not show the movement card");
+  assert.ok(markup.includes("since your last visit"), "the movement card hides that it compares visits");
+  assert.ok(markup.includes("1 claim changed state"), "the visited movement does not count the changed claim");
 });
 
 test("the queue names the switch that opens a closed decision", () => {
