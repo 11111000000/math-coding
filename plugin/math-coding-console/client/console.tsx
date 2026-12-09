@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
-import { preferencesDefinition, rpcSchemas } from "../shared/schemas";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { preferencesDefinition, rpcSchemas, type SnapshotReady } from "../shared/schemas";
 import type { ConsoleTheme } from "../shared/theme";
 import {
   emptyHumanActionValues,
@@ -13,6 +13,7 @@ import {
 import { attentionContext, buildAttentionModel, snapshotSeconds } from "./attention";
 import { AttentionView } from "./attention-view";
 import { ClaimsView } from "./claims";
+import { CommandPalette } from "./command-palette";
 import { CoverageView } from "./coverage";
 import { ClaimDetailView } from "./detail";
 import { DeltaView } from "./delta-view";
@@ -26,7 +27,7 @@ import { useHost } from "./host/context";
 import { HumanActionForm } from "./human-action";
 import { buildHumanQueue, queueEvidenceComplete } from "./human-queue";
 import { errorText, renderValue, useT } from "./i18n";
-import { Body, Button, Card, Empty, Mono, Note, Segmented } from "./parts";
+import { Badge, Body, Button, Card, Empty, Mono, Note, Segmented } from "./parts";
 import { previewIsOpen } from "./preview-target";
 import { QueueView } from "./queue-view";
 import { RunConfirmation } from "./run-confirmation";
@@ -34,7 +35,7 @@ import { runScale } from "./run-scale";
 import { ShapeView } from "./shape-view";
 import { buildProjectSummary, buildVisitSummary, summarizeDelta, visitMemoryOf, type ProjectSummary, type SummaryDelta } from "./summary";
 import { claimFreshness } from "./trail";
-import { verdictKey } from "./vocabulary";
+import { verdictColor, verdictKey } from "./vocabulary";
 
 const VIEWS = [
   { value: "attention", labelKey: "panel.tab_now", icon: "UserRoundCheck" },
@@ -74,6 +75,7 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
   const [confirmRun, setConfirmRun] = useState(false);
   const [decision, setDecision] = useState<{ action: HumanAction; values: HumanActionValues } | null>(null);
   const [previewPath, setPreviewPath] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [delta, setDelta] = useState<SummaryDelta | null>(null);
   const [deltaVisit, setDeltaVisit] = useState(false);
   const lastSummary = useRef<ProjectSummary | null>(null);
@@ -262,6 +264,19 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
   const workspaceBusy = snapshotError?.includes("busy") ?? false;
   const views = VIEWS.map((option) => ({ value: option.value, label: t(option.labelKey), icon: option.icon }));
   const catalogViews = CATALOG_VIEWS.map((option) => ({ value: option.value, label: t(option.labelKey), icon: option.icon }));
+  /** Ctrl+K (or Cmd+K) opens the palette where a keyboard exists. */
+  useEffect(() => {
+    const global = globalThis as { addEventListener?: (type: string, listener: (event: { key: string; ctrlKey?: boolean; metaKey?: boolean; preventDefault?: () => void }) => void) => void; removeEventListener?: (type: string, listener: (event: { key: string; ctrlKey?: boolean; metaKey?: boolean; preventDefault?: () => void }) => void) => void };
+    if (typeof global.addEventListener !== "function") return;
+    const listener = (event: { key: string; ctrlKey?: boolean; metaKey?: boolean; preventDefault?: () => void }) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault?.();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    global.addEventListener("keydown", listener);
+    return () => global.removeEventListener?.("keydown", listener);
+  }, []);
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.surface0 }}>
       {snapshotQuery.isPending ? (
@@ -292,7 +307,10 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
       ) : snapshot && attention && briefContext ? (
         <View style={{ flex: 1, flexDirection: compact ? "column" : "row" }}>
           <View style={{ flex: 1 }}>
-            <ScrollView nestedScrollEnabled contentContainerStyle={{ padding: compact ? 10 : 16, gap: 10 }}>
+            <ScrollView nestedScrollEnabled stickyHeaderIndices={[0]} contentContainerStyle={{ padding: compact ? 10 : 16, gap: 10 }}>
+              {summary && snapshot && (
+                <NowBar theme={theme} compact={compact} snapshot={snapshot} onSearch={() => setPaletteOpen(true)} onRun={() => setConfirmRun(true)} running={run.isPending} runEnabled={runEnabled} />
+              )}
               {summary && (
                 <InstrumentFrame theme={theme} compact={compact} snapshot={snapshot} summary={summary} attention={attention} onRefresh={refresh} refreshing={snapshotQuery.isFetching} onRun={() => setConfirmRun(true)} running={run.isPending} runEnabled={runEnabled} />
               )}
@@ -373,6 +391,56 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
           />
         </Modal>
       )}
+      {snapshot && (
+        <CommandPalette
+          theme={theme}
+          snapshot={snapshot}
+          visible={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          onSelect={(claimId) => setSelected({ claimId })}
+          onOpenFile={setPreviewPath}
+          onTab={(tab) => setView(tab)}
+          onRun={() => setConfirmRun(true)}
+          runEnabled={runEnabled === true}
+        />
+      )}
+    </View>
+  );
+}
+
+/**
+ * The bar that never scrolls away: the verdict, the next action, the search.
+ *
+ * The answer to "what do I do now" is pinned to the top of the panel, so the
+ * depth below never buries it.
+ */
+function NowBar({ theme, compact, snapshot, onSearch, onRun, running, runEnabled }: {
+  theme: ConsoleTheme;
+  compact: boolean;
+  snapshot: NonNullable<SnapshotReady>;
+  onSearch: () => void;
+  onRun: () => void;
+  running: boolean;
+  runEnabled: boolean | null;
+}) {
+  const t = useT();
+  return (
+    <View style={{
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      backgroundColor: theme.colors.surface0,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.border,
+      paddingHorizontal: compact ? 10 : 16,
+      paddingVertical: 7,
+    }}>
+      <Badge theme={theme} label={t(verdictKey(snapshot.map.verdict)).toUpperCase()} color={verdictColor(theme, snapshot.map.verdict)} icon={snapshot.map.verdict === "green" ? "Check" : snapshot.map.verdict === "red" ? "X" : "CircleHelp"} />
+      <Text numberOfLines={1} style={{ color: theme.colors.foregroundMuted, fontSize: 12, flex: 1 }}>{snapshot.map.next}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("palette.open")} onPress={onSearch} style={{ paddingHorizontal: 8, paddingVertical: 5 }}>
+        <Text style={{ color: theme.colors.accent, fontSize: 12, fontWeight: "600" }}>{t("palette.open")}</Text>
+      </Pressable>
+      <Button theme={theme} compact label={running ? t("panel.running") : t("attention.run_checks")} icon="Play" onPress={onRun} disabled={running || runEnabled !== true} />
     </View>
   );
 }

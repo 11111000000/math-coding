@@ -51,6 +51,7 @@ export const en = {
     not_initialized_body: "A spec.json is required before the plugin can show a canonical map. The empty state is not presented as a verdict.",
     copy_init: "Copy the init command",
     init_copied: "The init command is copied.",
+    search: "Search",
     refresh_failed: "Refresh failed. The previous snapshot is not shown: {{error}}",
     run_modal_title: "Run project checks?",
     decision_modal_title: "Record a decision of the method",
@@ -133,6 +134,19 @@ export const en = {
     added_label: "joined",
     removed_label: "left the map",
     scope_note: "The comparison covers the snapshots this session read; the evidence trail keeps the full history of the project.",
+  },
+
+  palette: {
+    title: "Search",
+    open: "Search",
+    placeholder: "a claim, a file, a place, an action…",
+    empty_title: "Nothing matches",
+    empty_detail: "Try a shorter piece of the name.",
+    file_source: "the source the claim is anchored to",
+    tab_detail: "a screen of the console",
+    action_detail: "runs the checks of the project",
+    hint: "Ctrl+K opens and closes the search; Enter is not needed — a tap goes there.",
+    run_closed_note: "Running checks is closed in the settings of the plugin.",
   },
 
   shape: {
