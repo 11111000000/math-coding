@@ -69,6 +69,45 @@ let () =
   Io.remove_tree fresh_dir;
   print_endline "process-sweep: PASS"
 
+(* A stale entry that is only a link is itself the leftover. The sweep unlinks
+   the link, but its target is somebody else's tree: no file inside it moves. *)
+let () =
+  let root = Filename.get_temp_dir_name () in
+  let target = Filename.concat root (Printf.sprintf "mathc-sweep-safe-target-%d" (Unix.getpid ())) in
+  let inside = Filename.concat target "safe.txt" in
+  let stale_link = Filename.concat root "mathc-v5-swept-stale-link" in
+  let fresh_link = Filename.concat root "mathc-v5-swept-fresh-link" in
+  let link_exists path =
+    match (try Some (Unix.lstat path) with _ -> None) with
+    | Some stat -> stat.Unix.st_kind = Unix.S_LNK
+    | None -> false
+  in
+  Io.remove_tree target;
+  (try Unix.unlink stale_link with _ -> ());
+  (try Unix.unlink fresh_link with _ -> ());
+  Io.mkdir_p target;
+  let out = open_out_bin inside in
+  output_string out "safe\n";
+  close_out out;
+  Unix.symlink target stale_link;
+  let now = Unix.gettimeofday () in
+  (* `Unix.utimes` follows a symlink; `touch -h` names the link itself. *)
+  let touched =
+    Process.run ~root
+      (Printf.sprintf "touch -h -d '2 days ago' %s" (Filename.quote stale_link))
+  in
+  check "the test can age a symlink itself" (touched.code = 0);
+  Io.sweep_stale ();
+  check "a stale symlink is unlinked" (not (link_exists stale_link));
+  check "the target of a stale symlink survives" (Sys.file_exists inside);
+  Unix.symlink target fresh_link;
+  Io.sweep_stale ~now ();
+  check "a fresh symlink survives" (link_exists fresh_link);
+  check "the target of a fresh symlink survives" (Sys.file_exists inside);
+  (try Unix.unlink fresh_link with _ -> ());
+  Io.remove_tree target;
+  print_endline "process-sweep-symlink: PASS"
+
 (* The budget of the output is declared by the caller. A stream larger than
    the budget marks the observation truncated; a caller that names a larger
    budget reads the whole stream; a smaller budget caps it. The default

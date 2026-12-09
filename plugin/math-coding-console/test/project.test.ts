@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { loadProject } from "../server/project";
+import { loadProject, RUN_TIMEOUT_MS } from "../server/project";
 import { coded } from "./coded";
 import {
   claim,
@@ -58,12 +58,14 @@ async function setMap(
   version = "mathc 7.3.0",
   stderr = "invalid trail\n",
   code = 3,
+  runDelaySeconds = 0,
 ) {
   const marker = join(root, "run-marker");
   const source = `#!/usr/bin/env node
 const fs = require("fs");
 if (process.argv[2] === "--version") { process.stdout.write(${JSON.stringify(`${version}\n`)}); process.exit(0); }
-if (process.argv[4] === "run") { fs.mkdirSync(${JSON.stringify(join(root, ".math", "v7"))}, { recursive: true }); fs.appendFileSync(${JSON.stringify(join(root, ".math", "v7", "evidence.jsonl"))}, JSON.stringify(${JSON.stringify(rawEvidence())}) + "\\n"); fs.appendFileSync(${JSON.stringify(marker)}, "run\\n"); }
+const runDelay = ${runDelaySeconds};
+if (process.argv[4] === "run") { if (runDelay > 0) require("child_process").execFileSync("sleep", [${JSON.stringify(String(runDelaySeconds))}]); fs.mkdirSync(${JSON.stringify(join(root, ".math", "v7"))}, { recursive: true }); fs.appendFileSync(${JSON.stringify(join(root, ".math", "v7", "evidence.jsonl"))}, JSON.stringify(${JSON.stringify(rawEvidence())}) + "\\n"); fs.appendFileSync(${JSON.stringify(marker)}, "run\\n"); }
 if (${JSON.stringify(value)} === null) { process.stderr.write(${JSON.stringify(stderr)}); process.exit(${code}); }
 process.stdout.write(JSON.stringify(${JSON.stringify(value)}));
 process.exit(${(value as { exit?: number } | null)?.exit ?? 3});
@@ -104,6 +106,20 @@ test("rejects invocation errors, missing maps, malformed maps and wrong versions
   await assert.rejects(loadProject(root, binary), /schema v5/);
   await setMap(binary, root, current, "mathc 4");
   await assert.rejects(loadProject(root, binary), coded("binary_not_mathc7"));
+});
+
+test("a run uses mathc's own budget, not the console's shorter one", async (t) => {
+  assert.equal(RUN_TIMEOUT_MS, 3600_000);
+  const current = map([claim()]);
+  const { root, binary } = await fixture(t, current);
+  await setMap(binary, root, current, "mathc 7.3.0", "invalid trail\n", 3, 0.2);
+  await assert.rejects(
+    loadProject(root, binary, "run", false, 50),
+    /mathc run timed out/,
+  );
+  await setMap(binary, root, current);
+  const actual = await loadProject(root, binary, "run", false, 1000);
+  assert.equal(actual.map.verdict, current.verdict);
 });
 
 test("rejects map/spec claim mismatches and inconsistent exits", async (t) => {

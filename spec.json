@@ -1014,7 +1014,8 @@
       "falsifier": "a repository with a submodule copies the gitlink as a file and every claim ends infrastructure-error",
       "register": "fact",
       "control": "sed -i \"s/(Unix.lstat path).Unix.st_kind = Unix.S_REG/(Unix.lstat path).Unix.st_kind <> Unix.S_LNK/\" adapter/git.ml",
-      "waiver": null
+      "waiver": null,
+      "environment": "nix develop -c"
     }
   ]
 }
