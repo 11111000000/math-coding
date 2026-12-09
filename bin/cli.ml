@@ -144,7 +144,7 @@ let main () =
       | "record" :: id :: authority :: _ -> Commands.record o.root id authority o.by o.outcome o.valid_for None
       | "review-decision" :: id :: _ -> Commands.review_decision o.root id o.by o.reason o.outcome o.valid_for
       | [ "install" ] -> Commands.install o.root
-      | [ "doctor" ] -> Doctor.doctor o.root
+      | [ "doctor" ] -> Doctor.report ~json:o.json o.root
       | [ "compact" ] -> Compact.run o.root
       | [ "adopt" ] -> Adopt.run o.root
       | [ "authorize" ] -> Commands.authorize o.root o.by o.reason
