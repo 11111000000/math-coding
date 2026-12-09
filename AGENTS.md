@@ -68,6 +68,12 @@ mathc next
 сценарий пользователя. Красные проверки, непроверенный сценарий, подозрение на
 секреты или запрет публикации останавливают commit, push и merge.
 
+## Общий checkout
+
+Каталог общий для агентов: задачи живут в отдельных worktrees, общий checkout
+читается (`map`, `next`, `context`, код) и не коммитится; его голова — `main`.
+Полное правило — `docs/ENGINEERING-PRACTICES.md`, §11 «Общий checkout».
+
 Проверки, ревью и рутинные задачи агентов выполняются на дешёвых моделях
 (flash-уровень); дорогие модели — только для решений по контракту метода.
 
@@ -76,7 +82,7 @@ mathc next
 
 v7 makes evidence risk-scaled, portable, and useful for development
 
-38 claim(s).
+39 claim(s).
 
 ```sh
 mathc run

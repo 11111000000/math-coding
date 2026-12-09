@@ -8,6 +8,7 @@ import { EvidenceRecordCard } from "./evidence-record";
 import { useHost } from "./host/context";
 import { useT } from "./i18n";
 import { Badge, Body, Button, Card, Empty, FilterRow, Note, Select } from "./parts";
+import { runHistory } from "./trail";
 import { independenceKey, outcomeColor, outcomeKey } from "./vocabulary";
 
 export function EvidenceView({ theme, compact, snapshot }: {
@@ -30,6 +31,28 @@ export function EvidenceView({ theme, compact, snapshot }: {
     queryFn: () => fetchPage({ workspaceId: snapshot.workspace.id, cursor, limit: 120 }),
     retry: false,
   });
+  /**
+   * The whole trail of the session, for the runs timeline.
+   *
+   * The list above reads pages on demand; the timeline needs every run the
+   * trail remembers, so it reads the trail to its end once per revision.
+   */
+  const trail = useQuery({
+    queryKey: ["mathcoding-evidence-all", snapshot.workspace.id, snapshot.revision],
+    queryFn: async () => {
+      const collected: EvidenceRecord[] = [];
+      let pageCursor = 0;
+      for (let page = 0; page < 10; page += 1) {
+        const result = await fetchPage({ workspaceId: snapshot.workspace.id, cursor: pageCursor, limit: 200 });
+        collected.push(...result.records);
+        if (result.nextCursor === null) break;
+        pageCursor = result.nextCursor;
+      }
+      return collected;
+    },
+    retry: false,
+  });
+  const runs = useMemo(() => runHistory(trail.data ?? []), [trail.data]);
   const records = useMemo(() => (query.data?.records ?? []).filter((record) =>
     (outcome === "all" || record.outcome === outcome) &&
     (claim === "all" || record.claim_id === claim) &&
@@ -97,6 +120,28 @@ export function EvidenceView({ theme, compact, snapshot }: {
             </View>
             {query.data && query.data.revision !== snapshot.revision && <Note theme={theme} tone="warn">{t("evidence.map_changed")}</Note>}
           </>
+        )}
+      </Card>
+      <Card theme={theme} compact={compact} title={t("freshness.run_title")} subtitle={t("freshness.run_subtitle")}>
+        {trail.isPending ? <Empty theme={theme} title={t("evidence.loading")} icon="History" /> : trail.isError ? (
+          <Note theme={theme} tone="bad">{String(trail.error).includes("busy") ? t("error.workspace_busy_short") : t("evidence.error_read", { error: String(trail.error) })}</Note>
+        ) : runs.length === 0 ? (
+          <Empty theme={theme} title={t("freshness.runs_empty")} icon="Activity" />
+        ) : (
+          <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: "row", height: 26, borderRadius: 6, overflow: "hidden", borderWidth: 1, borderColor: theme.colors.border }}>
+              {runs.map((run) => (
+                <View
+                  key={run.run}
+                  accessibilityLabel={t("freshness.run_line", { run: run.run, outcome: t(outcomeKey(run.outcome)), count: run.records })}
+                  style={{ flex: Math.max(run.records, 1), backgroundColor: outcomeColor(theme, run.outcome), borderRightWidth: 1, borderRightColor: theme.colors.surface0, justifyContent: "center", alignItems: "center" }}
+                >
+                  <Text style={{ color: theme.colors.accentForeground, fontSize: 9, fontWeight: "700" }}>{run.records}</Text>
+                </View>
+              ))}
+            </View>
+            <Note theme={theme}>{t("freshness.runs_note")}</Note>
+          </View>
         )}
       </Card>
       {query.data && records.length === 0 ? (

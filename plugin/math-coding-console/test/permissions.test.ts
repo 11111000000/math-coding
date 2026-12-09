@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { act } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import TestRenderer from "react-test-renderer";
 import test from "node:test";
 // The stub is loaded first: it draws the interface with react-native-web, so
@@ -10,6 +10,7 @@ import { host, renderWithHost } from "./host-stub";
 import { claim, snapshot, theme } from "./fixtures";
 import { Pressable } from "react-native";
 import { HostProvider } from "../client/host/context";
+import { buildProjectSummary } from "../client/summary";
 import { LocaleProvider } from "../client/i18n";
 import { ConsolePanel } from "../client/console";
 import { PermissionsCard } from "../client/permissions";
@@ -19,8 +20,13 @@ import { attentionContext, buildAttentionModel } from "../client/attention";
 import { buildHumanQueue } from "../client/human-queue";
 import { humanActions } from "../shared/human-actions";
 import type { HostContextValue } from "../client/host/contract";
+import type { Preferences } from "../shared/schemas";
 
 const React = createElement;
+
+// The notifications of the cache are synchronous in the checks, so a snapshot
+// the test writes is seen by the panel inside the same act.
+notifyManager.setScheduler((callback) => callback());
 
 // React asks the environment to announce that it supports act().
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -106,11 +112,13 @@ test("the panel opens the settings of the host when the human asks for them", ()
 test("the frame names the switch that opens a closed run", () => {
   const data = snapshot();
   const attention = buildAttentionModel(data, 1_000);
+  const summary = buildProjectSummary(data);
   const markup = renderWithHost(
     React(InstrumentFrame, {
       theme,
       compact: false,
       snapshot: data,
+      summary,
       attention,
       onRefresh: () => undefined,
       refreshing: false,
@@ -120,6 +128,96 @@ test("the frame names the switch that opens a closed run", () => {
     }),
   );
   assert.ok(markup.includes("Run checks are closed."), "the frame does not say that the run is closed");
+});
+
+test("the panel moves from now to shape to catalogue", () => {
+  const panel = drawPanel();
+  const tabs = () => panel.renderer.root.findAllByType(Pressable).filter((button) => button.props.accessibilityRole === "tab");
+  const shape = tabs().find((button) => button.props.accessibilityLabel === "Shape");
+  assert.ok(shape, "the panel does not offer the shape of the project");
+  act(() => {
+    shape!.props.onPress();
+  });
+  assert.ok(panel.markup().includes("Project shape"), "the shape tab does not show the project shape");
+  assert.ok(panel.markup().includes("scripts/"), "the shape tab does not name an area");
+  const catalog = tabs().find((button) => button.props.accessibilityLabel === "Catalog");
+  assert.ok(catalog, "the panel does not offer the catalogue");
+  act(() => {
+    catalog!.props.onPress();
+  });
+  assert.ok(panel.markup().includes("the command prints hello"), "the catalogue does not show the claims");
+});
+
+test("the now screen shows the movement after a new snapshot", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+  client.setQueryData(["mathcoding-snapshot", "workspace-1"], snapshot());
+  let renderer: TestRenderer.ReactTestRenderer | undefined;
+  act(() => {
+    renderer = TestRenderer.create(
+      React(
+        QueryClientProvider,
+        { client },
+        React(HostProvider, { value: host, children: React(LocaleProvider, { children: React(ConsolePanel, { theme, layout: { compact: false }, workspaceId: "workspace-1" }) }) }),
+      ),
+    );
+  });
+  const next = snapshot();
+  next.map.verdict = "unknown";
+  next.map.exit = 3;
+  next.map.states = [{ id: "hello", state: "outdated", source_changed: false, reason: "materials-changed" }];
+  await act(async () => {
+    client.setQueryData(["mathcoding-snapshot", "workspace-1"], next);
+  });
+  const markup = JSON.stringify(renderer!.toJSON());
+  assert.ok(markup.includes("Movement"), "the now screen does not show the movement card");
+  assert.ok(markup.includes("1 claim changed state"), "the movement card does not count the changed claim");
+  assert.ok(markup.includes("verdict: green → unknown"), "the movement card does not name the verdict change");
+});
+
+test("the movement card says when the change happened since the last visit", () => {
+  const visitValues = {
+    binaryPath: "",
+    allowRunChecks: false,
+    allowHumanDecisions: false,
+    locale: "auto" as const,
+    autoRefreshSeconds: 30 as const,
+    lastVisit: {
+      revision: "b".repeat(64),
+      at: 1_000,
+      verdict: "unknown" as const,
+      states: { hello: { state: "outdated" as const, risk: null } },
+      uncovered: [],
+    },
+  };
+  const hostVisit: HostContextValue = {
+    ...host,
+    useSettings: (() => ({
+      status: "ready",
+      values: visitValues as Preferences,
+      revision: "settings",
+      saving: false,
+      saveError: null,
+      save: async () => true,
+      reset: async () => true,
+      reload: async () => undefined,
+    })) as unknown as HostContextValue["useSettings"],
+  };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+  client.setQueryData(["mathcoding-snapshot", "workspace-1"], snapshot());
+  let renderer: TestRenderer.ReactTestRenderer | undefined;
+  act(() => {
+    renderer = TestRenderer.create(
+      React(
+        QueryClientProvider,
+        { client },
+        React(HostProvider, { value: hostVisit, children: React(LocaleProvider, { children: React(ConsolePanel, { theme, layout: { compact: false }, workspaceId: "workspace-1" }) }) }),
+      ),
+    );
+  });
+  const markup = JSON.stringify(renderer!.toJSON());
+  assert.ok(markup.includes("Movement"), "the visited panel does not show the movement card");
+  assert.ok(markup.includes("since your last visit"), "the movement card hides that it compares visits");
+  assert.ok(markup.includes("1 claim changed state"), "the visited movement does not count the changed claim");
 });
 
 test("the queue names the switch that opens a closed decision", () => {

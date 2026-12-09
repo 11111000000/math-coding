@@ -153,6 +153,15 @@ export const coverageSchema = z.strictObject({
   claim_budget: z.number().int().nonnegative(),
   claim_excess: z.number().int().nonnegative(),
   observed: z.number().int().nonnegative(),
+  /**
+   * Dormant claims whose materials have changed since their last full run.
+   *
+   * The dormant lifecycle of the current line reports this counter next to
+   * dormant_claims: a dormant claim still ages, and the console says so
+   * instead of showing dormancy as forever-safe. A map of an earlier build
+   * does not carry the counter, so the field stays optional.
+   */
+  stale_dormant_claims: z.number().int().nonnegative().optional(),
   file_uncovered: z.number().int().nonnegative(),
   semantic_risks: z.array(
     z.strictObject({

@@ -4,6 +4,7 @@ open Domain
 type evaluated_state = {
   id : string;
   state : state;
+  lifecycle : lifecycle;
   changed : bool;
   reason : Verdict.reason;
   (* The digest of the subject as it is now; missing when the subject cannot

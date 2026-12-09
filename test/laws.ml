@@ -57,7 +57,7 @@ let () =
   check "waiver is bounded" (Verdict.state_of_claim ~now:10 waived [] = Waived);
   check "expired waiver does not cover" (Verdict.state_of_claim ~now:20 waived [] = NeverChecked);
   let alternatives = { claim with requirements = [ Any [ Verifier "missing"; Verifier "grep -q expected subject.txt" ] ] } in
-  let alternative_evidence = { evidence with definition_digest = definition_digest alternatives; verifier_digest = verifier_digest alternatives } in
+  let alternative_evidence = { evidence with definition_digest = Subject.definition_digest alternatives; verifier_digest = Subject.verifier_digest alternatives } in
   check "any alternative can hold" (Verdict.state_of_claim ~now:10 alternatives [ alternative_evidence ] = Holds);
   check "any alternatives without evidence do not hold" (Verdict.state_of_claim ~now:10 alternatives [] = Inconclusive);
   let failed = { evidence with outcome = Fail } in
@@ -69,8 +69,8 @@ let () =
   let review_requirement = Review { authority = "owner"; minimum_independence = External } in
   let attestation = { evidence with
     requirement = review_requirement;
-    definition_digest = definition_digest judged;
-    verifier_digest = verifier_digest judged;
+    definition_digest = Subject.definition_digest judged;
+    verifier_digest = Subject.verifier_digest judged;
     producer = { class_ = "human"; identity = "owner"; run = None };
     independence = External;
   } in

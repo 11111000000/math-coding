@@ -10,7 +10,7 @@ let usage_verbs = [ "help"; "init"; "goal"; "add"; "run"; "map"; "next"; "contex
 (* The text of the block: the aim of the project, the number of its claims and
    the verbs of the method. *)
 let entry_page (spec : Domain.spec) =
-  let claims = List.length (Domain.active_claims spec) in
+  let claims = List.length (Lifecycle.active_claims spec) in
   let goal = match spec.goal with Some goal -> goal.text | None -> "No aim is stated yet." in
   Printf.sprintf
     "## math-coding in this project\n\n%s\n\n%d claim(s).\n\n```sh\nmathc run\n```\n\nEvery verb: %s\n"

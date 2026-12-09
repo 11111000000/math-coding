@@ -55,12 +55,13 @@ export function buildProofGraph(
   snapshot: SnapshotReady,
   expanded: ReadonlySet<string>,
   query = "",
+  focus?: string,
 ): GraphModel {
   const states = stateMap(snapshot);
   const normalized = query.trim().toLowerCase();
   const matching = snapshot.claims.filter((claim) =>
     normalized === "" || `${claim.id} ${claim.text} ${claim.owner ?? ""} ${claim.source?.path ?? ""}`.toLowerCase().includes(normalized),
-  );
+  ).filter((claim) => focus === undefined || focus === "" || claim.id === focus);
   const visible = matching.slice(0, MAX_CLAIMS);
   const nodes: GraphNode[] = [{
     id: "goal",

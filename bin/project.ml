@@ -55,6 +55,16 @@ let high_risk_states active states =
       | None -> false)
     states
 
+(* A dormant claim is stale when the tree moved on while it was frozen:
+   its source changed or its evidence no longer binds. The ordinary map
+   counts them so the freeze does not hide decay. *)
+let stale_dormant_count states =
+  List.length
+    (List.filter
+       (fun (item : Evaluation.evaluated_state) ->
+         item.lifecycle = Dormant && (item.changed || item.state = Outdated))
+       states)
+
 (* The map of one change carries a bounded number of claims: a change that
    needs more is several changes, and the budget names the line where the
    split happens. The number binds a change, not a repository - the home of
@@ -70,15 +80,19 @@ let next_text root spec =
   | Error error -> Error error
   | Ok evaluation ->
       let* uncovered = Evaluation.uncovered root spec in
-      let high_risk = high_risk_states (active_claims spec) evaluation.states in
-      let active = active_claims spec in
+      let high_risk = high_risk_states (Lifecycle.active_claims spec) evaluation.states in
+      let active = Lifecycle.active_claims spec in
       let claim_excess = max 0 (List.length active - claim_budget) in
+      let profile_states =
+        List.filter (fun (item : Evaluation.evaluated_state) -> item.lifecycle = Active) evaluation.states
+      in
+      let stale_dormant = stale_dormant_count evaluation.states in
       Ok
-        (Next_action.next_of_states evaluation.states uncovered evaluation.damaged
-           ~high_risk ~claim_budget ~claim_excess)
+        (Next_action.next_of_states profile_states uncovered evaluation.damaged
+           ~high_risk ~claim_budget ~claim_excess ~stale_dormant)
 
 let text_of verdict (states : Evaluation.evaluated_state list) goal_scope uncovered next damaged tool
-    ~profile ~active ~dormant ~archived ~low ~medium ~high ~high_open ~observed ~file_uncovered =
+    ~profile ~active ~dormant ~stale_dormant ~archived ~low ~medium ~high ~high_open ~observed ~file_uncovered =
   String.concat ""
     ([ Printf.sprintf "verdict: %s\n" (verdict_to_string verdict) ]
     @ List.map
@@ -94,6 +108,9 @@ let text_of verdict (states : Evaluation.evaluated_state list) goal_scope uncove
     @ [ (if profile then "profile: active and dormant\n" else "profile: active\n");
         Printf.sprintf "coverage: active %d, dormant %d, archived %d, low %d, medium %d, high %d; high-risk open %d; observed %d\n"
           active dormant archived low medium high high_open observed ]
+    @ (if stale_dormant > 0 then
+         [ Printf.sprintf "stale dormant: %d claim(s) went stale while frozen; mathc map --all names them\n" stale_dormant ]
+       else [])
     @ (if active > claim_budget then
          [ Printf.sprintf "claim budget: %d active claim(s) exceed the budget of %d\n"
              (active - claim_budget) claim_budget ]
@@ -110,20 +127,25 @@ let map_output ?(all = false) root spec =
   | Error error -> Error error
   | Ok evaluation ->
       let* uncovered = Evaluation.uncovered ~all root spec in
-      let active = active_claims spec in
-      let dormant = dormant_claims spec in
-      let archived = archived_claims spec in
+      let active = Lifecycle.active_claims spec in
+      let dormant = Lifecycle.dormant_claims spec in
+      let archived = Lifecycle.archived_claims spec in
       let archived_count = List.length archived in
-      let profile_claims = if all then runnable_claims spec else active in
+      let profile_claims = if all then Lifecycle.runnable_claims spec else active in
+      let profile_states =
+        if all then evaluation.states
+        else List.filter (fun (item : Evaluation.evaluated_state) -> item.lifecycle = Active) evaluation.states
+      in
+      let stale_dormant = stale_dormant_count evaluation.states in
       let high_risk = high_risk_states profile_claims evaluation.states in
       let claim_excess = max 0 (List.length active - claim_budget) in
       let next =
-        Next_action.next_of_states evaluation.states uncovered evaluation.damaged
-          ~high_risk ~claim_budget ~claim_excess
+        Next_action.next_of_states profile_states uncovered evaluation.damaged
+          ~high_risk ~claim_budget ~claim_excess ~stale_dormant
       in
       let verdict =
         Verdict.verdict_of_states
-          (List.map (fun (item : Evaluation.evaluated_state) -> item.state) evaluation.states)
+          (List.map (fun (item : Evaluation.evaluated_state) -> item.state) profile_states)
       in
       let verdict =
         match evaluation.damaged with
@@ -159,7 +181,7 @@ let map_output ?(all = false) root spec =
                    "open", `Int (label_open label) ])
       in
       let observed =
-        List.length (List.filter (fun (item : Evaluation.evaluated_state) -> item.state = Observed) evaluation.states)
+        List.length (List.filter (fun (item : Evaluation.evaluated_state) -> item.state = Observed) profile_states)
       in
       let high_risk_open =
         `List (List.map (fun (item : Evaluation.evaluated_state) -> `String item.id) high_risk)
@@ -175,6 +197,7 @@ let map_output ?(all = false) root spec =
             "high_risk_open", high_risk_open;
             "claim_budget", `Int claim_budget;
             "claim_excess", `Int (max 0 (List.length active - claim_budget));
+            "stale_dormant_claims", `Int stale_dormant;
             "observed", `Int observed;
             "file_uncovered", `Int (List.length uncovered);
             "semantic_risks", `List semantic_risks ]
@@ -187,7 +210,7 @@ let map_output ?(all = false) root spec =
                 "state", `String (state_to_string item.state);
                 "source_changed", `Bool item.changed;
                 "reason", `String (Verdict.reason_to_string item.reason) ])
-          evaluation.states
+          profile_states
       in
       let json =
         `Assoc
@@ -214,8 +237,9 @@ let map_output ?(all = false) root spec =
       in
       Ok
         { json;
-          text = text_of verdict evaluation.states (goal_scope_words spec) uncovered next evaluation.damaged tool
-                   ~profile:all ~active:(List.length active) ~dormant:(List.length dormant) ~archived:archived_count
+          text = text_of verdict profile_states (goal_scope_words spec) uncovered next evaluation.damaged tool
+                   ~profile:all ~active:(List.length active) ~dormant:(List.length dormant)
+                   ~stale_dormant ~archived:archived_count
                    ~low:(risk_count Low) ~medium:(risk_count Medium) ~high:(risk_count High)
                    ~high_open:(List.length high_risk) ~observed
                    ~file_uncovered:(List.length uncovered);

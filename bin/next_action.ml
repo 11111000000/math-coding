@@ -39,7 +39,7 @@ let human_action (item : Evaluation.evaluated_state) =
    evidence settles yet. The next action names them, because a hint that does
    not say what to run leaves the reader guessing. *)
 let open_checks (item : Evaluation.evaluated_state) =
-  List.concat_map (fun (requirement, _) -> Domain.verifier_commands requirement) item.open_branches
+  List.concat_map (fun (requirement, _) -> Subject.verifier_commands requirement) item.open_branches
 
 (* The checks that refuted the claim. A refutation is not closed by another
    run: the same check would reject the same subject again. The action that
@@ -48,7 +48,7 @@ let open_checks (item : Evaluation.evaluated_state) =
 let refuting_checks (item : Evaluation.evaluated_state) =
   List.filter_map
     (fun (requirement, state) ->
-      match state, Domain.verifier_commands requirement with
+      match state, Subject.verifier_commands requirement with
       | Refuted, commands when commands <> [] -> Some (String.concat " && " commands)
       | _ -> None)
     item.open_branches
@@ -135,7 +135,8 @@ let damage_words (damages : Trail.damage list) =
         (List.length damages) (String.concat "; " names)
 
 let next_of_states (states : Evaluation.evaluated_state list) uncovered damaged
-    ~(high_risk : Evaluation.evaluated_state list) ~(claim_budget : int) ~(claim_excess : int) =
+    ~(high_risk : Evaluation.evaluated_state list) ~(claim_budget : int) ~(claim_excess : int)
+    ~(stale_dormant : int) =
   let sources =
     List.filter_map (fun (item : Evaluation.evaluated_state) -> if item.changed then Some item else None) states
   in
@@ -150,27 +151,30 @@ let next_of_states (states : Evaluation.evaluated_state list) uncovered damaged
         | Holds | Refuted -> None)
       states
   in
-  match damaged, sources, refuted, high_risk, claim_excess, pending, uncovered with
-  | damage :: _, _, _, _, _, _, _ ->
+  match damaged, sources, refuted, high_risk, claim_excess, pending, stale_dormant, uncovered with
+  | damage :: _, _, _, _, _, _, _, _ ->
       "next: the evidence trail is not whole (" ^ damage_words damaged
       ^ "); mathc run rewrites the journal with the records that can be read and keeps the damaged original"
-  | [], item :: _, _, _, _, _, _ ->
+  | [], item :: _, _, _, _, _, _, _ ->
       "next: review the changed source of " ^ item.id ^ " (mathc review-source " ^ item.id
       ^ " --by WHO --reason WHY)"
       ^ (match human_action item with
          | Some action -> "; then record the human review: " ^ action
          | None -> "")
-  | [], [], item :: _, _, _, _, _ -> next_of_refutation item
-  | [], [], [], item :: _, _, _, _ ->
+  | [], [], item :: _, _, _, _, _, _ -> next_of_refutation item
+  | [], [], [], item :: _, _, _, _, _ ->
       "next: close the high-risk claim " ^ item.id ^ checks_words item
-  | [], [], [], [], excess, _, _ when excess > 0 ->
+  | [], [], [], [], excess, _, _, _ when excess > 0 ->
       Printf.sprintf
         "next: archive %d accepted claim(s) or split this change; active claims exceed the budget of %d"
         excess claim_budget
-  | [], [], [], [], _, pending, _ when List.length (List.filter refreshable pending) >= 2 ->
+  | [], [], [], [], _, pending, _, _ when List.length (List.filter refreshable pending) >= 2 ->
       Printf.sprintf
         "next: %d claim(s) need a fresh check: mathc run --changed re-runs exactly the claims whose binding stopped holding"
         (List.length (List.filter refreshable pending))
-  | [], [], [], [], _, [], file :: _ -> "next: inspect uncovered file " ^ file
-  | [], [], [], [], _, [], [] -> "next: nothing to do - declared evidence is current and the tree is covered"
-  | [], [], [], [], _, item :: _, _ -> next_of_reason item
+  | [], [], [], [], _, [], stale, _ when stale > 0 ->
+      Printf.sprintf
+        "next: %d dormant claim(s) went stale; mathc map --all names them and mathc run --all answers them" stale
+  | [], [], [], [], _, [], _, file :: _ -> "next: inspect uncovered file " ^ file
+  | [], [], [], [], _, [], _, [] -> "next: nothing to do - declared evidence is current and the tree is covered"
+  | [], [], [], [], _, item :: _, _, _ -> next_of_reason item

@@ -9,16 +9,36 @@ import { renderWithHost, host } from "../test/host-stub";
 import type { HostContextValue } from "../client/host/contract";
 import type { MessageKey } from "../shared/message";
 import { runScale } from "../client/run-scale";
+import { buildProjectSummary, summarizeDelta } from "../client/summary";
 import { theme, snapshot, claim } from "../test/fixtures";
 
 const React = createElement;
 
+/** The movement between two snapshots a session read. */
+function movementFixture() {
+  const before = snapshot([claim({ id: "stale", scope: ["bin/"], risk: "low" })]);
+  before.map.states = [{ id: "stale", state: "outdated", source_changed: false, reason: "materials-changed" }];
+  const after = snapshot([claim({ id: "stale", scope: ["bin/"], risk: "high" }), claim({ id: "joining", scope: ["bin/"] })]);
+  after.map.claims = 2;
+  after.map.verdict = "unknown";
+  after.map.exit = 3;
+  after.map.uncovered = ["bin/new-gap.ml"];
+  after.map.states = [
+    { id: "stale", state: "holds", source_changed: false, reason: "current" },
+    { id: "joining", state: "never-checked", source_changed: false },
+  ];
+  return summarizeDelta(buildProjectSummary(before), buildProjectSummary(after));
+}
+
 async function main() {
   const [
     { InstrumentFrame },
+    { DeltaView },
     { AttentionView },
     { GraphView },
     { ClaimsView },
+    { LegendView },
+    { ShapeView },
     { CoverageView },
     { ClaimDetailView },
     { EvidenceView },
@@ -31,9 +51,12 @@ async function main() {
     { PermissionsCard },
   ] = await Promise.all([
     import("../client/frame"),
+    import("../client/delta-view"),
     import("../client/attention-view"),
     import("../client/graph"),
     import("../client/claims"),
+    import("../client/legend"),
+    import("../client/shape-view"),
     import("../client/coverage"),
     import("../client/detail"),
     import("../client/evidence"),
@@ -94,6 +117,7 @@ async function main() {
     theme,
     compact: false,
     snapshot: attentionData,
+    summary: buildProjectSummary(attentionData),
     attention,
     onRefresh: () => undefined,
     refreshing: false,
@@ -107,11 +131,14 @@ async function main() {
   );
   const views: [string, ReactNode][] = [
     ["instrument frame", React(InstrumentFrame, frameProps)],
-    ["attention agent branch", React(AttentionView, { theme, compact: false, model: humanAttention, context: humanContext, onSelect: () => undefined, onRun: () => undefined, runEnabled: true })],
+    ["movement card", React(DeltaView, { theme, compact: false, delta: movementFixture(), initiallyExpanded: true })],
+    ["attention agent branch", React(AttentionView, { theme, compact: false, model: humanAttention, context: humanContext, now: 1_000, onSelect: () => undefined, onRun: () => undefined, runEnabled: true })],
     ["human queue", React(QueueView, { theme, compact: false, queue: humanQueue, context: humanContext, actions: humanActionsForFixture, decisionsEnabled: true, onTakeAction: () => undefined, onOpenFile: () => undefined, onSelect: () => undefined })],
     ["proof graph", React(GraphView, { theme, compact: false, snapshot: data, mode: "proof", expanded: new Set<string>(["hello"]), onToggleClaim: () => undefined, selected: null, onSelect: () => undefined })],
     ["scope graph", React(GraphView, { theme, compact: true, snapshot: data, mode: "scope", expanded: new Set<string>(), onToggleClaim: () => undefined, selected: null, onSelect: () => undefined })],
     ["claims", React(ClaimsView, { theme, compact: false, snapshot: data, onSelect: () => undefined })],
+    ["legend", React(LegendView, { theme, compact: false })],
+    ["shape view", React(ShapeView, { theme, compact: false, snapshot: data, summary: buildProjectSummary(data), onSelect: () => undefined })],
     ["coverage", React(CoverageView, { theme, compact: true, snapshot: data, onSelect: () => undefined, onOpenScope: () => undefined })],
     ["claim detail", React(ClaimDetailView, { theme, compact: false, snapshot: data, selection: { claimId: "hello" }, onClose: () => undefined, onSelect: () => undefined, onRefresh: () => undefined, onOpenFile: () => undefined })],
     ["claim detail in the sheet of the host", React(ClaimDetailView, { theme, compact: true, snapshot: data, selection: { claimId: "hello" }, onClose: () => undefined, onSelect: () => undefined, onRefresh: () => undefined, onOpenFile: () => undefined })],
@@ -154,6 +181,11 @@ async function main() {
     }
     if (name === "instrument frame") {
       assert.ok(markup.includes("tool mathc"), "the frame does not name the program that produced the map");
+    }
+    if (name === "movement card") {
+      assert.ok(markup.includes("verdict: green → unknown"), "the movement card does not name the verdict change");
+      assert.ok(markup.includes("risk: low → high"), "the movement card does not name the risk change");
+      assert.ok(markup.includes("bin/new-gap.ml"), "the movement card does not name the new hole");
     }
     if (name === "claim detail") {
       assert.ok(markup.includes("The environment changed after the evidence was recorded"), "the claim card does not explain the reason");
@@ -214,7 +246,10 @@ async function main() {
   const ru = (key: MessageKey) => translate("ru", key);
   const en = (key: MessageKey) => translate("en", key);
   const russianScreens: [string, ReactNode, MessageKey[]][] = [
-    ["console panel", React(ConsolePanel, { theme, layout: { compact: false }, workspaceId: "workspace-1" }), ["panel.tab_queue", "panel.tab_explore", "panel.tab_evidence"]],
+    ["console panel", React(ConsolePanel, { theme, layout: { compact: false }, workspaceId: "workspace-1" }), ["panel.tab_now", "panel.tab_shape", "panel.tab_catalog"]],
+    ["legend", React(LegendView, { theme, compact: false }), ["legend.title", "legend.subtitle"]],
+    ["movement card", React(DeltaView, { theme, compact: false, delta: movementFixture(), initiallyExpanded: true }), ["delta.title", "delta.subtitle", "delta.scope_note"]],
+    ["shape view", React(ShapeView, { theme, compact: false, snapshot: data, summary: buildProjectSummary(data), onSelect: () => undefined }), ["shape.title", "shape.subtitle", "shape.strip_note"]],
     ["human queue", React(QueueView, { theme, compact: false, queue: humanQueue, context: humanContext, actions: humanActionsForFixture, decisionsEnabled: true, onTakeAction: () => undefined, onOpenFile: () => undefined, onSelect: () => undefined }), ["queue.title", "queue.accept_title", "queue.next_safe_step"]],
     ["claim detail", React(ClaimDetailView, { theme, compact: false, snapshot: data, selection: { claimId: "hello" }, onClose: () => undefined, onSelect: () => undefined, onRefresh: () => undefined, onOpenFile: () => undefined }), ["detail.requirements_title", "detail.proof_title", "detail.evidence_title"]],
     ["proof graph", React(GraphView, { theme, compact: false, snapshot: data, mode: "proof", expanded: new Set<string>(["hello"]), onToggleClaim: () => undefined, selected: null, onSelect: () => undefined }), ["graph.links_note", "graph.kind_goal"]],

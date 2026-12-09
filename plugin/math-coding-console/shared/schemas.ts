@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { claimSchema, evidenceRecordSchema, mapSchema, EVIDENCE_OUTCOMES } from "./domain";
+import { claimSchema, evidenceRecordSchema, mapSchema, CLAIM_RISKS, CLAIM_STATES, EVIDENCE_OUTCOMES, VERDICTS } from "./domain";
 import { HUMAN_ACTION_KINDS } from "./human-actions";
 
 /**
@@ -205,7 +205,7 @@ export type RpcName = (typeof rpcSchemas)[keyof typeof rpcSchemas]["name"];
 export const preferencesDefinition = {
   id: "general",
   scope: "host" as const,
-  version: 4,
+  version: 5,
   migrate(values: unknown, fromVersion: number): unknown {
     if (typeof values !== "object" || values === null || Array.isArray(values)) {
       return values;
@@ -224,6 +224,11 @@ export const preferencesDefinition = {
       // The language of the interface is a new preference. It follows the host
       // until the human chooses another one.
       return { ...record, locale: "auto" };
+    }
+    if (fromVersion === 4) {
+      // The memory of the last visit is a new preference and starts empty:
+      // the first visit has no previous to compare itself with.
+      return { ...record, lastVisit: null };
     }
     return values;
   },
@@ -251,6 +256,27 @@ export const preferencesDefinition = {
       z.literal(30),
       z.literal(60),
     ]).default(30),
+    /**
+     * The memory of the last visit.
+     *
+     * The console writes the states it showed and reads them back on the next
+     * visit, so the movement card can say what changed while the human was
+     * away. It is the memory of a visit, not the history of the project: the
+     * trail keeps the history.
+     */
+    lastVisit: z.union([
+      z.null(),
+      z.strictObject({
+        revision: z.string(),
+        at: z.number(),
+        verdict: z.enum(VERDICTS),
+        states: z.record(z.string(), z.strictObject({
+          state: z.enum(CLAIM_STATES),
+          risk: z.enum(CLAIM_RISKS).nullable(),
+        })),
+        uncovered: z.array(z.string()),
+      }),
+    ]).default(null),
   }),
 };
 

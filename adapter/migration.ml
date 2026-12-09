@@ -92,7 +92,7 @@ let rebind_definitions (spec : spec) (records : evidence list) =
   List.map
     (fun record ->
       match List.find_opt (fun claim -> claim.id = record.claim_id) spec.claims with
-      | Some claim -> { record with definition_digest = definition_digest claim }
+      | Some claim -> { record with definition_digest = Subject.definition_digest claim }
       | None -> record)
     records
 

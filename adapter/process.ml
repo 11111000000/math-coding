@@ -18,7 +18,7 @@ let classify = function
   | 126 | 127 -> Not_run
   | _ -> Infrastructure_error
 
-let limited_read path =
+let limited_read path limit =
   let input = open_in_bin path in
   let buffer = Bytes.create 65536 in
   let output = Buffer.create 65536 in
@@ -29,9 +29,9 @@ let limited_read path =
         Buffer.add_bytes output (Bytes.sub buffer 0 count);
         pump (remaining - count)))
   in
-  pump (1024 * 1024);
+  pump limit;
   close_in input;
-  Buffer.contents output, (Unix.stat path).Unix.st_size > 1024 * 1024
+  Buffer.contents output, (Unix.stat path).Unix.st_size > limit
 
 (* The command runs. The flag tells the process that it may be asked to stop:
    the run that started it can change its mind, and the child has to hear it
@@ -40,7 +40,11 @@ let limited_read path =
    tool itself inherited; everything else travels unchanged, so a project may
    still pass its own names (the ready packages of a console, for one)
    through the run. *)
-let run ?(timeout = 30.0) ?cancel ?env ~root command =
+(* The budget of the output is declared by the caller: a verifier that pours
+   a river of text still stops at a mebibyte, but a command whose output
+   grows with the subject - the file list of a repository, for one - names a
+   budget of its own instead of breaking on an arbitrary wall. *)
+let run ?(timeout = 30.0) ?(limit = 1024 * 1024) ?cancel ?env ~root command =
   let directory = Io.temp_dir "mathc-process" in
   Fun.protect ~finally:(fun () -> Io.remove_tree directory) (fun () ->
       let stdout_path = Filename.concat directory "stdout" in
@@ -88,7 +92,7 @@ let run ?(timeout = 30.0) ?cancel ?env ~root command =
         | Unix.WEXITED code -> code
         | Unix.WSIGNALED signal | Unix.WSTOPPED signal -> 128 + signal
       in
-      let stdout, stdout_truncated = limited_read stdout_path in
-      let stderr, stderr_truncated = limited_read stderr_path in
+    let stdout, stdout_truncated = limited_read stdout_path limit in
+    let stderr, stderr_truncated = limited_read stderr_path limit in
       { code; outcome = classify code; stdout; stderr;
         truncated = stdout_truncated || stderr_truncated; interrupted })

@@ -5,12 +5,12 @@
     "scope": [
       "lib/", "format/", "adapter/", "bin/", "test/", "spec.json",
       "flake.nix", "GOAL.md", "PHILOSOPHY.md", "AXIOMS.md", "README.md",
-      "AGENTS.md", "docs/", "dune-project", "install.sh", "skills/",
-      ".github/", "site/", "plugin/", "console/", "scripts/"
+      "README_ru.md", "AGENTS.md", "docs/", "dune-project", "install.sh",
+      "skills/", ".github/", "site/", "plugin/", "console/", "scripts/"
     ],
     "by": "owner",
-    "at": 1795387670,
-    "reason": "risk-scaled evidence replaces one-size-fits-all proof and keeps human judgment explicit"
+    "at": 1796752879,
+    "reason": "the Russian README is part of the aim boundary now that the main README is English"
   },
   "claims": [
     {
@@ -21,16 +21,17 @@
         "kind": "madr",
         "path": "AXIOMS.md",
         "section": null,
-        "digest": "72d5774468d58fad435470cc11ddbe3ba39225e38f4ecc8debdc4869be1a64ea",
+        "digest": "84da305b6ee6ed8606240058a350b6cbbeca44448ed98c5f549236e57d4cc481",
         "review": {
           "by": "owner",
-          "reason": "observations 42-44 add streaming, compact and review-order facts; the verdict, freshness and independence laws are unchanged",
-          "at": 1796290072,
-          "previous_digest": "592df126720763759de6e4b34ab3559ecf7930aa322df4f12f80f54beeb39994"
+          "reason": "all ok",
+          "at": 1796836675,
+          "previous_digest": "72d5774468d58fad435470cc11ddbe3ba39225e38f4ecc8debdc4869be1a64ea"
         }
       },
       "owner": "owner",
       "risk": "high",
+      "status": "active",
       "archived": false,
       "risks": [ "verdict", "freshness" ],
       "requirements": [
@@ -53,16 +54,17 @@
         "kind": "madr",
         "path": "docs/ENGINEERING-PRACTICES.md",
         "section": null,
-        "digest": "68faa4edb09fa2338aefb9bca335a595229019229fd30741f994439924a5575c",
+        "digest": "50d5b5889df3e93e96b5cbfbbe318f04b2e315b8b7a386a06d9759bf5f473bde",
         "review": {
           "by": "owner",
-          "reason": "the practices document names the verifier limit the release already uses and gains the role ritual for contract decisions; the rules of the versioned codecs themselves are untouched, so the codecs stay strict and versioned and the claim still holds",
-          "at": 1796654690,
-          "previous_digest": "2d33d7aa1f6d590a0676b419dd7f51292ffe335821c66258423bc3807f3e34e6"
+          "reason": "all ok",
+          "at": 1796836713,
+          "previous_digest": "68faa4edb09fa2338aefb9bca335a595229019229fd30741f994439924a5575c"
         }
       },
       "owner": "owner",
       "risk": "high",
+      "status": "active",
       "archived": false,
       "risks": [ "format" ],
       "requirements": [
@@ -87,6 +89,7 @@
       "source": null,
       "owner": "owner",
       "risk": "high",
+      "status": "active",
       "archived": false,
       "risks": [ "evidence", "cli" ],
       "requirements": [
@@ -108,6 +111,7 @@
       "source": null,
       "owner": "owner",
       "risk": "high",
+      "status": "active",
       "archived": false,
       "risks": [ "freshness" ],
       "requirements": [
@@ -140,6 +144,7 @@
       },
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "security", "agent-boundary" ],
       "requirements": [
@@ -175,6 +180,7 @@
       },
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "security", "protected-transition" ],
       "requirements": [
@@ -196,6 +202,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -213,6 +220,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "delivery", "portability" ],
       "requirements": [
@@ -234,6 +242,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "method-shape" ],
       "requirements": [
@@ -255,6 +264,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "maintainability" ],
       "requirements": [
@@ -272,6 +282,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -293,6 +304,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -314,6 +326,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "delivery" ],
       "requirements": [
@@ -335,6 +348,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "presentation" ],
       "requirements": [ { "kind": "verifier", "spec": "sh site/check.sh" } ],
@@ -351,6 +365,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -376,16 +391,17 @@
         "kind": "madr",
         "path": "docs/measurements/BENCHMARK-PROTOCOL.md",
         "section": null,
-        "digest": "28d738fd8b88514150b166ca0320a3045d0d63f1c1f50546bd30b963233ae1d3",
+        "digest": "70c39654585d77ed3998ace7b2be82110916e559b8192d341c2c750b8b32efe4",
         "review": {
           "by": "owner",
-          "reason": "the protocol of the field measurement now declares the preregistration, the ledger and the pilot kit; the apparatus of the measurement is whole and runnable as the claim says",
-          "at": 1795939001,
-          "previous_digest": "08879e16d373a75ef8f9f1b0cb888300f5511cbf50ecfa2661f50c3a76a6e60c"
+          "reason": "all ok",
+          "at": 1796836696,
+          "previous_digest": "28d738fd8b88514150b166ca0320a3045d0d63f1c1f50546bd30b963233ae1d3"
         }
       },
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "usefulness", "measurement" ],
       "requirements": [
@@ -414,6 +430,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -434,6 +451,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -455,6 +473,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -476,6 +495,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -496,6 +516,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -518,6 +539,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -535,6 +557,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -563,6 +586,7 @@
       },
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "human-boundary" ],
       "requirements": [
@@ -583,6 +607,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -605,6 +630,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -622,6 +648,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -648,6 +675,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -683,6 +711,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -706,6 +735,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -727,6 +757,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -749,6 +780,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "maintainability" ],
       "requirements": [
@@ -780,6 +812,7 @@
       },
       "owner": "owner",
       "risk": "medium",
+      "status": "archived",
       "archived": true,
       "risks": [ "usefulness" ],
       "requirements": [
@@ -804,6 +837,7 @@
       "source": null,
       "owner": "owner",
       "risk": "high",
+      "status": "active",
       "archived": false,
       "risks": [ "negative-control" ],
       "requirements": [
@@ -835,6 +869,7 @@
       },
       "owner": "owner",
       "risk": "high",
+      "status": "archived",
       "archived": true,
       "risks": [ "method", "human-boundary" ],
       "requirements": [
@@ -856,6 +891,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -877,6 +913,7 @@
       "source": null,
       "owner": "owner",
       "risk": "high",
+      "status": "active",
       "archived": false,
       "risks": [ "freshness" ],
       "requirements": [
@@ -907,6 +944,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -924,6 +962,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -943,6 +982,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -951,6 +991,29 @@
       "falsifier": "the report loses a promised section, or stops declaring that it is a proposal",
       "register": "fact",
       "control": "sed -i 's/^## 4\\./## 4a./' docs/METHOD-QUALITY-REPORT.md",
+      "waiver": null
+    },
+    {
+      "id": "copy-skips-gitlinks",
+      "text": "the isolated copy of a repository carries its regular files: the gitlink of a submodule is neither copied as a file nor removed, and the copy keeps the directory git itself made at the submodule path",
+      "scope": [
+        "adapter/git.ml", "adapter/isolated_run.ml", "test/submodule_copy.ml"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "dune runtest --root . --force test/submodule_copy.exe"
+        }
+      ],
+      "falsifier": "a repository with a submodule copies the gitlink as a file and every claim ends infrastructure-error",
+      "register": "fact",
+      "control": "sed -i \"s/(Unix.lstat path).Unix.st_kind = Unix.S_REG/(Unix.lstat path).Unix.st_kind <> Unix.S_LNK/\" adapter/git.ml",
       "waiver": null
     }
   ]

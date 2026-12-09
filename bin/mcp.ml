@@ -236,7 +236,7 @@ let call ~root name args =
       let wrap command = Execution.command_in_environment (if environment = "" then None else Some environment) command in
       let commands =
         (match Requirements.parse requirement with
-         | Ok parsed -> Domain.verifier_commands parsed
+         | Ok parsed -> Subject.verifier_commands parsed
          | Error _ -> [])
         @ (if control = "" then [] else [ control ])
         |> List.map wrap

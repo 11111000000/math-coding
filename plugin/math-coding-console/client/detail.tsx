@@ -11,6 +11,7 @@ import type { GraphSelection } from "./graph";
 import { useHost } from "./host/context";
 import { HostModalContent } from "./host/sheet";
 import { useT } from "./i18n";
+import { claimFreshness, daysLeft, freshnessTone } from "./trail";
 import { Badge, Body, Button, Card, Empty, KeyValue, Mono, Note, ReasonBlock } from "./parts";
 import { claimStateColor, claimStateIcon, claimStateKey, formatTime, stateReasonIcon, stateReasonKey, stateReasonTone } from "./vocabulary";
 
@@ -61,6 +62,8 @@ function DetailBody({ theme, compact, snapshot, selection, onClose, onSelect, on
   });
   const claim = snapshot.claims.find((item) => item.id === selection.claimId);
   const state = snapshot.map.states.find((item) => item.id === selection.claimId);
+  const allRecords = query.data?.records ?? [];
+  const freshness = useMemo(() => claimFreshness(allRecords, Date.now() / 1000).get(selection.claimId), [allRecords, selection.claimId]);
   const records = useMemo(() => (query.data?.records ?? []).filter((record) =>
     selection.requirementPath === undefined || record.requirementPaths.includes(selection.requirementPath),
   ), [query.data, selection.requirementPath]);
@@ -100,6 +103,32 @@ function DetailBody({ theme, compact, snapshot, selection, onClose, onSelect, on
         </View>
       </Card>
       <ProofChain theme={theme} compact={compact} claim={claim} state={state?.state} requirementPath={selection.requirementPath} evidenceCount={records.length} />
+      <Card theme={theme} compact={compact} title={t("freshness.title")}>
+        {query.isPending ? <Body theme={theme} muted>{t("detail.evidence_loading")}</Body> : freshness === undefined ? (
+          <Body theme={theme} muted>{t("evidence.empty_detail")}</Body>
+        ) : (
+          <View style={{ gap: 6 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5, alignItems: "center" }}>
+              {(() => {
+                const tone = freshnessTone(freshness.horizon, Date.now() / 1000);
+                if (tone === null) {
+                  return <Badge theme={theme} label={t("freshness.horizon_unknown")} tone="neutral" icon="Infinity" />;
+                }
+                const days = freshness.horizon === null ? 0 : daysLeft(freshness.horizon, Date.now() / 1000);
+                return (
+                  <Badge
+                    theme={theme}
+                    label={days < 0 ? t("freshness.horizon_expired") : t("freshness.horizon_in", { count: days })}
+                    tone={tone}
+                    icon={days < 0 ? "TriangleAlert" : "Clock3"}
+                  />
+                );
+              })()}
+            </View>
+            <Note theme={theme}>{t("freshness.horizon_note")}</Note>
+          </View>
+        )}
+      </Card>
       <DecisionBoundary theme={theme} compact={compact} claim={claim} state={state?.state} sourceChanged={state?.source_changed ?? false} />
       <ClaimFacts theme={theme} compact={compact} claim={claim} onOpenFile={onOpenFile} />
       <Card theme={theme} compact={compact} title={t("detail.requirements_title")} subtitle={t("detail.requirements_subtitle")}>

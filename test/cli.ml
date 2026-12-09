@@ -83,6 +83,32 @@ let () =
                 List.exists (fun (key, value) -> key = "dormant_claims" && value = `Int 1) fields
             | _ -> false);
       expect root "run --all" 0;
+      (* The tree moves on while the claim is frozen: the ordinary map counts
+         the stale dormant claim without executing it. *)
+      write root "subject.txt" "changed\n";
+      let stale_ordinary = run root "map --json" in
+      let stale_ordinary_json = Yojson.Safe.from_string stale_ordinary.stdout in
+      check "the ordinary map counts a stale dormant claim"
+        (match field "coverage" stale_ordinary_json with
+         | Some (`Assoc fields) ->
+             List.exists (fun (key, value) -> key = "stale_dormant_claims" && value = `Int 1) fields
+         | _ -> false);
+      check "the ordinary next names the stale dormant claim"
+        (contains (run root "next").stdout "dormant claim(s) went stale");
+      let stale_full = run root "map --all --json" in
+      let stale_full_json = Yojson.Safe.from_string stale_full.stdout in
+      check "the full map reports the stale dormant claim as outdated"
+        (match field "states" stale_full_json with
+         | Some (`List states) ->
+             List.exists
+               (function
+                 | `Assoc fields ->
+                     List.exists (fun (key, value) -> key = "id" && value = `String "sample") fields
+                     && List.exists (fun (key, value) -> key = "state" && value = `String "outdated") fields
+                 | _ -> false)
+               states
+         | _ -> false);
+      write root "subject.txt" "expected\n";
       expect root "activate sample --by owner --reason \"the claim belongs to the ordinary gate again\"" 0;
       let activated = run root "map --json" in
       let activated_json = Yojson.Safe.from_string activated.stdout in
@@ -381,7 +407,7 @@ let () =
        | Ok { claims = [ claim ]; _ } ->
            (match claim.source with
             | Some source ->
-                check "source digest is bound" (source.digest = Domain.digest_string adr);
+                check "source digest is bound" (source.digest = Subject.digest_string adr);
                 check "source path is retained" (source.path = "docs/adr/0001.md")
             | None -> failwith "the claim lost its source")
        | Ok _ -> failwith "unexpected claims");
@@ -417,8 +443,8 @@ let () =
        | Ok { claims = [ claim ]; _ } ->
            (match claim.source with
             | Some { review = Some review; digest; _ } ->
-                check "source review records the previous digest" (review.previous_digest = Domain.digest_string adr);
-                check "source review records the new digest" (digest = Domain.digest_string changed_adr);
+                check "source review records the previous digest" (review.previous_digest = Subject.digest_string adr);
+                check "source review records the new digest" (digest = Subject.digest_string changed_adr);
                 check "source review records the owner and reason"
                   (review.by = "owner" && review.reason = "reviewed the changed ADR")
             | _ -> failwith "source review was not retained")

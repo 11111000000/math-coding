@@ -19,12 +19,14 @@ export interface AttentionViewProps {
   compact: boolean;
   model: AttentionModel;
   context: AttentionBriefContext;
+  /** The moment of the snapshot, in seconds; the clock of the countdown. */
+  now: number;
   onSelect: (selection: GraphSelection) => void;
   onRun: () => void;
   runEnabled: boolean;
 }
 
-export function AttentionView({ theme, compact, model, context, onSelect, onRun, runEnabled }: AttentionViewProps) {
+export function AttentionView({ theme, compact, model, context, now, onSelect, onRun, runEnabled }: AttentionViewProps) {
   const host = useHost();
   const t = useT();
   const toast = host.useToast();
@@ -64,6 +66,12 @@ export function AttentionView({ theme, compact, model, context, onSelect, onRun,
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
                   <Badge theme={theme} label={t("attention.kind_accepted_risk")} tone="warn" icon="ShieldCheck" />
                   <Badge theme={theme} label={t("attention.expires_at", { time: formatTime(risk.expiresAt) })} icon="Clock3" />
+                  {(() => {
+                    const days = Math.floor((risk.expiresAt - now) / 86400);
+                    if (days < 0) return <Badge theme={theme} label={t("freshness.horizon_expired")} tone="bad" icon="TriangleAlert" />;
+                    if (days <= 3) return <Badge theme={theme} label={t("freshness.horizon_in", { count: days })} tone="warn" icon="Clock3" />;
+                    return <Badge theme={theme} label={t("freshness.horizon_in", { count: days })} tone="good" icon="Clock3" />;
+                  })()}
                 </View>
                 <Text style={{ color: theme.colors.foreground, fontSize: 14, fontWeight: "700" }}>{t(risk.title)}</Text>
                 <Body theme={theme} muted>{risk.gap}</Body>
