@@ -14,7 +14,12 @@ import { parseJson, pathExists, readBounded, readOptionalBounded } from "./files
 import { runProcess, type ProcessResult } from "./process";
 
 const MAP_TIMEOUT_MS = 120_000;
-const RUN_TIMEOUT_MS = 15 * 60_000;
+/**
+ * The console may not cut a run sooner than mathc names as its own default:
+ * the battery of this project pays once for the portable toolchain, and the
+ * user sees that cold day from the panel as well as from the terminal.
+ */
+export const RUN_TIMEOUT_MS = 3600_000;
 const MAX_MAP_BYTES = 16 * 1024 * 1024;
 const MAX_SPEC_BYTES = 8 * 1024 * 1024;
 const MAX_TRAIL_BYTES = 128 * 1024 * 1024;
@@ -107,6 +112,7 @@ async function attempt(
   binary: string,
   operation: "map" | "run",
   includeTrail: boolean,
+  runTimeoutMs = RUN_TIMEOUT_MS,
 ): Promise<ProjectSnapshot> {
   const specPath = join(root, "spec.json");
   const beforeSpec = await readBounded(specPath, MAX_SPEC_BYTES);
@@ -152,7 +158,7 @@ async function attempt(
   const programVersion = reportsCurrentLine ? versionLine : "";
   const result = await runProcess(binary, ["--root", root, operation, "--json"], {
     cwd: root,
-    timeoutMs: operation === "run" ? RUN_TIMEOUT_MS : MAP_TIMEOUT_MS,
+    timeoutMs: operation === "run" ? runTimeoutMs : MAP_TIMEOUT_MS,
     maxBuffer: MAX_MAP_BYTES,
   });
   const map = parseMap(result, operation, generation);
@@ -192,14 +198,15 @@ export async function loadProject(
   binary: string,
   operation: "map" | "run" = "map",
   includeTrail = false,
+  runTimeoutMs = RUN_TIMEOUT_MS,
 ): Promise<ProjectSnapshot> {
   try {
-    return await attempt(root, binary, operation, includeTrail);
+    return await attempt(root, binary, operation, includeTrail, runTimeoutMs);
   } catch (error) {
     if (!(error instanceof ChangedDuringRead)) throw error;
   }
   try {
-    return await attempt(root, binary, operation, includeTrail);
+    return await attempt(root, binary, operation, includeTrail, runTimeoutMs);
   } catch (error) {
     if (error instanceof ChangedDuringRead) {
       throw new CodedError("project_changed");
