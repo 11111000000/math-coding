@@ -39,10 +39,12 @@ mathc init
 mathc goal "ЦЕЛЬ" "SCOPE" "ВЛАДЕЛЕЦ"
 mathc add ID "ТРЕБОВАНИЕ" "SCOPE" "ОПРОВЕРЖИТЕЛЬ" fact \
   --requirement "verifier:КОМАНДА" --control "ЛОМАЕТ_ПРЕДМЕТ"
-mathc run
+mathc run --changed
 mathc map
 mathc next
 ```
+
+`run --changed` — повседневный гейт; полный `mathc run` — перед слиянием.
 
 `run` исполняет проверки, записывает evidence и показывает verdict, состояния,
 `uncovered` и одно следующее действие. Цель и владельца задаёт человек.

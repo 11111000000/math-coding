@@ -13,7 +13,7 @@ let entry_page (spec : Domain.spec) =
   let claims = List.length (Lifecycle.active_claims spec) in
   let goal = match spec.goal with Some goal -> goal.text | None -> "No aim is stated yet." in
   Printf.sprintf
-    "## math-coding in this project\n\n%s\n\n%d claim(s).\n\n```sh\nmathc run\n```\n\nEvery verb: %s\n"
+    "## math-coding in this project\n\n%s\n\n%d claim(s).\n\n```sh\nmathc run --changed  # the everyday gate: re-runs only the claims whose evidence stopped holding\nmathc run            # the full battery, before a merge or a release\n```\n\nEvery verb: %s\n"
     goal claims (String.concat " " (List.map (fun verb -> "mathc " ^ verb) usage_verbs))
 
 let index_of haystack needle =
