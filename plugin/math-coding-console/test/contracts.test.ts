@@ -42,6 +42,24 @@ test("rejects unknown fields and unsupported schema versions", () => {
   assert.throws(() => mapSchema.parse({ ...map([claim()]), extra: "laundering" }));
 });
 
+test("the coverage carries the counter of stale dormant claims", () => {
+  const base = map([claim()]);
+  const accepted = mapSchema.parse({
+    ...base,
+    coverage: { ...base.coverage, stale_dormant_claims: 2 },
+  });
+  assert.equal(accepted.coverage?.stale_dormant_claims, 2);
+  assert.equal(
+    mapSchema.safeParse({
+      ...base,
+      coverage: { ...base.coverage, stale_dormant_claims: "many" },
+    }).success,
+    false,
+    "a counter of claims is a number, not a word",
+  );
+  assert.equal(mapSchema.parse(base).coverage?.stale_dormant_claims, undefined);
+});
+
 /**
  * A generation the console does not know is refused.
  *
