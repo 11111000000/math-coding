@@ -46,7 +46,12 @@ let doctor root =
             report false
               (Printf.sprintf "the evidence trail is not whole: %d record(s) cannot be read (%s)"
                  (List.length damages) (Next_action.damage_words damages)));
-       let states = List.map (fun (item : Evaluation.evaluated_state) -> item.state) evaluation.states in
+       (* The doctor speaks of the ordinary map: dormant claims stay in the
+          catalogue and are not counted as evidence of the gate. *)
+       let active_states =
+         List.filter (fun (item : Evaluation.evaluated_state) -> item.lifecycle = Active) evaluation.states
+       in
+       let states = List.map (fun (item : Evaluation.evaluated_state) -> item.state) active_states in
        let count state = List.length (List.filter (fun value -> value = state) states) in
        note
          (Printf.sprintf "the evidence is fresh for %d of %d claim(s) (%d outdated, %d never checked, %d inconclusive)"
