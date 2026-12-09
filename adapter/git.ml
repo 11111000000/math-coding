@@ -72,6 +72,15 @@ let head_commit root =
   | { code = 0; stdout; _ } -> Some (String.trim stdout)
   | _ -> None
 
+(* The files of the repository are its regular files. `git ls-files` names
+   every entry of the index, and a submodule is an entry of it too: the
+   checkout of the tree leaves a directory at the path of the gitlink, and
+   the copy that treated that entry as a file opened the directory with
+   `open_out_bin` and died with Sys_error "Is a directory" -- every claim of
+   the repository with submodules ended infrastructure-error (the report of
+   2026-12-09). The copy and the removal walk files, so the list names only
+   files: the gitlink is neither copied nor removed, and the copy keeps the
+   directory that git itself made at the submodule path. *)
 let repository_files root =
   match ls_files root "git ls-files -z --cached --others --exclude-standard" with
   | Error error -> Error error
@@ -80,7 +89,7 @@ let repository_files root =
           |> List.filter (fun value ->
             let path = Filename.concat root value in
             value <> "" && Sys.file_exists path
-            && (try (Unix.lstat path).Unix.st_kind <> Unix.S_LNK with _ -> false)))
+            && (try (Unix.lstat path).Unix.st_kind = Unix.S_REG with _ -> false)))
 
 (* The mode of the files of a repository, as the repository declares it.
    Git keeps one bit of a file: the one that says it is executable. The

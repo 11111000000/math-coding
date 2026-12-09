@@ -31,6 +31,7 @@
       },
       "owner": "owner",
       "risk": "high",
+      "status": "active",
       "archived": false,
       "risks": [ "verdict", "freshness" ],
       "requirements": [
@@ -63,6 +64,7 @@
       },
       "owner": "owner",
       "risk": "high",
+      "status": "active",
       "archived": false,
       "risks": [ "format" ],
       "requirements": [
@@ -87,6 +89,7 @@
       "source": null,
       "owner": "owner",
       "risk": "high",
+      "status": "active",
       "archived": false,
       "risks": [ "evidence", "cli" ],
       "requirements": [
@@ -108,6 +111,7 @@
       "source": null,
       "owner": "owner",
       "risk": "high",
+      "status": "active",
       "archived": false,
       "risks": [ "freshness" ],
       "requirements": [
@@ -140,6 +144,7 @@
       },
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "security", "agent-boundary" ],
       "requirements": [
@@ -175,6 +180,7 @@
       },
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "security", "protected-transition" ],
       "requirements": [
@@ -196,6 +202,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -213,6 +220,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "delivery", "portability" ],
       "requirements": [
@@ -234,6 +242,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "method-shape" ],
       "requirements": [
@@ -255,6 +264,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "maintainability" ],
       "requirements": [
@@ -272,6 +282,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -293,6 +304,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -314,6 +326,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "delivery" ],
       "requirements": [
@@ -335,6 +348,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "presentation" ],
       "requirements": [ { "kind": "verifier", "spec": "sh site/check.sh" } ],
@@ -351,6 +365,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -386,6 +401,7 @@
       },
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "usefulness", "measurement" ],
       "requirements": [
@@ -414,6 +430,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -434,6 +451,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -455,6 +473,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -476,6 +495,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -496,6 +516,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -518,6 +539,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -535,6 +557,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -563,6 +586,7 @@
       },
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "human-boundary" ],
       "requirements": [
@@ -583,6 +607,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -605,6 +630,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -622,6 +648,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -648,6 +675,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -683,6 +711,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -706,6 +735,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -727,6 +757,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -749,6 +780,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [ "maintainability" ],
       "requirements": [
@@ -780,6 +812,7 @@
       },
       "owner": "owner",
       "risk": "medium",
+      "status": "archived",
       "archived": true,
       "risks": [ "usefulness" ],
       "requirements": [
@@ -804,6 +837,7 @@
       "source": null,
       "owner": "owner",
       "risk": "high",
+      "status": "active",
       "archived": false,
       "risks": [ "negative-control" ],
       "requirements": [
@@ -835,6 +869,7 @@
       },
       "owner": "owner",
       "risk": "high",
+      "status": "archived",
       "archived": true,
       "risks": [ "method", "human-boundary" ],
       "requirements": [
@@ -856,6 +891,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -877,6 +913,7 @@
       "source": null,
       "owner": "owner",
       "risk": "high",
+      "status": "active",
       "archived": false,
       "risks": [ "freshness" ],
       "requirements": [
@@ -907,6 +944,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -924,6 +962,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -943,6 +982,7 @@
       "source": null,
       "owner": "owner",
       "risk": "medium",
+      "status": "active",
       "archived": false,
       "risks": [],
       "requirements": [
@@ -951,6 +991,29 @@
       "falsifier": "the report loses a promised section, or stops declaring that it is a proposal",
       "register": "fact",
       "control": "sed -i 's/^## 4\\./## 4a./' docs/METHOD-QUALITY-REPORT.md",
+      "waiver": null
+    },
+    {
+      "id": "copy-skips-gitlinks",
+      "text": "the isolated copy of a repository carries its regular files: the gitlink of a submodule is neither copied as a file nor removed, and the copy keeps the directory git itself made at the submodule path",
+      "scope": [
+        "adapter/git.ml", "adapter/isolated_run.ml", "test/submodule_copy.ml"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "dune runtest --root . --force test/submodule_copy.exe"
+        }
+      ],
+      "falsifier": "a repository with a submodule copies the gitlink as a file and every claim ends infrastructure-error",
+      "register": "fact",
+      "control": "sed -i \"s/(Unix.lstat path).Unix.st_kind = Unix.S_REG/(Unix.lstat path).Unix.st_kind <> Unix.S_LNK/\" adapter/git.ml",
       "waiver": null
     }
   ]
