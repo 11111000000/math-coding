@@ -22,11 +22,12 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 PLUGIN="$ROOT/plugin/math-coding-console"
 
-# The budget of the graph. The graph of the panel holds 264 edges today, and
-# the host pays for every one of them twice, in the tree of the store. The
-# budget is above the graph of today and below the graph that would make the
-# wait of a person twice as long.
-budget_edges=300
+# The budget of the graph. The graph of the panel holds 304 edges today: the
+# attention-first screen added the trail, the movement, the legend and the
+# palette, and the host pays for every edge twice, in the tree of the store.
+# The budget is above the graph of today and below the graph that would make
+# the wait of a person twice as long.
+budget_edges=340
 
 # The packages of the panel carry the measuring instrument. A copy of the
 # tree carries no packages, and the rule of the packages is in one place.
