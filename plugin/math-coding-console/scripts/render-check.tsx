@@ -130,7 +130,7 @@ async function main() {
   const views: [string, ReactNode][] = [
     ["instrument frame", React(InstrumentFrame, frameProps)],
     ["movement card", React(DeltaView, { theme, compact: false, delta: movementFixture(), initiallyExpanded: true })],
-    ["attention agent branch", React(AttentionView, { theme, compact: false, model: humanAttention, context: humanContext, onSelect: () => undefined, onRun: () => undefined, runEnabled: true })],
+    ["attention agent branch", React(AttentionView, { theme, compact: false, model: humanAttention, context: humanContext, now: 1_000, onSelect: () => undefined, onRun: () => undefined, runEnabled: true })],
     ["human queue", React(QueueView, { theme, compact: false, queue: humanQueue, context: humanContext, actions: humanActionsForFixture, decisionsEnabled: true, onTakeAction: () => undefined, onOpenFile: () => undefined, onSelect: () => undefined })],
     ["proof graph", React(GraphView, { theme, compact: false, snapshot: data, mode: "proof", expanded: new Set<string>(["hello"]), onToggleClaim: () => undefined, selected: null, onSelect: () => undefined })],
     ["scope graph", React(GraphView, { theme, compact: true, snapshot: data, mode: "scope", expanded: new Set<string>(), onToggleClaim: () => undefined, selected: null, onSelect: () => undefined })],

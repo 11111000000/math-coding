@@ -4,6 +4,7 @@ import type { Claim } from "../shared/domain";
 import type { SnapshotReady } from "../shared/schemas";
 import type { ConsoleTheme } from "../shared/theme";
 import type { ProjectSummary, ScopeSummary } from "./summary";
+import { claimFreshness, daysLeft, freshnessTone, type ClaimFreshness } from "./trail";
 import type { GraphSelection } from "./graph";
 import { useT } from "./i18n";
 import { Badge, Button, Card, Empty, Note } from "./parts";
@@ -17,11 +18,13 @@ import { claimStateColor, claimStateIcon, claimStateKey, stateOrder } from "./vo
  * uncovered paths inside the same line. The strip never hides a state: the
  * width is the number of claims, and the colour is the colour of the state.
  */
-export function ShapeView({ theme, compact, snapshot, summary, onSelect }: {
+export function ShapeView({ theme, compact, snapshot, summary, freshness, onSelect }: {
   theme: ConsoleTheme;
   compact: boolean;
   snapshot: SnapshotReady;
   summary: ProjectSummary;
+  /** The freshness horizon per claim, when the trail of the session is available. */
+  freshness?: Map<string, ClaimFreshness>;
   onSelect: (selection: GraphSelection) => void;
 }) {
   const t = useT();
@@ -51,6 +54,7 @@ export function ShapeView({ theme, compact, snapshot, summary, onSelect }: {
               scope={scope}
               claims={claims}
               states={states}
+              freshness={freshness}
               expanded={expanded.has(scope.scope)}
               onToggle={() => toggle(scope.scope)}
               onSelect={onSelect}
@@ -81,18 +85,23 @@ function scopeOrder(a: ScopeSummary, b: ScopeSummary): number {
     || a.scope.localeCompare(b.scope);
 }
 
-function ScopeRow({ theme, compact, scope, claims, states, expanded, onToggle, onSelect }: {
+function ScopeRow({ theme, compact, scope, claims, states, freshness, expanded, onToggle, onSelect }: {
   theme: ConsoleTheme;
   compact: boolean;
   scope: ScopeSummary;
   claims: Map<string, Claim>;
   states: Map<string, ProjectSummary["claims"][number]>;
+  freshness: Map<string, ClaimFreshness> | undefined;
   expanded: boolean;
   onToggle: () => void;
   onSelect: (selection: GraphSelection) => void;
 }) {
   const t = useT();
   const total = scope.claimIds.length + scope.uncovered.length;
+  const horizons = freshness === undefined ? [] : scope.claimIds
+    .map((id) => freshness.get(id)?.horizon)
+    .filter((horizon): horizon is number => horizon !== undefined && horizon !== null);
+  const nearest = horizons.length > 0 ? Math.min(...horizons) : null;
   const segments = [
     ...scope.counts.map((count) => ({ count: count.count, color: claimStateColor(theme, count.state), label: t(claimStateKey(count.state)) })),
     ...scope.uncovered.map(() => ({ count: 1, color: theme.colors.statusWarning, label: t("shape.uncovered_segment") })),
@@ -107,6 +116,11 @@ function ScopeRow({ theme, compact, scope, claims, states, expanded, onToggle, o
         <Badge theme={theme} label={t("shape.claims_count", { count: scope.claimIds.length })} icon="Boxes" />
         {scope.highRisk.length > 0 && <Badge theme={theme} label={t("shape.high_risk", { count: scope.highRisk.length })} tone="bad" icon="ShieldAlert" />}
         {scope.uncovered.length > 0 && <Badge theme={theme} label={t("shape.uncovered_count", { count: scope.uncovered.length })} tone="warn" icon="FileQuestion" />}
+        {nearest !== null && (() => {
+          const tone = freshnessTone(nearest, Date.now() / 1000) ?? "good";
+          const days = daysLeft(nearest, Date.now() / 1000);
+          return <Badge theme={theme} label={days < 0 ? t("freshness.horizon_expired") : t("freshness.horizon_in", { count: days })} tone={tone} icon="Clock3" />;
+        })()}
       </View>
       {total > 0 && (
         <View style={{ flexDirection: "row", height: 8, borderRadius: 4, overflow: "hidden", borderWidth: 1, borderColor: theme.colors.border }}>

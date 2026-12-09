@@ -164,6 +164,7 @@ test("the attention card names the reason of the state", async () => {
     compact: false,
     model,
     context: attentionContext(data, model),
+    now: 1_000,
     onSelect: () => undefined,
     onRun: () => undefined,
     runEnabled: true,

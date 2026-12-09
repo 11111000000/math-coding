@@ -148,6 +148,21 @@ export const en = {
     open_claim: "Open the claim {{claim}}",
   },
 
+  freshness: {
+    title: "Freshness",
+    horizon_in: "expires in {{count}} days",
+    horizon_in_one: "expires in {{count}} day",
+    horizon_expired: "the horizon has passed",
+    horizon_unknown: "no declared expiry: fresh until the subject or materials change",
+    horizon_note: "The horizon is the earliest declared expiry among the newest evidence of every requirement. It counts only what the trail declares.",
+    run_title: "Runs",
+    run_subtitle: "the runs the trail remembers, oldest first",
+    run_line: "run {{run}} · {{outcome}} · {{count}} records",
+    run_line_one: "run {{run}} · {{outcome}} · {{count}} record",
+    runs_note: "The width of a segment is the number of records of the run; the colour is the worst outcome it carries.",
+    runs_empty: "No runs in the trail yet.",
+  },
+
   state: {
     verdict_green: "green",
     verdict_red: "red",

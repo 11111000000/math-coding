@@ -32,6 +32,7 @@ import { RunConfirmation } from "./run-confirmation";
 import { runScale } from "./run-scale";
 import { ShapeView } from "./shape-view";
 import { buildProjectSummary, summarizeDelta, type ProjectSummary, type SummaryDelta } from "./summary";
+import { claimFreshness } from "./trail";
 import { verdictKey } from "./vocabulary";
 
 const VIEWS = [
@@ -169,6 +170,10 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
     () => snapshot && attention ? buildHumanQueue(snapshot, attention, evidenceQuery.data?.records ?? []) : undefined,
     [snapshot, attention, evidenceQuery.data],
   );
+  const freshness = useMemo(
+    () => snapshot ? claimFreshness(evidenceQuery.data?.records ?? [], canonicalNow) : undefined,
+    [snapshot, canonicalNow, evidenceQuery.data],
+  );
   /**
    * The manual steps of the method for the current map.
    *
@@ -268,11 +273,11 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
                     trailComplete={evidenceQuery.data?.complete ?? true}
                     trailExhausted={evidenceQuery.data?.exhausted ?? true}
                   />
-                  <AttentionView theme={theme} compact={compact} model={attention} context={briefContext} onSelect={setSelected} onRun={() => setConfirmRun(true)} runEnabled={runEnabled === true} />
+                  <AttentionView theme={theme} compact={compact} model={attention} context={briefContext} now={canonicalNow} onSelect={setSelected} onRun={() => setConfirmRun(true)} runEnabled={runEnabled === true} />
                 </>
               )}
               {view === "shape" && summary && (
-                <ShapeView theme={theme} compact={compact} snapshot={snapshot} summary={summary} onSelect={setSelected} />
+                <ShapeView theme={theme} compact={compact} snapshot={snapshot} summary={summary} freshness={freshness} onSelect={setSelected} />
               )}
               {view === "catalog" && (
                 <>
