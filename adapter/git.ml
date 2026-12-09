@@ -98,18 +98,43 @@ let repository_files root =
    digest of a subject that had not changed moved anyway, and every machine
    evidence in that scope turned outdated for a reason that had nothing to
    do with the subject. *)
+(* The index is read through NUL-terminated records. Without `-z`, git quotes
+   a path with a newline or a tab, so the quoted word cannot be matched with
+   the real path from `ls-files -z`: the declared executable bit was lost and
+   the digest fell back to the twelve filesystem bits. The record still uses
+   one tab between its metadata and its path, while the path itself may carry
+   any byte except NUL. *)
+let parse_index_record record =
+  match String.index_opt record '\t' with
+  | Some tab when tab > 0 && tab < String.length record - 1 -> (
+      let metadata = String.sub record 0 tab in
+      let path =
+        String.sub record (tab + 1) (String.length record - tab - 1)
+      in
+      match String.split_on_char ' ' metadata with
+      | [ mode; hash; stage ] when mode <> "" && hash <> "" && stage <> "" ->
+          Ok (path, mode)
+      | _ -> Error "git ls-files -s -z returned a malformed index record")
+  | _ -> Error "git ls-files -s -z returned a malformed index record"
+
 let index_modes root =
-  match ls_files root "git ls-files -s" with
+  match ls_files root "git ls-files -s -z" with
   | Error error -> Error error
-  | Ok stdout ->
-      Ok (String.split_on_char '\n' stdout
-          |> List.filter_map (fun line ->
-               match String.split_on_char '\t' line with
-               | meta :: path :: _ -> (
-                   match String.split_on_char ' ' meta with
-                   | mode :: _ when mode <> "" -> Some (path, mode)
-                   | _ -> None)
-               | _ -> None))
+  | Ok stdout -> (
+      let add result record =
+        match result with
+        | Error _ as error -> error
+        | Ok modes ->
+            if record = "" then Ok modes
+            else (
+              match parse_index_record record with
+              | Ok item -> Ok (item :: modes)
+              | Error _ as error -> error)
+      in
+      let modes =
+        List.fold_left add (Ok []) (String.split_on_char '\000' stdout)
+      in
+      Result.map List.rev modes)
 
 (* The mode a file would have in the index: git records the bit that says the
    file is executable, and nothing else. *)

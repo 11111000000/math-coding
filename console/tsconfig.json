@@ -14,7 +14,7 @@
     "resolveJsonModule": true,
     "forceConsistentCasingInFileNames": true,
     "paths": {
-      "react-native": ["../plugin/math-coding-console/node_modules/react-native"]
+      "react-native": ["../plugin/math-coding-console/node_modules/react-native/types_generated"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "vite.config.ts"]
