@@ -887,7 +887,10 @@
     {
       "id": "battery-budget",
       "text": "the price of the battery of the project is declared and checked",
-      "scope": [ "test/battery_budget.sh", "test/battery_budget.ml" ],
+      "scope": [
+        "test/battery_budget.sh", "test/battery_budget.ml",
+        "scripts/prepare-battery.sh"
+      ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
