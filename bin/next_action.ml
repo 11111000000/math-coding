@@ -166,7 +166,7 @@ let next_of_states (states : Evaluation.evaluated_state list) uncovered damaged
       "next: close the high-risk claim " ^ item.id ^ checks_words item
   | [], [], [], [], excess, _, _, _ when excess > 0 ->
       Printf.sprintf
-        "next: archive %d accepted claim(s) or split this change; active claims exceed the budget of %d"
+        "next: freeze %d accepted claim(s) with mathc dormant, archive them, or split this change; active claims exceed the budget of %d"
         excess claim_budget
   | [], [], [], [], _, pending, _, _ when List.length (List.filter refreshable pending) >= 2 ->
       Printf.sprintf
