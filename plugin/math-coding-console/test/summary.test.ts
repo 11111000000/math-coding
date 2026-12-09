@@ -76,3 +76,53 @@ test("the delta names movement, never a cause", () => {
   assert.deepEqual(delta.changedClaims[0], { id: "stale", from: "outdated", to: "holds" });
   assert.deepEqual(delta.newUncovered, ["lib/new-gap.ml"]);
 });
+
+test("the delta names claims that joined, left or changed risk", () => {
+  const previousData = stateSnapshot();
+  previousData.claims = [
+    claim({ id: "fresh", scope: ["lib/"], risk: "low" }),
+    claim({ id: "tool", scope: ["lib/"], risk: "high" }),
+    claim({ id: "stale", scope: ["bin/"], risk: "medium" }),
+    claim({ id: "leaving", scope: ["lib/"], risk: "low" }),
+  ];
+  previousData.map.claims = 4;
+  previousData.map.states = [
+    { id: "fresh", state: "holds", source_changed: false, reason: "current" },
+    { id: "tool", state: "holds", source_changed: false, reason: "tool-changed" },
+    { id: "stale", state: "outdated", source_changed: false, reason: "materials-changed" },
+    { id: "leaving", state: "holds", source_changed: false, reason: "current" },
+  ];
+  const previous = buildProjectSummary(previousData);
+  const currentData = stateSnapshot();
+  currentData.claims = [
+    claim({ id: "fresh", scope: ["lib/"], risk: "high" }),
+    claim({ id: "tool", scope: ["lib/"], risk: "high" }),
+    claim({ id: "stale", scope: ["bin/"], risk: "medium" }),
+    claim({ id: "joining", scope: ["lib/"], risk: "low" }),
+  ];
+  currentData.map.claims = 4;
+  currentData.map.states = [
+    { id: "fresh", state: "holds", source_changed: false, reason: "current" },
+    { id: "tool", state: "holds", source_changed: false, reason: "current" },
+    { id: "stale", state: "outdated", source_changed: false, reason: "materials-changed" },
+    { id: "joining", state: "never-checked", source_changed: false },
+  ];
+  const current = buildProjectSummary(currentData);
+  const delta = summarizeDelta(previous, current);
+  assert.deepEqual(delta.addedClaims, ["joining"]);
+  assert.deepEqual(delta.removedClaims, ["leaving"]);
+  assert.deepEqual(delta.riskChanges, [{ id: "fresh", from: "low", to: "high" }]);
+  assert.equal(delta.hasMovement, true);
+});
+
+test("a quiet comparison is not a movement", () => {
+  const summary = buildProjectSummary(stateSnapshot());
+  const delta = summarizeDelta(summary, buildProjectSummary(stateSnapshot()));
+  assert.equal(delta.verdictChanged, false);
+  assert.deepEqual(delta.changedClaims, []);
+  assert.deepEqual(delta.riskChanges, []);
+  assert.deepEqual(delta.addedClaims, []);
+  assert.deepEqual(delta.removedClaims, []);
+  assert.deepEqual(delta.newUncovered, []);
+  assert.equal(delta.hasMovement, false);
+});

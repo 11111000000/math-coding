@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { act } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import TestRenderer from "react-test-renderer";
 import test from "node:test";
 // The stub is loaded first: it draws the interface with react-native-web, so
@@ -22,6 +22,10 @@ import { humanActions } from "../shared/human-actions";
 import type { HostContextValue } from "../client/host/contract";
 
 const React = createElement;
+
+// The notifications of the cache are synchronous in the checks, so a snapshot
+// the test writes is seen by the panel inside the same act.
+notifyManager.setScheduler((callback) => callback());
 
 // React asks the environment to announce that it supports act().
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -114,7 +118,6 @@ test("the frame names the switch that opens a closed run", () => {
       compact: false,
       snapshot: data,
       summary,
-      delta: null,
       attention,
       onRefresh: () => undefined,
       refreshing: false,
@@ -142,6 +145,32 @@ test("the panel moves from now to shape to catalogue", () => {
     catalog!.props.onPress();
   });
   assert.ok(panel.markup().includes("the command prints hello"), "the catalogue does not show the claims");
+});
+
+test("the now screen shows the movement after a new snapshot", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+  client.setQueryData(["mathcoding-snapshot", "workspace-1"], snapshot());
+  let renderer: TestRenderer.ReactTestRenderer | undefined;
+  act(() => {
+    renderer = TestRenderer.create(
+      React(
+        QueryClientProvider,
+        { client },
+        React(HostProvider, { value: host, children: React(LocaleProvider, { children: React(ConsolePanel, { theme, layout: { compact: false }, workspaceId: "workspace-1" }) }) }),
+      ),
+    );
+  });
+  const next = snapshot();
+  next.map.verdict = "unknown";
+  next.map.exit = 3;
+  next.map.states = [{ id: "hello", state: "outdated", source_changed: false, reason: "materials-changed" }];
+  await act(async () => {
+    client.setQueryData(["mathcoding-snapshot", "workspace-1"], next);
+  });
+  const markup = JSON.stringify(renderer!.toJSON());
+  assert.ok(markup.includes("Movement"), "the now screen does not show the movement card");
+  assert.ok(markup.includes("1 claim changed state"), "the movement card does not count the changed claim");
+  assert.ok(markup.includes("verdict: green → unknown"), "the movement card does not name the verdict change");
 });
 
 test("the queue names the switch that opens a closed decision", () => {
