@@ -228,7 +228,7 @@ let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
     else None
   in
   let claims =
-    match selection with None -> if all then runnable_claims spec else active_claims spec | Some selection -> selection.to_execute
+    match selection with None -> if all then Lifecycle.runnable_claims spec else Lifecycle.active_claims spec | Some selection -> selection.to_execute
   in
   let emit = Trail.append root in
   let started_at = Execution.now () in
@@ -270,7 +270,7 @@ let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
   let record : run_record =
     { started_at; finished_at = Execution.now ();
       wall_seconds = Unix.gettimeofday () -. started; machine_seconds;
-      claims = List.length (if all then runnable_claims spec else active_claims spec); executed = List.length durations;
+      claims = List.length (if all then Lifecycle.runnable_claims spec else Lifecycle.active_claims spec); executed = List.length durations;
       stopped; stop_reason = !stop_reason; durations }
   in
   (* A run that carried nothing and was not asked to stop observed nothing:

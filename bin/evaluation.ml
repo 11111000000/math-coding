@@ -34,7 +34,7 @@ type selection = {
 let environment root : Domain.environment =
   let lock = Filename.concat root "flake.lock" in
   let toolchain = if Sys.file_exists lock then Io.read_file lock else "" in
-  { class_ = "local"; fingerprint = Domain.digest_string (Sys.os_type ^ "\n" ^ toolchain) }
+  { class_ = "local"; fingerprint = Subject.digest_string (Sys.os_type ^ "\n" ^ toolchain) }
 
 (* The tool that writes the records down: the binary itself. Its fingerprint
    is empty when the binary cannot be digested - an unknown tool is not a
@@ -113,13 +113,13 @@ let evaluate ?(all = false) root spec =
                   { id = claim.id; state = Outdated; lifecycle = claim.status; changed = true; reason = Why_source_changed;
                     materials; open_branches }
                 else { id = claim.id; state; lifecycle = claim.status; changed = false; reason; materials; open_branches })
-              (Domain.runnable_claims spec)
+              (Lifecycle.runnable_claims spec)
           in
           Ok { states; damaged = journal.damaged })
 
 let uncovered ?(all = false) root spec =
   let goal_scope = match spec.goal with Some goal -> goal.scope | None -> [] in
-  Git.uncovered root (if all then Domain.runnable_claims spec else Domain.active_claims spec) ~goal_scope
+  Git.uncovered root (if all then Lifecycle.runnable_claims spec else Lifecycle.active_claims spec) ~goal_scope
 
 let states ?(all = false) root spec =
   match evaluate ~all root spec with
@@ -171,7 +171,7 @@ let selection ?(all = false) root spec =
                 | Observed -> current := claim :: !current
                 | Outdated | Inconclusive | NeverChecked ->
                     to_execute := claim :: !to_execute)
-        (if all then Domain.runnable_claims spec else Domain.active_claims spec);
+        (if all then Lifecycle.runnable_claims spec else Lifecycle.active_claims spec);
       Ok { to_execute = List.rev !to_execute; current = List.rev !current;
            settled = List.rev !settled; human = List.rev !human; blind = List.rev !blind }
 

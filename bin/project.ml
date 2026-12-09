@@ -80,8 +80,8 @@ let next_text root spec =
   | Error error -> Error error
   | Ok evaluation ->
       let* uncovered = Evaluation.uncovered root spec in
-      let high_risk = high_risk_states (active_claims spec) evaluation.states in
-      let active = active_claims spec in
+      let high_risk = high_risk_states (Lifecycle.active_claims spec) evaluation.states in
+      let active = Lifecycle.active_claims spec in
       let claim_excess = max 0 (List.length active - claim_budget) in
       let profile_states =
         List.filter (fun (item : Evaluation.evaluated_state) -> item.lifecycle = Active) evaluation.states
@@ -127,11 +127,11 @@ let map_output ?(all = false) root spec =
   | Error error -> Error error
   | Ok evaluation ->
       let* uncovered = Evaluation.uncovered ~all root spec in
-      let active = active_claims spec in
-      let dormant = dormant_claims spec in
-      let archived = archived_claims spec in
+      let active = Lifecycle.active_claims spec in
+      let dormant = Lifecycle.dormant_claims spec in
+      let archived = Lifecycle.archived_claims spec in
       let archived_count = List.length archived in
-      let profile_claims = if all then runnable_claims spec else active in
+      let profile_claims = if all then Lifecycle.runnable_claims spec else active in
       let profile_states =
         if all then evaluation.states
         else List.filter (fun (item : Evaluation.evaluated_state) -> item.lifecycle = Active) evaluation.states

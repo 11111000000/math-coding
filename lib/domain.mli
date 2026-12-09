@@ -107,10 +107,6 @@ type goal = { text : string; scope : string list; by : string; at : int; reason 
 type spec = { goal : goal option; claims : claim list; environment : string option }
 
 val effective_environment : spec -> claim -> string option
-val active_claims : spec -> claim list
-val dormant_claims : spec -> claim list
-val archived_claims : spec -> claim list
-val runnable_claims : spec -> claim list
 val lifecycle_to_string : lifecycle -> string
 val lifecycle_of_string : string -> lifecycle option
 val valid_risk_label : string -> bool
@@ -130,8 +126,3 @@ val risk_to_string : risk -> string
 val risk_of_string : string -> risk option
 val verdict_to_string : verdict -> string
 val verdict_to_exit : verdict -> int
-val digest_string : string -> string
-val definition_digest : claim -> string
-val verifier_digest : claim -> string
-(* The commands of the checks a requirement asks for. *)
-val verifier_commands : requirement -> string list

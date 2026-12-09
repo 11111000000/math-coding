@@ -154,7 +154,7 @@ let files_under files ~scope =
 let digest_of_file path =
   if not (Sys.file_exists path) || Sys.is_directory path then None
   else
-    try Some (Domain.digest_string (Io.read_file path)) with _ -> None
+    try Some (Subject.digest_string (Io.read_file path)) with _ -> None
 
 let digest_of_repo_file root path =
   if not (Spec.valid_path path) then None
@@ -196,7 +196,7 @@ let digest_of_scope ?files root ~scope =
                 covered
             in
             if List.exists (fun line -> line = None) lines then None
-            else Some (Domain.digest_string (String.concat "\n" (List.filter_map (fun x -> x) lines) ^ "\n"))))
+            else Some (Subject.digest_string (String.concat "\n" (List.filter_map (fun x -> x) lines) ^ "\n"))))
 
 (* The digest of the subject as it is now, or the word that says the subject
    is not there. A record with an empty field cannot be read back, so the
