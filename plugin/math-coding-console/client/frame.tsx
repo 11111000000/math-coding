@@ -71,10 +71,12 @@ export function InstrumentFrame({ theme, compact, snapshot, summary, attention, 
             <Body theme={theme} muted>{t("summary.reason_empty")}</Body>
           ) : null}
         </View>
-        <View style={{ flexDirection: "row", gap: 7, alignItems: "center" }}>
-          <Badge theme={theme} label={`${t("panel.claims_count", { count: scale.claimCount })} · ${t("panel.run_commands", { count: scale.commandCount })}`} icon="Gauge" />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, alignItems: "center", justifyContent: "flex-end" }}>
+          <View style={{ flexShrink: 1, minWidth: 0 }}>
+            <Badge theme={theme} label={`${t("panel.claims_count", { count: scale.claimCount })} · ${t("panel.run_commands", { count: scale.commandCount })}`} icon="Gauge" />
+          </View>
           <Button theme={theme} compact label={refreshing ? t("panel.refreshing") : t("common.refresh")} icon="RefreshCw" onPress={onRefresh} disabled={refreshing || running} />
-          <Button theme={theme} compact label={running ? t("panel.running") : t("attention.run_checks")} icon="Play" variant="primary" onPress={onRun} disabled={running || refreshing || runEnabled !== true} />
+          <Button theme={theme} compact label={running ? t("panel.running") : compact ? t("panel.run_compact") : t("attention.run_checks")} icon="Play" variant="primary" onPress={onRun} disabled={running || refreshing || runEnabled !== true} />
         </View>
       </View>
       {runEnabled === false && <Body theme={theme} muted>{t("permissions.run_closed")}</Body>}

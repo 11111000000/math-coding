@@ -73,6 +73,7 @@ export const ru = {
     running: "Выполняется",
     run_pending_note: "Доступность проверок станет известна после загрузки настроек хоста.",
     run_commands: "{{count}} команд",
+    run_compact: "Проверить",
     run_commands_one: "{{count}} команда",
     run_commands_few: "{{count}} команды",
     run_commands_many: "{{count}} команд",

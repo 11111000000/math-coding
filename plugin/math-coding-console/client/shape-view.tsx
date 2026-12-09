@@ -194,10 +194,15 @@ function ScopeRow({ theme, compact, scope, claims, states, freshness, expanded, 
   ];
   return (
     <View style={{ borderWidth: 1, borderColor: theme.colors.border, borderRadius: 9, padding: compact ? 9 : 11, gap: 7 }}>
+      <Text
+        selectable
+        numberOfLines={1}
+        ellipsizeMode="middle"
+        style={{ color: theme.colors.foreground, fontSize: 13, fontWeight: "700", fontFamily: "monospace", width: "100%" }}
+      >
+        {scope.scope}
+      </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5, alignItems: "center" }}>
-        <Text selectable style={{ color: theme.colors.foreground, fontSize: 13, fontWeight: "700", fontFamily: "monospace", flex: 1 }}>
-          {scope.scope}
-        </Text>
         <Badge theme={theme} label={t("shape.worst", { state: t(claimStateKey(scope.worst)) })} color={claimStateColor(theme, scope.worst)} icon={claimStateIcon(scope.worst)} />
         <Badge theme={theme} label={t("shape.claims_count", { count: scope.claimIds.length })} icon="Boxes" />
         {scope.highRisk.length > 0 && <Badge theme={theme} label={t("shape.high_risk", { count: scope.highRisk.length })} tone="bad" icon="ShieldAlert" />}

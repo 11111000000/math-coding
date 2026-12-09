@@ -315,8 +315,6 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
               {summary && (
                 <InstrumentFrame theme={theme} compact={compact} snapshot={snapshot} summary={summary} attention={attention} onRefresh={refresh} refreshing={snapshotQuery.isFetching} onRun={() => setConfirmRun(true)} running={run.isPending} runEnabled={runEnabled} />
               )}
-              <PermissionsCard theme={theme} compact={compact} runEnabled={runEnabled} decisionsEnabled={decisionsEnabled} onOpenSettings={openSettings} />
-              <LegendView theme={theme} compact={compact} />
               <Segmented theme={theme} options={views} value={view} onChange={(value) => { setView(value); if (value !== "catalog") setShowScopeGraph(false); }} />
               {view === "attention" && queue && briefContext && (wide ? (
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
@@ -338,6 +336,8 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
                       trailExhausted={evidenceQuery.data?.exhausted ?? true}
                     />
                     <AttentionView theme={theme} compact={compact} model={attention} context={briefContext} now={canonicalNow} onSelect={setSelected} onRun={() => setConfirmRun(true)} runEnabled={runEnabled === true} />
+                    <PermissionsCard theme={theme} compact={compact} runEnabled={runEnabled} decisionsEnabled={decisionsEnabled} onOpenSettings={openSettings} />
+                    <LegendView theme={theme} compact={compact} />
                   </View>
                 </View>
               ) : (
@@ -357,6 +357,8 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
                     trailExhausted={evidenceQuery.data?.exhausted ?? true}
                   />
                   <AttentionView theme={theme} compact={compact} model={attention} context={briefContext} now={canonicalNow} onSelect={setSelected} onRun={() => setConfirmRun(true)} runEnabled={runEnabled === true} />
+                  <PermissionsCard theme={theme} compact={compact} runEnabled={runEnabled} decisionsEnabled={decisionsEnabled} onOpenSettings={openSettings} />
+                  <LegendView theme={theme} compact={compact} />
                 </>
                 )
               )}
@@ -460,11 +462,11 @@ function NowBar({ theme, compact, snapshot, onSearch, onRun, running, runEnabled
       paddingVertical: 7,
     }}>
       <Badge theme={theme} label={t(verdictKey(snapshot.map.verdict)).toUpperCase()} color={verdictColor(theme, snapshot.map.verdict)} icon={snapshot.map.verdict === "green" ? "Check" : snapshot.map.verdict === "red" ? "X" : "CircleHelp"} />
-      <Text numberOfLines={1} style={{ color: theme.colors.foregroundMuted, fontSize: 12, flex: 1 }}>{snapshot.map.next}</Text>
+      <Text numberOfLines={1} style={{ color: theme.colors.foregroundMuted, fontSize: 12, flex: 1, minWidth: 0 }}>{snapshot.map.next}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={t("palette.open")} onPress={onSearch} style={{ paddingHorizontal: 8, paddingVertical: 5 }}>
         <Text style={{ color: theme.colors.accent, fontSize: 12, fontWeight: "600" }}>{t("palette.open")}</Text>
       </Pressable>
-      <Button theme={theme} compact label={running ? t("panel.running") : t("attention.run_checks")} icon="Play" onPress={onRun} disabled={running || runEnabled !== true} />
+      <Button theme={theme} compact label={running ? t("panel.running") : compact ? t("panel.run_compact") : t("attention.run_checks")} icon="Play" onPress={onRun} disabled={running || runEnabled !== true} />
     </View>
   );
 }

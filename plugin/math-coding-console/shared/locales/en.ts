@@ -57,6 +57,7 @@ export const en = {
     decision_modal_title: "Record a decision of the method",
     claims_count: "{{count}} claims",
     run_commands: "{{count}} commands",
+    run_compact: "Run checks",
     run_commands_one: "{{count}} command",
     run_commands_other: "{{count}} commands",
     claims_count_other: "{{count}} claims",
