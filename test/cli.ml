@@ -146,6 +146,8 @@ let () =
         (int_field "claim_budget" coverage = 50 && int_field "claim_excess" coverage = 1);
       check "next action names claim-budget cleanup"
         (contains map.stdout "active claims exceed the budget of 50");
+      check "next action names the freeze before the archive"
+        (contains map.stdout "mathc dormant");
       print_endline "claim-budget: PASS")
 
 let () =
