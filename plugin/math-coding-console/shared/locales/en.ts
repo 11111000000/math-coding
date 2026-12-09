@@ -49,6 +49,8 @@ export const en = {
     retry_snapshot: "Retry read-only snapshot",
     not_initialized_title: "Math Coding is not initialized here",
     not_initialized_body: "A spec.json is required before the plugin can show a canonical map. The empty state is not presented as a verdict.",
+    copy_init: "Copy the init command",
+    init_copied: "The init command is copied.",
     refresh_failed: "Refresh failed. The previous snapshot is not shown: {{error}}",
     run_modal_title: "Run project checks?",
     decision_modal_title: "Record a decision of the method",
@@ -164,6 +166,23 @@ export const en = {
     run_line_one: "run {{run}} · {{outcome}} · {{count}} record",
     runs_note: "The width of a segment is the number of records of the run; the colour is the worst outcome it carries.",
     runs_empty: "No runs in the trail yet.",
+  },
+
+  legend: {
+    title: "How to read the panel",
+    subtitle: "the words, the colours and the holes",
+    holds: "holds: the newest evidence is current and covers this claim.",
+    observed: "observed: a check saw it hold, but no negative control was carried.",
+    outdated: "outdated: the evidence no longer covers the claim as it is now.",
+    inconclusive: "inconclusive: the check ran, but neither established nor refuted the claim.",
+    never_checked: "never checked: no evidence exists yet.",
+    refuted: "refuted: a current observation contradicted the claim.",
+    waived: "risk accepted: a recorded waiver covers the gap for a while.",
+    not_checkable: "not checkable: no check of this generation can settle the claim.",
+    tool_changed_word: "holds · tool changed",
+    tool_changed: "A hold on a changed observer: the evidence still applies, but another build of the program produced it. It counts as a reason, not as a failure.",
+    uncovered: "A faded warning segment is an uncovered path: a hole in the coverage, not a claim.",
+    verdict_line: "The verdict of the map: green — every claim holds; red — a claim is refuted; unknown — the map cannot decide yet; vacant — the project declares no claims.",
   },
 
   state: {

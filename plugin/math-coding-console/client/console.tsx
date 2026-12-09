@@ -19,6 +19,7 @@ import { DeltaView } from "./delta-view";
 import { EvidenceView } from "./evidence";
 import { FilePreview } from "./file-preview";
 import { InstrumentFrame } from "./frame";
+import { LegendView } from "./legend";
 import { PermissionsCard } from "./permissions";
 import { GraphView, type GraphSelection } from "./graph";
 import { useHost } from "./host/context";
@@ -56,7 +57,7 @@ export interface ConsolePanelProps {
 
 export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) {
   const compact = layout.compact;
-  const { Modal, openSettings, useRpc, useSettings, useToast } = useHost();
+  const { Modal, copyText, openSettings, useRpc, useSettings, useToast } = useHost();
   const t = useT();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -277,6 +278,15 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
             <Empty theme={theme} title={t("panel.not_initialized_title")} detail={snapshotQuery.data.workspace.directory} icon="Map" />
             <Body theme={theme} muted>{t("panel.not_initialized_body")}</Body>
             <Mono theme={theme}>mathc init</Mono>
+            <Button
+              theme={theme}
+              compact
+              label={t("panel.copy_init")}
+              icon="Clipboard"
+              onPress={() => {
+                void copyText("mathc init").then(() => toast.show(t("panel.init_copied"))).catch(() => toast.error(t("toast.brief_not_copied")));
+              }}
+            />
           </Card>
         </View>
       ) : snapshot && attention && briefContext ? (
@@ -288,6 +298,7 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
               )}
               {view === "attention" && delta && <DeltaView theme={theme} compact={compact} delta={delta} visit={deltaVisit} />}
               <PermissionsCard theme={theme} compact={compact} runEnabled={runEnabled} decisionsEnabled={decisionsEnabled} onOpenSettings={openSettings} />
+              <LegendView theme={theme} compact={compact} />
               <Segmented theme={theme} options={views} value={view} onChange={(value) => { setView(value); if (value !== "catalog") setShowScopeGraph(false); }} />
               {view === "attention" && queue && briefContext && (
                 <>

@@ -37,6 +37,7 @@ async function main() {
     { AttentionView },
     { GraphView },
     { ClaimsView },
+    { LegendView },
     { ShapeView },
     { CoverageView },
     { ClaimDetailView },
@@ -54,6 +55,7 @@ async function main() {
     import("../client/attention-view"),
     import("../client/graph"),
     import("../client/claims"),
+    import("../client/legend"),
     import("../client/shape-view"),
     import("../client/coverage"),
     import("../client/detail"),
@@ -135,6 +137,7 @@ async function main() {
     ["proof graph", React(GraphView, { theme, compact: false, snapshot: data, mode: "proof", expanded: new Set<string>(["hello"]), onToggleClaim: () => undefined, selected: null, onSelect: () => undefined })],
     ["scope graph", React(GraphView, { theme, compact: true, snapshot: data, mode: "scope", expanded: new Set<string>(), onToggleClaim: () => undefined, selected: null, onSelect: () => undefined })],
     ["claims", React(ClaimsView, { theme, compact: false, snapshot: data, onSelect: () => undefined })],
+    ["legend", React(LegendView, { theme, compact: false })],
     ["shape view", React(ShapeView, { theme, compact: false, snapshot: data, summary: buildProjectSummary(data), onSelect: () => undefined })],
     ["coverage", React(CoverageView, { theme, compact: true, snapshot: data, onSelect: () => undefined, onOpenScope: () => undefined })],
     ["claim detail", React(ClaimDetailView, { theme, compact: false, snapshot: data, selection: { claimId: "hello" }, onClose: () => undefined, onSelect: () => undefined, onRefresh: () => undefined, onOpenFile: () => undefined })],
@@ -244,6 +247,7 @@ async function main() {
   const en = (key: MessageKey) => translate("en", key);
   const russianScreens: [string, ReactNode, MessageKey[]][] = [
     ["console panel", React(ConsolePanel, { theme, layout: { compact: false }, workspaceId: "workspace-1" }), ["panel.tab_now", "panel.tab_shape", "panel.tab_catalog"]],
+    ["legend", React(LegendView, { theme, compact: false }), ["legend.title", "legend.subtitle"]],
     ["movement card", React(DeltaView, { theme, compact: false, delta: movementFixture(), initiallyExpanded: true }), ["delta.title", "delta.subtitle", "delta.scope_note"]],
     ["shape view", React(ShapeView, { theme, compact: false, snapshot: data, summary: buildProjectSummary(data), onSelect: () => undefined }), ["shape.title", "shape.subtitle", "shape.strip_note"]],
     ["human queue", React(QueueView, { theme, compact: false, queue: humanQueue, context: humanContext, actions: humanActionsForFixture, decisionsEnabled: true, onTakeAction: () => undefined, onOpenFile: () => undefined, onSelect: () => undefined }), ["queue.title", "queue.accept_title", "queue.next_safe_step"]],

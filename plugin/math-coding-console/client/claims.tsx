@@ -40,6 +40,30 @@ export function ClaimsView({ theme, compact, snapshot, onSelect }: {
       return stateOrder(aState) - stateOrder(bState) || a.id.localeCompare(b.id);
     });
   }, [snapshot, query, state, register, owner, source, states]);
+  /**
+   * The catalogue reads like the shape layer: claims grouped by the first
+   * declared scope, the worst group first. A claim appears in one group only,
+   * so nothing is counted twice.
+   */
+  const groups = useMemo(() => {
+    const byScope = new Map<string, Claim[]>();
+    for (const claim of claims) {
+      const scope = claim.scope[0] ?? "·";
+      const members = byScope.get(scope) ?? [];
+      members.push(claim);
+      byScope.set(scope, members);
+    }
+    return [...byScope.entries()]
+      .map(([scope, members]) => ({
+        scope,
+        members,
+        worst: members.reduce<ClaimState>((worst, member) => {
+          const memberState = states.get(member.id)?.state ?? "never-checked";
+          return stateOrder(memberState) < stateOrder(worst) ? memberState : worst;
+        }, "holds"),
+      }))
+      .sort((a, b) => stateOrder(a.worst) - stateOrder(b.worst) || a.scope.localeCompare(b.scope));
+  }, [claims, states]);
   const reset = () => {
     setQuery("");
     setState("all");
@@ -96,11 +120,20 @@ export function ClaimsView({ theme, compact, snapshot, onSelect }: {
       {claims.length === 0 ? (
         <Card theme={theme} compact={compact}><Empty theme={theme} title={t("claims.empty_title")} detail={t("claims.empty_detail")} icon="SearchX" /></Card>
       ) : (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-          {claims.map((claim) => (
-            <ClaimCard key={claim.id} theme={theme} compact={compact} claim={claim} state={states.get(claim.id)?.state} sourceChanged={states.get(claim.id)?.source_changed ?? false} onSelect={() => onSelect({ claimId: claim.id })} />
-          ))}
-        </View>
+        groups.map((group) => (
+          <View key={group.scope} style={{ gap: 8 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5, alignItems: "center" }}>
+              <Text selectable style={{ color: theme.colors.foreground, fontSize: 13, fontWeight: "700", fontFamily: "monospace" }}>{group.scope}</Text>
+              <Badge theme={theme} label={`${group.members.length}`} icon="Boxes" />
+              <Badge theme={theme} label={t(claimStateKey(group.worst))} color={claimStateColor(theme, group.worst)} icon={claimStateIcon(group.worst)} />
+            </View>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+              {group.members.map((claim) => (
+                <ClaimCard key={claim.id} theme={theme} compact={compact} claim={claim} state={states.get(claim.id)?.state} sourceChanged={states.get(claim.id)?.source_changed ?? false} onSelect={() => onSelect({ claimId: claim.id })} />
+              ))}
+            </View>
+          </View>
+        ))
       )}
     </View>
   );
