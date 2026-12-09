@@ -45,13 +45,15 @@ let copy_file source destination =
   Unix.chmod destination stat.Unix.st_perm
 
 let rec remove_tree path =
-  if Sys.file_exists path then (
-    if Sys.is_directory path then (
-      Sys.readdir path
-      |> Array.iter (fun name -> remove_tree (Filename.concat path name));
-      try Unix.rmdir path with _ -> ())
-    else
-      try Sys.remove path with _ -> ())
+  match (try Some (Unix.lstat path) with _ -> None) with
+  | None -> ()
+  | Some stat -> (
+      if stat.Unix.st_kind = Unix.S_DIR then (
+        Sys.readdir path
+        |> Array.iter (fun name -> remove_tree (Filename.concat path name));
+        try Unix.rmdir path with _ -> ())
+      else
+        try Sys.remove path with _ -> ())
 
 (* The copy of a directory is made file by file: symlinks are refused like
    copy_file refuses them, and a directory is walked, not linked. *)
@@ -73,8 +75,11 @@ let rec copy_tree source destination =
 (* A run killed outright leaves its control copy behind: the cleanup runs in
    a protected handler, and SIGKILL runs no handler. The sweep removes the
    leftovers of dead runs by age and never touches a fresh directory, so a
-   concurrent run keeps its own copy. The sweep is hygiene, not evidence: a
-   failure to clean must never fail the run, so every error is ignored. *)
+   concurrent run keeps its own copy. A leftover can also be a symlink left
+   by a broken tool or a hostile hand: the sweep looks at the entry itself,
+   unlinks a stale link, and never follows it into another directory. The
+   sweep is hygiene, not evidence: a failure to clean must never fail the
+   run, so every error is ignored. *)
 let stale_prefixes = [ "mathc-v5"; "mathc-v7"; "mathc-package-smoke." ]
 
 let stale_after_seconds = 24.0 *. 60.0 *. 60.0
@@ -93,12 +98,16 @@ let sweep_stale ?(now = Unix.gettimeofday ()) () =
               stale_prefixes
           then (
             let path = Filename.concat root entry in
-            match Unix.stat path with
+            match Unix.lstat path with
             | exception _ -> ()
             | stat ->
-                if stat.Unix.st_kind = Unix.S_DIR
-                   && now -. stat.Unix.st_mtime > stale_after_seconds
-                then (try remove_tree path with _ -> ())))
+                let stale =
+                  now -. stat.Unix.st_mtime > stale_after_seconds
+                in
+                if stale && stat.Unix.st_kind = Unix.S_LNK then
+                  try Sys.remove path with _ -> ()
+                else if stale && stat.Unix.st_kind = Unix.S_DIR then
+                  try remove_tree path with _ -> ()))
         entries
 
 let with_temp_dir f =
