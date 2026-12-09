@@ -1,6 +1,6 @@
 val init : string -> int
 val goal : string -> string -> string list -> string -> string -> int
-val add : string -> string -> string -> string list -> string -> string -> Domain.requirement list -> string -> string -> string -> string -> int
+val add : string -> string -> string -> string list -> string -> string -> Domain.requirement list -> string -> string -> string -> string -> string list -> int
 val archive : string -> string -> string -> string -> int
 val dormant : string -> string -> string -> string -> int
 val activate : string -> string -> string -> string -> int

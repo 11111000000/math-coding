@@ -12,7 +12,7 @@ let ( let* ) result next = match result with Ok value -> next value | Error erro
 
 let fail code message = Printf.eprintf "mathc: %s\n" message; exit code
 
-let run ~root ~id ~text ~scope ~requirements ~control ~environment ~risk ~by ~reason =
+let run ~root ~id ~text ~scope ~requirements ~control ~environment ~risk ~risks ~by ~reason =
   let spec =
     match Project.load_spec root with
     | Ok spec -> spec
@@ -28,10 +28,11 @@ let run ~root ~id ~text ~scope ~requirements ~control ~environment ~risk ~by ~re
       if by = "" || reason = "" then fail Exit_code.usage "amend needs --by and --reason";
       let named =
         [ Option.is_some text; Option.is_some scope; Option.is_some requirements;
-          Option.is_some control; Option.is_some environment; Option.is_some risk ]
+          Option.is_some control; Option.is_some environment; Option.is_some risk;
+          Option.is_some risks ]
         |> List.exists Fun.id
       in
-      if not named then fail Exit_code.usage "amend names no change: give --text, --scope, --requirement, --control, --environment or --risk";
+      if not named then fail Exit_code.usage "amend names no change: give --text, --scope, --requirement, --control, --environment, --risk or --risks";
       Option.iter
         (fun risk_name ->
           match risk_of_string risk_name with
@@ -66,6 +67,14 @@ let run ~root ~id ~text ~scope ~requirements ~control ~environment ~risk ~by ~re
         | _ -> true
       in
       if not scope_in_aim then fail Exit_code.usage "the scope is outside the aim";
+      let new_risks =
+        match risks with
+        | None -> None
+        | Some labels ->
+            (match Spec.risks_of_json (`List (List.map (fun label -> `String label) labels)) with
+             | Ok value -> Some value
+             | Error error -> fail Exit_code.usage error)
+      in
       let new_risk = Option.bind risk risk_of_string in
       let amended =
         { claim with
@@ -76,7 +85,8 @@ let run ~root ~id ~text ~scope ~requirements ~control ~environment ~risk ~by ~re
                     |> Option.value ~default:claim.control;
           environment = Option.map (fun value -> if value = "" then None else Some value) environment
                         |> Option.value ~default:claim.environment;
-          risk = Option.value ~default:claim.risk new_risk }
+          risk = Option.value ~default:claim.risk new_risk;
+          risks = Option.value ~default:claim.risks new_risks }
       in
       if amended = claim then fail Exit_code.usage "the change names the values the claim already has";
       if amended.risk = High && amended.control = None then
