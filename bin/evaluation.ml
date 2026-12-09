@@ -4,6 +4,7 @@ open Domain
 type evaluated_state = {
   id : string;
   state : state;
+  lifecycle : lifecycle;
   changed : bool;
   reason : Verdict.reason;
   (* The digest of the subject as it is now; missing when the subject cannot
@@ -83,6 +84,9 @@ let source_changed root (claim : claim) =
   | None -> false
   | Some source -> Git.digest_of_repo_file root source.path <> Some source.digest
 
+(* Every runnable claim is evaluated - active and dormant alike - so the
+   ordinary map can say that a dormant claim went stale without a second
+   model. The consumers filter by profile; the evaluation is one. *)
 let evaluate ?(all = false) root spec =
   match Trail.read_latest root with
   | Error error -> Error error
@@ -106,10 +110,10 @@ let evaluate ?(all = false) root spec =
                 let changed = source_changed root claim in
                 (* A changed source outranks every other reason for staleness. *)
                 if changed then
-                  { id = claim.id; state = Outdated; changed = true; reason = Why_source_changed;
+                  { id = claim.id; state = Outdated; lifecycle = claim.status; changed = true; reason = Why_source_changed;
                     materials; open_branches }
-                else { id = claim.id; state; changed = false; reason; materials; open_branches })
-              (if all then Domain.runnable_claims spec else Domain.active_claims spec)
+                else { id = claim.id; state; lifecycle = claim.status; changed = false; reason; materials; open_branches })
+              (Domain.runnable_claims spec)
           in
           Ok { states; damaged = journal.damaged })
 
@@ -120,7 +124,12 @@ let uncovered ?(all = false) root spec =
 let states ?(all = false) root spec =
   match evaluate ~all root spec with
   | Error error -> Error error
-  | Ok evaluation -> Ok (List.map (fun item -> item.id, item.state) evaluation.states)
+  | Ok evaluation ->
+      let profile =
+        if all then evaluation.states
+        else List.filter (fun item -> item.lifecycle = Active) evaluation.states
+      in
+      Ok (List.map (fun item -> item.id, item.state) profile)
 
 (* Whether a branch holds a machine check. A claim with no machine check is
    closed by a human, and the run has no work for it. *)
