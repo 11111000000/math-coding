@@ -10,6 +10,9 @@ val read_limits : unit -> (limits, string) result
 
 val is_repository : string -> bool
 val head_commit : string -> string option
+
+(* The specification as the last commit holds it, for the definition delta. *)
+val spec_at_head : string -> string option
 val repository_files : string -> (string list, string) result
 val index_modes : string -> ((string * string) list, string) result
 val path_contains : dir:string -> path:string -> bool

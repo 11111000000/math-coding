@@ -329,7 +329,13 @@ let context root =
   let spec = load root in
   match Project.map_json root spec with
   | Error error -> fail Exit_code.internal_failure error
-  | Ok value -> print_endline (Yojson.Safe.pretty_to_string value); 0
+  | Ok value ->
+    let json =
+      match value with
+      | `Assoc fields -> `Assoc (fields @ [ ("definition_changes", `List (Definition.changes root spec)) ])
+      | other -> other
+    in
+    print_endline (Yojson.Safe.pretty_to_string json); 0
 
 let waive root id by reason valid_for recovery =
   let spec = load root in

@@ -63,10 +63,12 @@ expect '2026-12-08-evidence-merge.md' \
   '# ADR: evidence merge is the first step of profile-shaped gates' '^Accepted\.'
 expect '2026-12-10-waiver-liveness.md' \
   '# ADR: the map names waivers that no longer apply' '^Accepted\.'
+expect '2026-12-10-definition-delta.md' \
+  '# ADR: the context names what changed in a definition' '^Accepted\.'
 
 # The record grows only through a decision: a file the check does not know is
 # a decision nobody declared, and the fixture follows the rule it proves.
-expected=' 2026-11-26-risk-scaled-method.md 2026-11-28-console-aspect-verifiers.md 2026-11-28-killed-step-is-not-a-broken-subject.md 2026-11-28-parallel-claims.md 2026-12-02-claim-budget.md 2026-12-03-v730-release-scope.md 2026-12-03-verifier-strength-and-control-twin.md 2026-12-07-claim-budget-50.md 2026-12-08-dormant-claims.md 2026-12-08-evidence-merge.md 2026-12-10-waiver-liveness.md '
+expected=' 2026-11-26-risk-scaled-method.md 2026-11-28-console-aspect-verifiers.md 2026-11-28-killed-step-is-not-a-broken-subject.md 2026-11-28-parallel-claims.md 2026-12-02-claim-budget.md 2026-12-03-v730-release-scope.md 2026-12-03-verifier-strength-and-control-twin.md 2026-12-07-claim-budget-50.md 2026-12-08-dormant-claims.md 2026-12-08-evidence-merge.md 2026-12-10-waiver-liveness.md 2026-12-10-definition-delta.md '
 known=0
 for path in "$RECORDS"/*.md; do
   [ -f "$path" ] || continue
@@ -78,8 +80,8 @@ for path in "$RECORDS"/*.md; do
       fail "the record grew a file the check does not know: $name" ;;
   esac
 done
-[ "$known" -eq 11 ] ||
-  fail "the record holds $known known decisions, not the eleven it promised"
+[ "$known" -eq 12 ] ||
+  fail "the record holds $known known decisions, not the twelve it promised"
 
 if [ "$failures" -ne 0 ]; then
   printf 'decision-records: %d failure(s)\n' "$failures" >&2
