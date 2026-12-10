@@ -154,6 +154,22 @@ mathc-stand /absolute/path/to/project \
 Большому проекту достаточно назвать оба в своей среде; ложь в переменных
 отказывается на входе любой команды и называет себя.
 
+## Evidence gate для pull request
+
+Минимальный CI-цикл:
+
+```sh
+mathc run --changed
+mathc map --json
+mathc context --json
+mathc bundle .math/v7/pr-evidence.json
+```
+
+В GitHub можно опубликовать один обновляемый комментарий по маркеру
+`mathc-evidence-gate:v1`; в комментарии показывайте verdict, states, uncovered,
+next и tool fingerprint. Не превращайте Unknown в красный шум и не прячьте его
+за зелёным сообщением.
+
 ## Обновление mathc в проекте
 
 Версия инструмента - часть контракта: прежняя версия не читает новую

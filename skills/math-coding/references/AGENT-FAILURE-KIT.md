@@ -117,3 +117,48 @@ mathc bundle mathc-evidence.json
 - Math Coding не ищет дубликаты PR и не создаёт внимание ревьюера.
 - Он не заменяет CI, SAST/SCA, ревью и тесты.
 - Он не доказывает полезность метода; это отдельное внешнее измерение.
+
+## Исполняемые preflight-шаблоны
+
+В репозитории math-coding есть два шаблона verifier'ов. Скопируйте их в проект
+и подставьте путь к базовой ветке:
+
+```sh
+scripts/scope-guard.sh --root . --base origin/main
+```
+
+Guard читает активные claim scopes из `spec.json`, сравнивает их с изменёнными
+и untracked путями и отклоняет путь вне задачи. Отрицательный контроль:
+
+```sh
+scripts/control-library.sh add-outside-scope .
+```
+
+Перед созданием PR проверьте дубликаты:
+
+```sh
+git diff --name-only origin/main...HEAD > .math/v7/changed-paths.txt
+scripts/duplicate-pr-guard.sh \
+  --repo OWNER/REPOSITORY \
+  --title "the task title" \
+  --changed .math/v7/changed-paths.txt
+```
+
+Guard предупреждает об одном общем файле и блокирует точное совпадение заголовка
+или три общих файла. Он не заменяет решение человека: похожая работа может быть
+разными задачами.
+
+## Рецепты maintainability и security
+
+Используйте проверку, которая уже существует в экосистеме проекта, и сделайте
+её verifier'ом. Примеры границ:
+
+- дубликаты: `jscpd`, `simian`, встроенный детект платформы;
+- сложность: `radon`, `lint complexity`, `cargo clippy -- -W clippy::cognitive_complexity`;
+- SAST: встроенный security scanner платформы, Semgrep, CodeQL;
+- SCA и supply chain: `npm audit --omit=dev`, `cargo audit`, `osv-scanner`,
+  проверку lockfile и отсутствие незакреплённых зависимостей.
+
+Control должен ломать именно класс риска: добавьте дублирующий блок, повысьте
+сложность функции, введите уязвимый шаблон или поддельный пакет. Если
+инструмент реагирует на постороннюю причину, такой verifier не даёт `Holds`.

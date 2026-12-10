@@ -1072,6 +1072,35 @@
       "control": ": > README_ru.md",
       "waiver": null,
       "environment": "nix develop -c"
+    },
+    {
+      "id": "pr-evidence-gate",
+      "text": "the PR gate turns current evidence into a visible handoff",
+      "scope": [
+        ".github/workflows/ci.yml", "scripts/pr-evidence.sh",
+        "scripts/pr-comment.sh", "scripts/scope-guard.sh",
+        "scripts/duplicate-pr-guard.sh",
+        "skills/math-coding/references/AGENT-FAILURE-KIT.md",
+        "skills/math-coding/references/PROJECT-SETUP.md", "test/pr_gate.sh",
+        "test/pr_gate.ml", "test/dune"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "high",
+      "status": "active",
+      "archived": false,
+      "risks": [ "integration", "delivery", "handoff" ],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/pr_gate.exe test/agent_failure_kit.exe test/agent_installer.exe"
+        }
+      ],
+      "falsifier": "a red, unknown, uncovered, duplicate, or outside-scope result is hidden from the pull request",
+      "register": "fact",
+      "control": "sed -i 's/mathc-evidence-gate:v1/mathc-evidence-gate:broken/' scripts/pr-evidence.sh",
+      "waiver": null,
+      "environment": "nix develop -c"
     }
   ]
 }
