@@ -335,6 +335,20 @@ let () =
       expect root "waive sample --by owner --reason temporary --valid-for 1 --recovery rerun" 0;
       let waived_map = run root "map" in
       check "waiver remains unknown" (waived_map.code = 3 && contains waived_map.stdout "waived");
+      (* A waiver the claim no longer needs is removable debt, not silence:
+         the subject returns to the bytes the evidence binds, the claim holds
+         on its own again, and the map names the dead record instead of
+         saying nothing over it. *)
+      write root "subject.txt" "expected\n";
+      let unwaved_map = run root "map" in
+      check "a waiver the claim no longer needs is named"
+        (unwaved_map.code = 0
+         && contains unwaved_map.stdout "stale waivers: 1 claim(s) keep a waiver that no longer applies"
+         && contains unwaved_map.stdout "  sample"
+         && contains unwaved_map.stdout "next: 1 stale waiver(s) no longer apply");
+      let unwaved_json = run root "map --json" in
+      check "the json map counts stale waivers"
+        (contains unwaved_json.stdout "\"stale_waivers\": 1");
       expect root "install" 0;
       let first = Io.read_file (Filename.concat root "AGENTS.md") in
       expect root "install" 0;

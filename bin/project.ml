@@ -65,6 +65,22 @@ let stale_dormant_count states =
          item.lifecycle = Dormant && (item.changed || item.state = Outdated))
        states)
 
+(* A waiver is in force only while the claim needs it and time has not run
+   out. A claim that holds on its own, or whose gap closed by other means,
+   keeps a dead record in the specification: the map names it, so the debt
+   is removable instead of silent. The verdict does not change - a stale
+   waiver waives nothing - but "nothing to do" over a dead record would. *)
+let stale_waivers_of claims states =
+  List.filter_map
+    (fun (claim : claim) ->
+      if claim.waiver = None then None
+      else
+        match state_of states claim.id with
+        | Some Waived -> None
+        | Some _ -> Some claim.id
+        | None -> None)
+    claims
+
 (* The map of one change carries a bounded number of claims: a change that
    needs more is several changes, and the budget names the line where the
    split happens. The number binds a change, not a repository - the home of
@@ -87,12 +103,16 @@ let next_text root spec =
         List.filter (fun (item : Evaluation.evaluated_state) -> item.lifecycle = Active) evaluation.states
       in
       let stale_dormant = stale_dormant_count evaluation.states in
+      let stale_waivers =
+        List.length (stale_waivers_of (Lifecycle.active_claims spec) evaluation.states)
+      in
       Ok
         (Next_action.next_of_states profile_states uncovered evaluation.damaged
-           ~high_risk ~claim_budget ~claim_excess ~stale_dormant)
+           ~high_risk ~claim_budget ~claim_excess ~stale_dormant ~stale_waivers)
 
 let text_of verdict (states : Evaluation.evaluated_state list) goal_scope uncovered next damaged tool
-    ~profile ~active ~dormant ~stale_dormant ~archived ~low ~medium ~high ~high_open ~observed ~file_uncovered =
+    ~profile ~active ~dormant ~stale_dormant ~stale_waivers ~archived ~low ~medium ~high ~high_open ~observed
+    ~file_uncovered =
   String.concat ""
     ([ Printf.sprintf "verdict: %s\n" (verdict_to_string verdict) ]
     @ List.map
@@ -110,6 +130,11 @@ let text_of verdict (states : Evaluation.evaluated_state list) goal_scope uncove
           active dormant archived low medium high high_open observed ]
     @ (if stale_dormant > 0 then
          [ Printf.sprintf "stale dormant: %d claim(s) went stale while frozen; mathc map --all names them\n" stale_dormant ]
+       else [])
+    @ (if stale_waivers <> [] then
+         Printf.sprintf "stale waivers: %d claim(s) keep a waiver that no longer applies\n"
+           (List.length stale_waivers)
+         :: List.map (fun id -> Printf.sprintf "  %s\n" id) stale_waivers
        else [])
     @ (if active > claim_budget then
          [ Printf.sprintf "claim budget: %d active claim(s) exceed the budget of %d\n"
@@ -137,11 +162,13 @@ let map_output ?(all = false) root spec =
         else List.filter (fun (item : Evaluation.evaluated_state) -> item.lifecycle = Active) evaluation.states
       in
       let stale_dormant = stale_dormant_count evaluation.states in
+      let stale_waiver_ids = stale_waivers_of profile_claims evaluation.states in
       let high_risk = high_risk_states profile_claims evaluation.states in
       let claim_excess = max 0 (List.length active - claim_budget) in
       let next =
         Next_action.next_of_states profile_states uncovered evaluation.damaged
           ~high_risk ~claim_budget ~claim_excess ~stale_dormant
+          ~stale_waivers:(List.length stale_waiver_ids)
       in
       let verdict =
         Verdict.verdict_of_states
@@ -198,6 +225,7 @@ let map_output ?(all = false) root spec =
             "claim_budget", `Int claim_budget;
             "claim_excess", `Int (max 0 (List.length active - claim_budget));
             "stale_dormant_claims", `Int stale_dormant;
+            "stale_waivers", `Int (List.length stale_waiver_ids);
             "observed", `Int observed;
             "file_uncovered", `Int (List.length uncovered);
             "semantic_risks", `List semantic_risks ]
@@ -239,7 +267,7 @@ let map_output ?(all = false) root spec =
         { json;
           text = text_of verdict profile_states (goal_scope_words spec) uncovered next evaluation.damaged tool
                    ~profile:all ~active:(List.length active) ~dormant:(List.length dormant)
-                   ~stale_dormant ~archived:archived_count
+                   ~stale_dormant ~stale_waivers:stale_waiver_ids ~archived:archived_count
                    ~low:(risk_count Low) ~medium:(risk_count Medium) ~high:(risk_count High)
                    ~high_open:(List.length high_risk) ~observed
                    ~file_uncovered:(List.length uncovered);

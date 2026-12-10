@@ -21,12 +21,12 @@
         "kind": "madr",
         "path": "AXIOMS.md",
         "section": null,
-        "digest": "84da305b6ee6ed8606240058a350b6cbbeca44448ed98c5f549236e57d4cc481",
+        "digest": "e3b87a858b08095a07bdb4ac1ec898e3a0b47491a2be42a7b971fc3caa287e2f",
         "review": {
           "by": "owner",
-          "reason": "all ok",
-          "at": 1796836675,
-          "previous_digest": "72d5774468d58fad435470cc11ddbe3ba39225e38f4ecc8debdc4869be1a64ea"
+          "reason": "AXIOMS gained observation 46: the map names waivers that no longer apply; laws verifier and negative control rechecked",
+          "at": 1796898629,
+          "previous_digest": "84da305b6ee6ed8606240058a350b6cbbeca44448ed98c5f549236e57d4cc481"
         }
       },
       "owner": "owner",
@@ -1101,6 +1101,31 @@
       "control": "sed -i 's/mathc-evidence-gate:v1/mathc-evidence-gate:broken/' scripts/pr-evidence.sh",
       "waiver": null,
       "environment": "nix develop -c"
+    },
+    {
+      "id": "waiver-liveness",
+      "text": "the map names waivers that no longer apply",
+      "scope": [
+        "bin/project.ml", "bin/next_action.ml", "bin/next_action.mli",
+        "bin/command_help.ml", "test/cli.ml", "AXIOMS.md",
+        "docs/decisions/2026-12-10-waiver-liveness.md"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [ "freshness", "method-shape" ],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/cli.exe"
+        }
+      ],
+      "falsifier": "a claim that holds keeps a waiver and the map stays silent",
+      "register": "fact",
+      "control": "sed -i '/stale waivers/d' bin/project.ml",
+      "waiver": null
     }
   ]
 }
