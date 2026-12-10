@@ -72,6 +72,15 @@ let head_commit root =
   | { code = 0; stdout; _ } -> Some (String.trim stdout)
   | _ -> None
 
+(* The specification as the last commit holds it: the definition a claim
+   had before the working tree changed it. None when the project is not a
+   repository or the commit holds no specification. The `./` keeps the
+   path relative to the given root, not to the top of the repository. *)
+let spec_at_head root =
+  match Process.run ~timeout:5.0 ~root "git show HEAD:./spec.json" with
+  | { code = 0; stdout; _ } when stdout <> "" -> Some stdout
+  | _ -> None
+
 (* The files of the repository are its regular files. `git ls-files` names
    every entry of the index, and a submodule is an entry of it too: the
    checkout of the tree leaves a directory at the path of the gitlink, and

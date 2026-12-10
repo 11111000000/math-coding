@@ -21,12 +21,12 @@
         "kind": "madr",
         "path": "AXIOMS.md",
         "section": null,
-        "digest": "84da305b6ee6ed8606240058a350b6cbbeca44448ed98c5f549236e57d4cc481",
+        "digest": "7801b9317c7d63ed7fdd081de021601773a6323379f344de06401eba1a05aa7b",
         "review": {
           "by": "owner",
-          "reason": "all ok",
-          "at": 1796836675,
-          "previous_digest": "72d5774468d58fad435470cc11ddbe3ba39225e38f4ecc8debdc4869be1a64ea"
+          "reason": "AXIOMS gained the definition-delta observation; laws verifier and negative control rechecked",
+          "at": 1796898964,
+          "previous_digest": "84da305b6ee6ed8606240058a350b6cbbeca44448ed98c5f549236e57d4cc481"
         }
       },
       "owner": "owner",
@@ -1101,6 +1101,32 @@
       "control": "sed -i 's/mathc-evidence-gate:v1/mathc-evidence-gate:broken/' scripts/pr-evidence.sh",
       "waiver": null,
       "environment": "nix develop -c"
+    },
+    {
+      "id": "definition-delta",
+      "text": "the context names what changed in a claim's definition",
+      "scope": [
+        "bin/definition.ml", "bin/definition.mli", "bin/commands.ml",
+        "adapter/git.ml", "adapter/git.mli", "bin/command_help.ml",
+        "bin/dune", "test/context_delta.ml", "test/dune", "AXIOMS.md",
+        "docs/decisions/2026-12-10-definition-delta.md"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [ "evidence", "method-shape" ],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/context_delta.exe"
+        }
+      ],
+      "falsifier": "an amended claim's context output carries no field deltas",
+      "register": "fact",
+      "control": "sed -i '/definition_changes/d' bin/commands.ml",
+      "waiver": null
     }
   ]
 }
