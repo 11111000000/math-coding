@@ -29,6 +29,30 @@ mathc add false-done "the changed subject passes its declared verifier" \
 формальна, а предмет сложный, добавьте второй control, который ломает соседнее
 свойство и обязан остаться невидимым для этой проверки.
 
+## Театр принятия
+
+Первый зелёный после подключения выглядит как «метод принят», хотя
+обязательства ещё нет: цель задал агент, а не человек; черновики импорта
+копятся неактивными; claims добавлены ради количества и проверяют
+тривиальное. Метод ограничивает эту ловушку структурно — `Holds` без
+control недостижим, `init` не создаёт активных claims, карта без цели
+говорит «область пуста», — но структура не заменяет проверку первого
+прогона человеком.
+
+```sh
+mathc add adoption-honest "the first green map carries only claims a human declared" \
+  spec.json "an agent-generated claim reaches holds without a human goal" fact \
+  --requirement "verifier:sh scripts/check-claimed-decisions.sh" \
+  --control "scripts/control-library.sh add-agent-claim spec.json" \
+  --risk high --risks adoption,human-boundary
+```
+
+Перед принятием первого зелёного проверьте три вещи: цель и владелец заданы
+человеком (не агентом); у каждого машинного claim есть control, и карта
+различает `Holds` и `Observed`; черновики `import-adr` либо активированы
+осознанно, либо видны как неактивные — они не «почти принято», они не
+приняты вообще.
+
 ## CI и интеграция
 
 Изменение проходит локально, но ломает сборку, тесты или workflow проекта.

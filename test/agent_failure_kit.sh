@@ -15,6 +15,7 @@ controls="$root/scripts/control-library.sh"
 
 for heading in \
   'Ложное завершение' \
+  'Театр принятия' \
   'CI и интеграция' \
   'Дубликаты и выход за scope' \
   'Поддерживаемость' \
