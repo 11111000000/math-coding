@@ -1101,6 +1101,26 @@
       "control": "sed -i 's/mathc-evidence-gate:v1/mathc-evidence-gate:broken/' scripts/pr-evidence.sh",
       "waiver": null,
       "environment": "nix develop -c"
+    },
+    {
+      "id": "easement-review",
+      "text": "the easement verifier review keeps the sections and facts it promises, and stays a research note rather than a decision",
+      "scope": [
+        "docs/EASEMENT-VERIFIER-REVIEW.md", "test/easement_review.sh"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [ "presentation" ],
+      "requirements": [
+        { "kind": "verifier", "spec": "sh test/easement_review.sh" }
+      ],
+      "falsifier": "the review loses a promised section or fact, or stops declaring that it is not a decision",
+      "register": "fact",
+      "control": "sed -i 's/^## 8\\./## 8a./' docs/EASEMENT-VERIFIER-REVIEW.md",
+      "waiver": null
     }
   ]
 }
