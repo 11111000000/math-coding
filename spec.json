@@ -3,28 +3,10 @@
   "goal": {
     "text": "v7 makes evidence risk-scaled, portable, and useful for development",
     "scope": [
-      "lib/",
-      "format/",
-      "adapter/",
-      "bin/",
-      "test/",
-      "spec.json",
-      "flake.nix",
-      "GOAL.md",
-      "PHILOSOPHY.md",
-      "AXIOMS.md",
-      "README.md",
-      "README_ru.md",
-      "AGENTS.md",
-      "docs/",
-      "dune-project",
-      "install.sh",
-      "skills/",
-      ".github/",
-      "site/",
-      "plugin/",
-      "console/",
-      "scripts/"
+      "lib/", "format/", "adapter/", "bin/", "test/", "spec.json",
+      "flake.nix", "GOAL.md", "PHILOSOPHY.md", "AXIOMS.md", "README.md",
+      "README_ru.md", "AGENTS.md", "docs/", "dune-project", "install.sh",
+      "skills/", ".github/", "site/", "plugin/", "console/", "scripts/"
     ],
     "by": "owner",
     "at": 1796752879,
@@ -34,30 +16,24 @@
     {
       "id": "core-laws",
       "text": "pure verdict laws and freshness",
-      "scope": [
-        "lib/",
-        "test/laws.ml"
-      ],
+      "scope": [ "lib/", "test/laws.ml" ],
       "source": {
         "kind": "madr",
         "path": "AXIOMS.md",
         "section": null,
-        "digest": "84da305b6ee6ed8606240058a350b6cbbeca44448ed98c5f549236e57d4cc481",
+        "digest": "3ff821890f4f9f90331e949d08eaab6b711ab67e9fcf8d1e8fca1808505f5191",
         "review": {
           "by": "owner",
-          "reason": "all ok",
-          "at": 1796836675,
-          "previous_digest": "72d5774468d58fad435470cc11ddbe3ba39225e38f4ecc8debdc4869be1a64ea"
+          "reason": "AXIOMS gained observations 46 and 47 with the release; laws verifier and negative control rechecked",
+          "at": 1796907505,
+          "previous_digest": "84da305b6ee6ed8606240058a350b6cbbeca44448ed98c5f549236e57d4cc481"
         }
       },
       "owner": "owner",
       "risk": "high",
       "status": "active",
       "archived": false,
-      "risks": [
-        "verdict",
-        "freshness"
-      ],
+      "risks": [ "verdict", "freshness" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -73,10 +49,7 @@
     {
       "id": "strict-codecs",
       "text": "strict versioned JSON codecs",
-      "scope": [
-        "format/",
-        "test/spec_format.ml"
-      ],
+      "scope": [ "format/", "test/spec_format.ml" ],
       "source": {
         "kind": "madr",
         "path": "docs/ENGINEERING-PRACTICES.md",
@@ -93,9 +66,7 @@
       "risk": "high",
       "status": "active",
       "archived": false,
-      "risks": [
-        "format"
-      ],
+      "risks": [ "format" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -112,22 +83,15 @@
       "id": "cli-evidence",
       "text": "the CLI produces fresh independent evidence",
       "scope": [
-        "bin/",
-        "adapter/",
-        "test/cli.ml",
-        "test/parallel_claims.ml",
-        "test/amend.ml",
-        "test/compact.ml"
+        "bin/", "adapter/", "test/cli.ml", "test/parallel_claims.ml",
+        "test/amend.ml", "test/compact.ml"
       ],
       "source": null,
       "owner": "owner",
       "risk": "high",
       "status": "active",
       "archived": false,
-      "risks": [
-        "evidence",
-        "cli"
-      ],
+      "risks": [ "evidence", "cli" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -143,19 +107,13 @@
     {
       "id": "adr-junit",
       "text": "ADR and JUnit are imported read-only with provenance",
-      "scope": [
-        "adapter/adr.ml",
-        "adapter/junit.ml",
-        "test/adr_junit.ml"
-      ],
+      "scope": [ "adapter/adr.ml", "adapter/junit.ml", "test/adr_junit.ml" ],
       "source": null,
       "owner": "owner",
       "risk": "high",
       "status": "active",
       "archived": false,
-      "risks": [
-        "freshness"
-      ],
+      "risks": [ "freshness" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -171,10 +129,7 @@
     {
       "id": "mcp-contract",
       "text": "MCP returns typed JSON-RPC results and actionable errors",
-      "scope": [
-        "bin/mcp.ml",
-        "test/mcp.ml"
-      ],
+      "scope": [ "bin/mcp.ml", "test/mcp.ml" ],
       "source": {
         "kind": "madr",
         "path": "docs/decisions/2026-11-26-risk-scaled-method.md",
@@ -191,10 +146,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "security",
-        "agent-boundary"
-      ],
+      "risks": [ "security", "agent-boundary" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -211,9 +163,7 @@
       "id": "protected-stand",
       "text": "protected transitions and the measurement stand work on installed tools",
       "scope": [
-        "adapter/policy.ml",
-        "bin/stand.ml",
-        "test/policy.ml",
+        "adapter/policy.ml", "bin/stand.ml", "test/policy.ml",
         "test/stand.ml"
       ],
       "source": {
@@ -232,10 +182,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "security",
-        "protected-transition"
-      ],
+      "risks": [ "security", "protected-transition" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -251,24 +198,15 @@
     {
       "id": "flake-binary",
       "text": "installed mathc and stand work together",
-      "scope": [
-        "flake.nix",
-        "test/package_smoke.sh"
-      ],
+      "scope": [ "flake.nix", "test/package_smoke.sh" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "delivery",
-        "integration"
-      ],
+      "risks": [ "delivery", "integration" ],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/package_smoke.sh"
-        }
+        { "kind": "verifier", "spec": "sh test/package_smoke.sh" }
       ],
       "falsifier": "an installed tool cannot run or stand cannot find mathc",
       "register": "fact",
@@ -278,24 +216,15 @@
     {
       "id": "portable-package",
       "text": "portable mathc and stand run outside the Nix store",
-      "scope": [
-        "flake.nix",
-        "test/package_smoke.sh"
-      ],
+      "scope": [ "flake.nix", "test/package_smoke.sh" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "delivery",
-        "portability"
-      ],
+      "risks": [ "delivery", "portability" ],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/package_smoke.sh portable"
-        }
+        { "kind": "verifier", "spec": "sh test/package_smoke.sh portable" }
       ],
       "falsifier": "a portable binary needs Nix store paths or cannot run",
       "register": "fact",
@@ -306,24 +235,16 @@
       "id": "repository-lints",
       "text": "the repository keeps the shape the method needs: every module has its interface, the format layer loses no error silently, the legacy implementation is absent and the practices are written",
       "scope": [
-        "lib/",
-        "format/",
-        "adapter/",
-        "docs/ENGINEERING-PRACTICES.md",
-        "test/dune",
-        "test/helpers.ml",
-        "test/helpers.mli",
-        "test/repository_lints.ml",
-        "test/repository_control.ml"
+        "lib/", "format/", "adapter/", "docs/ENGINEERING-PRACTICES.md",
+        "test/dune", "test/helpers.ml", "test/helpers.mli",
+        "test/repository_lints.ml", "test/repository_control.ml"
       ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "method-shape"
-      ],
+      "risks": [ "method-shape" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -339,25 +260,15 @@
     {
       "id": "style-bounds",
       "text": "the size of the code stays within the bounds of the practices: the core, the format layer and the split CLI",
-      "scope": [
-        "lib/",
-        "format/",
-        "bin/",
-        "test/style_bounds.sh"
-      ],
+      "scope": [ "lib/", "format/", "bin/", "test/style_bounds.sh" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "maintainability"
-      ],
+      "risks": [ "maintainability" ],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/style_bounds.sh"
-        }
+        { "kind": "verifier", "spec": "sh test/style_bounds.sh" }
       ],
       "falsifier": "the core, the format layer or a module of them outgrows its bound",
       "register": "fact",
@@ -367,20 +278,13 @@
     {
       "id": "agent-installer",
       "text": "local binaries, agent skill, and canonical methodology install cleanly",
-      "scope": [
-        "install.sh",
-        "skills/",
-        "test/agent_installer.ml"
-      ],
+      "scope": [ "install.sh", "skills/", "test/agent_installer.ml" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "delivery",
-        "agent-boundary"
-      ],
+      "risks": [ "delivery", "agent-boundary" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -396,18 +300,13 @@
     {
       "id": "external-onboarding",
       "text": "an installed agent can integrate no-ADR and MADR projects",
-      "scope": [
-        "test/agent_onboarding.sh"
-      ],
+      "scope": [ "test/agent_onboarding.sh" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "adoption",
-        "agent-boundary"
-      ],
+      "risks": [ "adoption", "agent-boundary" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -423,18 +322,13 @@
     {
       "id": "ci-contract",
       "text": "the delivery workflow is valid",
-      "scope": [
-        ".github/workflows/ci.yml",
-        "scripts/build-package.sh"
-      ],
+      "scope": [ ".github/workflows/ci.yml", "scripts/build-package.sh" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "delivery"
-      ],
+      "risks": [ "delivery" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -450,23 +344,14 @@
     {
       "id": "site-render",
       "text": "the published pages show the map of the tool - the verdict, the states, the coverage, the build that computed them and the legend of the reasons - and every published page names itself, both languages and the preview",
-      "scope": [
-        "site/"
-      ],
+      "scope": [ "site/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "presentation"
-      ],
-      "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh site/check.sh"
-        }
-      ],
+      "risks": [ "presentation" ],
+      "requirements": [ { "kind": "verifier", "spec": "sh site/check.sh" } ],
       "falsifier": "a claim is missing from the rendered map, a page shows a state that mathc map does not report, or a published page lacks its address, its alternates or its preview",
       "register": "fact",
       "control": "sed -i 's/(escape claim.id)/(escape \"tampered\")/' site/render.ml",
@@ -476,18 +361,13 @@
     {
       "id": "site-interface",
       "text": "on a phone screen the navigation keeps every item and every frame in both themes, the text and the state pills keep their measured contrast, and the English and the Russian pages are drawn by the same typefaces",
-      "scope": [
-        "site/",
-        "test/ui_probe_parity.sh"
-      ],
+      "scope": [ "site/", "test/ui_probe_parity.sh" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "presentation"
-      ],
+      "risks": [ "presentation" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -504,10 +384,8 @@
       "id": "field-measurement",
       "text": "the apparatus of the field measurement is whole and runnable: the ledger accepts consistent records and rejects inconsistent comparisons, and the protocol declares what the measurement needs",
       "scope": [
-        "docs/measurements/",
-        "docs/UTILITY-MEASUREMENT.md",
-        "test/measurement_ledger.ml",
-        "test/dune"
+        "docs/measurements/", "docs/UTILITY-MEASUREMENT.md",
+        "test/measurement_ledger.ml", "test/dune"
       ],
       "source": {
         "kind": "madr",
@@ -525,10 +403,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "usefulness",
-        "measurement"
-      ],
+      "risks": [ "usefulness", "measurement" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -557,10 +432,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "security",
-        "agent-boundary"
-      ],
+      "risks": [ "security", "agent-boundary" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -575,18 +447,13 @@
     {
       "id": "shell-output",
       "text": "the development shell keeps stdout free of prose, so the machine interface stays machine readable",
-      "scope": [
-        "test/shell_output.ml",
-        "flake.nix"
-      ],
+      "scope": [ "test/shell_output.ml", "flake.nix" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "integration"
-      ],
+      "risks": [ "integration" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -602,18 +469,13 @@
     {
       "id": "process-latency",
       "text": "the runner notices a finished child at once and never adds a delay of its own",
-      "scope": [
-        "adapter/process.ml",
-        "test/process.ml"
-      ],
+      "scope": [ "adapter/process.ml", "test/process.ml" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "cost"
-      ],
+      "risks": [ "cost" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -629,18 +491,13 @@
     {
       "id": "human-queue",
       "text": "the console opens with the queue of the human, and the queue takes the verdict and the state of every claim from the canonical map and computes neither",
-      "scope": [
-        "plugin/math-coding-console/client/"
-      ],
+      "scope": [ "plugin/math-coding-console/client/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "human-boundary",
-        "handoff"
-      ],
+      "risks": [ "human-boundary", "handoff" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -655,18 +512,13 @@
     {
       "id": "workspace-preview",
       "text": "the console reads the files of the subject inside the repository and reads no file outside it",
-      "scope": [
-        "plugin/math-coding-console/server/"
-      ],
+      "scope": [ "plugin/math-coding-console/server/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "security",
-        "agent-boundary"
-      ],
+      "risks": [ "security", "agent-boundary" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -682,24 +534,16 @@
       "id": "dev-shell-ready",
       "text": "the development shell is ready for work: its tools come from the store, the node of the shell is taken from the binary cache, and the shell stays in the store",
       "scope": [
-        "flake.nix",
-        "scripts/keep-dev-shell.sh",
-        "test/dev_shell_smoke.sh"
+        "flake.nix", "scripts/keep-dev-shell.sh", "test/dev_shell_smoke.sh"
       ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "integration",
-        "cost"
-      ],
+      "risks": [ "integration", "cost" ],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/dev_shell_smoke.sh"
-        }
+        { "kind": "verifier", "spec": "sh test/dev_shell_smoke.sh" }
       ],
       "falsifier": "the node of the development shell is compiled from the sources, or the collector of garbage takes the shell away",
       "register": "fact",
@@ -709,24 +553,15 @@
     {
       "id": "local-page",
       "text": "the local browser page is one interface: the bundle holds one copy of the shared interface and one copy of the data layer, and the page renders the queue of the human",
-      "scope": [
-        "console/",
-        "plugin/math-coding-console/"
-      ],
+      "scope": [ "console/", "plugin/math-coding-console/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "presentation",
-        "handoff"
-      ],
+      "risks": [ "presentation", "handoff" ],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh console/scripts/check-page.sh"
-        }
+        { "kind": "verifier", "spec": "sh console/scripts/check-page.sh" }
       ],
       "falsifier": "the page carries a second copy of the interface or of the data layer, or the page does not render the queue of the human",
       "register": "fact",
@@ -736,10 +571,7 @@
     {
       "id": "human-decisions",
       "text": "the console shows the manual steps of the method and performs them through the program itself: the human decides, the program records",
-      "scope": [
-        "plugin/math-coding-console/",
-        "console/"
-      ],
+      "scope": [ "plugin/math-coding-console/", "console/" ],
       "source": {
         "kind": "madr",
         "path": "docs/decisions/2026-11-26-risk-scaled-method.md",
@@ -756,9 +588,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "human-boundary"
-      ],
+      "risks": [ "human-boundary" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -773,19 +603,13 @@
     {
       "id": "host-sheet",
       "text": "the console opens the sheet of the host with the surface of the host inside it: the claim detail of the queue, the confirmation of a run, the decision of the method and the preview of a file stay readable in the host",
-      "scope": [
-        "plugin/math-coding-console/",
-        "console/"
-      ],
+      "scope": [ "plugin/math-coding-console/", "console/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "presentation",
-        "handoff"
-      ],
+      "risks": [ "presentation", "handoff" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -801,22 +625,16 @@
       "id": "i18n-report",
       "text": "the report of the bilingual console is in step with the work it describes: it keeps the sections it promises, names the catalogue of every language the console ships, and states the number of claims the project has",
       "scope": [
-        "docs/PLUGIN-I18N-REPORT-AND-PLAN.md",
-        "test/i18n_report.sh"
+        "docs/PLUGIN-I18N-REPORT-AND-PLAN.md", "test/i18n_report.sh"
       ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "presentation"
-      ],
+      "risks": [ "presentation" ],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/i18n_report.sh"
-        }
+        { "kind": "verifier", "spec": "sh test/i18n_report.sh" }
       ],
       "falsifier": "the report states a number of claims, a language or a section the project does not have",
       "register": "fact",
@@ -826,19 +644,13 @@
     {
       "id": "console-permissions",
       "text": "the console names the permission that is closed and opens the settings of the host, so a closed button is never a button without a reason",
-      "scope": [
-        "plugin/math-coding-console/",
-        "console/"
-      ],
+      "scope": [ "plugin/math-coding-console/", "console/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "security",
-        "human-boundary"
-      ],
+      "risks": [ "security", "human-boundary" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -854,17 +666,10 @@
       "id": "canon-integrity",
       "text": "the documents the method reads are intact: the canonical ones keep their numbered lists from one to the last without a gap and without a repeat, every document the canon names is there, and the entry point for agents stays a short pointer that does not repeat the canon",
       "scope": [
-        "AXIOMS.md",
-        "PHILOSOPHY.md",
-        "GOAL.md",
-        "AGENTS.md",
-        "spec.json",
+        "AXIOMS.md", "PHILOSOPHY.md", "GOAL.md", "AGENTS.md", "spec.json",
         "skills/math-coding/references/METHODOLOGY.md",
-        "skills/math-coding/SKILL.md",
-        "docs/ENGINEERING-PRACTICES.md",
-        "docs/V5-DEFECT-CATALOG.md",
-        "test/canon.ml",
-        "test/agents_entry.ml",
+        "skills/math-coding/SKILL.md", "docs/ENGINEERING-PRACTICES.md",
+        "docs/V5-DEFECT-CATALOG.md", "test/canon.ml", "test/agents_entry.ml",
         "test/dune"
       ],
       "source": null,
@@ -872,9 +677,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "method-shape"
-      ],
+      "risks": [ "method-shape" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -891,8 +694,7 @@
       "id": "golden-corpus",
       "text": "the frozen corpus gives the same map on every build",
       "scope": [
-        "test/golden_corpus.ml",
-        "test/golden_corpus/p-green/spec.json",
+        "test/golden_corpus.ml", "test/golden_corpus/p-green/spec.json",
         "test/golden_corpus/p-green/subject.txt",
         "test/golden_corpus/p-green/evidence.jsonl",
         "test/golden_corpus/p-green/expected.json",
@@ -911,9 +713,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "evidence"
-      ],
+      "risks": [ "evidence" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -930,19 +730,14 @@
       "id": "format-migration",
       "text": "a project of the previous version of the format is moved to this version, and no record of the journal is lost or invented",
       "scope": [
-        "adapter/migration.ml",
-        "bin/migrate.ml",
-        "test/migrate.ml"
+        "adapter/migration.ml", "bin/migrate.ml", "test/migrate.ml"
       ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "format",
-        "evidence"
-      ],
+      "risks": [ "format", "evidence" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -958,18 +753,13 @@
     {
       "id": "console-generations",
       "text": "the console reads the project in the schema of its own generation, names the generation it read, and fills nothing that the generation did not write",
-      "scope": [
-        "plugin/math-coding-console/shared/"
-      ],
+      "scope": [ "plugin/math-coding-console/shared/" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "format",
-        "evidence"
-      ],
+      "risks": [ "format", "evidence" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -985,18 +775,14 @@
       "id": "console-as-a-whole",
       "text": "the console holds as a whole: the type checks of both projects, the whole suite of the plugin, the render check, the tests of the page and the build of the page pass together",
       "scope": [
-        "plugin/math-coding-console/",
-        "console/",
-        "test/console_deps.sh"
+        "plugin/math-coding-console/", "console/", "test/console_deps.sh"
       ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "maintainability"
-      ],
+      "risks": [ "maintainability" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -1011,9 +797,7 @@
     {
       "id": "method-usefulness",
       "text": "the method measurably helps development",
-      "scope": [
-        "docs/measurements/BENCHMARK-PROTOCOL.md"
-      ],
+      "scope": [ "docs/measurements/BENCHMARK-PROTOCOL.md" ],
       "source": {
         "kind": "madr",
         "path": "docs/measurements/BENCHMARK-PROTOCOL.md",
@@ -1030,9 +814,7 @@
       "risk": "medium",
       "status": "archived",
       "archived": true,
-      "risks": [
-        "usefulness"
-      ],
+      "risks": [ "usefulness" ],
       "requirements": [
         {
           "kind": "review",
@@ -1049,8 +831,7 @@
       "id": "control-library",
       "text": "the library of negative controls mutates common subjects",
       "scope": [
-        "scripts/control-library.sh",
-        "test/control_library.sh",
+        "scripts/control-library.sh", "test/control_library.sh",
         "test/control_library.ml"
       ],
       "source": null,
@@ -1058,14 +839,9 @@
       "risk": "high",
       "status": "active",
       "archived": false,
-      "risks": [
-        "negative-control"
-      ],
+      "risks": [ "negative-control" ],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/control_library.sh"
-        }
+        { "kind": "verifier", "spec": "sh test/control_library.sh" }
       ],
       "falsifier": "a control leaves the subject unchanged",
       "register": "fact",
@@ -1076,10 +852,8 @@
       "id": "risk-lifecycle-adoption",
       "text": "the owner accepts risk-scaled claims and a bounded active lifecycle",
       "scope": [
-        "docs/decisions/2026-11-26-risk-scaled-method.md",
-        "lib/domain.ml",
-        "format/spec.ml",
-        "bin/commands.ml"
+        "docs/decisions/2026-11-26-risk-scaled-method.md", "lib/domain.ml",
+        "format/spec.ml", "bin/commands.ml"
       ],
       "source": {
         "kind": "madr",
@@ -1097,10 +871,7 @@
       "risk": "high",
       "status": "archived",
       "archived": true,
-      "risks": [
-        "method",
-        "human-boundary"
-      ],
+      "risks": [ "method", "human-boundary" ],
       "requirements": [
         {
           "kind": "review",
@@ -1117,8 +888,7 @@
       "id": "battery-budget",
       "text": "the price of the battery of the project is declared and checked",
       "scope": [
-        "test/battery_budget.sh",
-        "test/battery_budget.ml",
+        "test/battery_budget.sh", "test/battery_budget.ml",
         "scripts/prepare-battery.sh"
       ],
       "source": null,
@@ -1126,14 +896,9 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "cost"
-      ],
+      "risks": [ "cost" ],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/battery_budget.sh"
-        }
+        { "kind": "verifier", "spec": "sh test/battery_budget.sh" }
       ],
       "falsifier": "the last run of the battery outgrows the declared budget, or the check of the price cannot fail",
       "register": "fact",
@@ -1144,21 +909,16 @@
       "id": "subject-mode",
       "text": "the subject of a claim is the content of its files and the mode the repository declares",
       "scope": [
-        "adapter/git.ml",
-        "adapter/isolated_run.ml",
-        "test/subject_digest.ml",
-        "test/killed_step.ml",
-        "test/killed_step.sh",
-        "test/copy_env.ml"
+        "adapter/git.ml", "adapter/isolated_run.ml",
+        "test/subject_digest.ml", "test/killed_step.ml",
+        "test/killed_step.sh", "test/copy_env.ml"
       ],
       "source": null,
       "owner": "owner",
       "risk": "high",
       "status": "active",
       "archived": false,
-      "risks": [
-        "freshness"
-      ],
+      "risks": [ "freshness" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -1175,8 +935,7 @@
       "id": "plugin-reload-cost",
       "text": "the price of the reload of the panel is declared and the graph it is paid for is held within its budget",
       "scope": [
-        "test/plugin_reload_cost.sh",
-        "test/plugin_reload_cost.ml",
+        "test/plugin_reload_cost.sh", "test/plugin_reload_cost.ml",
         "plugin/math-coding-console/scripts/measure-import-edges.mjs",
         "plugin/math-coding-console/client/",
         "plugin/math-coding-console/shared/",
@@ -1190,14 +949,9 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "cost"
-      ],
+      "risks": [ "cost" ],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/plugin_reload_cost.sh"
-        }
+        { "kind": "verifier", "spec": "sh test/plugin_reload_cost.sh" }
       ],
       "falsifier": "the graph of the panel outgrows the declared budget of edges, or the price cannot be measured",
       "register": "fact",
@@ -1207,23 +961,15 @@
     {
       "id": "decision-records",
       "text": "the decision record of the method is whole: every decision the current line rests on is present, states its title and its status, and a proposal does not present itself as a decision",
-      "scope": [
-        "docs/decisions/",
-        "test/decision_records.sh"
-      ],
+      "scope": [ "docs/decisions/", "test/decision_records.sh" ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "method-shape"
-      ],
+      "risks": [ "method-shape" ],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/decision_records.sh"
-        }
+        { "kind": "verifier", "spec": "sh test/decision_records.sh" }
       ],
       "falsifier": "a decision is missing from the record, a record carries the wrong status or title, or the record grows a file the check does not know",
       "register": "fact",
@@ -1234,22 +980,16 @@
       "id": "method-quality-report",
       "text": "the report of the quality of the method stays what it declares: a proposal and not a canon or a decision of the owner, holding the sections it promises",
       "scope": [
-        "docs/METHOD-QUALITY-REPORT.md",
-        "test/method_quality_report.sh"
+        "docs/METHOD-QUALITY-REPORT.md", "test/method_quality_report.sh"
       ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "method-shape"
-      ],
+      "risks": [ "method-shape" ],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/method_quality_report.sh"
-        }
+        { "kind": "verifier", "spec": "sh test/method_quality_report.sh" }
       ],
       "falsifier": "the report loses a promised section, or stops declaring that it is a proposal",
       "register": "fact",
@@ -1260,19 +1000,14 @@
       "id": "copy-skips-gitlinks",
       "text": "the isolated copy of a repository carries its regular files: the gitlink of a submodule is neither copied as a file nor removed, and the copy keeps the directory git itself made at the submodule path",
       "scope": [
-        "adapter/git.ml",
-        "adapter/isolated_run.ml",
-        "test/submodule_copy.ml"
+        "adapter/git.ml", "adapter/isolated_run.ml", "test/submodule_copy.ml"
       ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "freshness",
-        "integration"
-      ],
+      "risks": [ "freshness", "integration" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -1290,25 +1025,17 @@
       "text": "the agent failure kit covers the declared industry failure classes",
       "scope": [
         "skills/math-coding/references/AGENT-FAILURE-KIT.md",
-        "skills/math-coding/SKILL.md",
-        "install.sh",
-        "scripts/control-library.sh",
-        "test/control_library.sh",
-        "test/agent_failure_kit.sh",
-        "test/agent_failure_kit.ml",
-        "test/agent_installer.ml",
-        "test/dune"
+        "skills/math-coding/SKILL.md", "install.sh",
+        "scripts/control-library.sh", "test/control_library.sh",
+        "test/agent_failure_kit.sh", "test/agent_failure_kit.ml",
+        "test/agent_installer.ml", "test/dune"
       ],
       "source": null,
       "owner": "owner",
       "risk": "high",
       "status": "active",
       "archived": false,
-      "risks": [
-        "method-shape",
-        "agent-boundary",
-        "adoption"
-      ],
+      "risks": [ "method-shape", "agent-boundary", "adoption" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -1325,20 +1052,15 @@
       "id": "agent-boundary-hygiene",
       "text": "the agent boundary surfaces are aligned, readable, and bounded",
       "scope": [
-        "README_ru.md",
-        "scripts/main-checkout-guard.sh",
-        "test/alignment.ml",
-        "test/git_limits.ml"
+        "README_ru.md", "scripts/main-checkout-guard.sh",
+        "test/alignment.ml", "test/git_limits.ml"
       ],
       "source": null,
       "owner": "owner",
       "risk": "high",
       "status": "active",
       "archived": false,
-      "risks": [
-        "method-shape",
-        "agent-boundary"
-      ],
+      "risks": [ "method-shape", "agent-boundary" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -1355,27 +1077,19 @@
       "id": "pr-evidence-gate",
       "text": "the PR gate turns current evidence into a visible handoff",
       "scope": [
-        ".github/workflows/ci.yml",
-        "scripts/pr-evidence.sh",
-        "scripts/pr-comment.sh",
-        "scripts/scope-guard.sh",
+        ".github/workflows/ci.yml", "scripts/pr-evidence.sh",
+        "scripts/pr-comment.sh", "scripts/scope-guard.sh",
         "scripts/duplicate-pr-guard.sh",
         "skills/math-coding/references/AGENT-FAILURE-KIT.md",
-        "skills/math-coding/references/PROJECT-SETUP.md",
-        "test/pr_gate.sh",
-        "test/pr_gate.ml",
-        "test/dune"
+        "skills/math-coding/references/PROJECT-SETUP.md", "test/pr_gate.sh",
+        "test/pr_gate.ml", "test/dune"
       ],
       "source": null,
       "owner": "owner",
       "risk": "high",
       "status": "active",
       "archived": false,
-      "risks": [
-        "integration",
-        "delivery",
-        "handoff"
-      ],
+      "risks": [ "integration", "delivery", "handoff" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -1392,22 +1106,16 @@
       "id": "easement-review",
       "text": "the easement verifier review keeps the sections and facts it promises, and stays a research note rather than a decision",
       "scope": [
-        "docs/EASEMENT-VERIFIER-REVIEW.md",
-        "test/easement_review.sh"
+        "docs/EASEMENT-VERIFIER-REVIEW.md", "test/easement_review.sh"
       ],
       "source": null,
       "owner": "owner",
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "presentation"
-      ],
+      "risks": [ "presentation" ],
       "requirements": [
-        {
-          "kind": "verifier",
-          "spec": "sh test/easement_review.sh"
-        }
+        { "kind": "verifier", "spec": "sh test/easement_review.sh" }
       ],
       "falsifier": "the review loses a promised section or fact, or stops declaring that it is not a decision",
       "register": "fact",
@@ -1418,12 +1126,8 @@
       "id": "waiver-liveness",
       "text": "the map names waivers that no longer apply",
       "scope": [
-        "bin/project.ml",
-        "bin/next_action.ml",
-        "bin/next_action.mli",
-        "bin/command_help.ml",
-        "test/cli.ml",
-        "AXIOMS.md",
+        "bin/project.ml", "bin/next_action.ml", "bin/next_action.mli",
+        "bin/command_help.ml", "test/cli.ml", "AXIOMS.md",
         "docs/decisions/2026-12-10-waiver-liveness.md"
       ],
       "source": null,
@@ -1431,10 +1135,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "freshness",
-        "method-shape"
-      ],
+      "risks": [ "freshness", "method-shape" ],
       "requirements": [
         {
           "kind": "verifier",
@@ -1450,16 +1151,9 @@
       "id": "definition-delta",
       "text": "the context names what changed in a claim's definition",
       "scope": [
-        "bin/definition.ml",
-        "bin/definition.mli",
-        "bin/commands.ml",
-        "adapter/git.ml",
-        "adapter/git.mli",
-        "bin/command_help.ml",
-        "bin/dune",
-        "test/context_delta.ml",
-        "test/dune",
-        "AXIOMS.md",
+        "bin/definition.ml", "bin/definition.mli", "bin/commands.ml",
+        "adapter/git.ml", "adapter/git.mli", "bin/command_help.ml",
+        "bin/dune", "test/context_delta.ml", "test/dune", "AXIOMS.md",
         "docs/decisions/2026-12-10-definition-delta.md"
       ],
       "source": null,
@@ -1467,10 +1161,7 @@
       "risk": "medium",
       "status": "active",
       "archived": false,
-      "risks": [
-        "evidence",
-        "method-shape"
-      ],
+      "risks": [ "evidence", "method-shape" ],
       "requirements": [
         {
           "kind": "verifier",
