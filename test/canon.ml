@@ -27,6 +27,15 @@ let documents = required @ read_also
 
 let read root relative = Io.read_file (Filename.concat root relative)
 
+let contains haystack needle =
+  let n = String.length haystack and m = String.length needle in
+  let rec find index =
+    if index + m > n then false
+    else if String.sub haystack index m = needle then true
+    else find (index + 1)
+  in
+  find 0
+
 (* The numbered items of a document: the lines that open with a number and a
    dot. A number inside an item does not open a line, so it opens no item. *)
 let numbered_items text =
@@ -113,7 +122,10 @@ let check_canon root =
   check "the numbered list of the defect catalogue is sequential" (sequential catalogue);
 
   check "the block for agents states the number of claims"
-    (stated_claims (read root "AGENTS.md") = Some (claims_of_spec root))
+    (stated_claims (read root "AGENTS.md") = Some (claims_of_spec root));
+  check "the block for agents names the everyday changed gate"
+    (contains (read root "AGENTS.md") "mathc run --changed");
+  ()
 
 (* The check refuses a tree: it answers with a failure, and the failure is the
    answer. *)
@@ -153,6 +165,15 @@ let repeat_number target =
 
 (* A document of the canon is gone. *)
 let lose_document target = Sys.remove (Filename.concat target "GOAL.md")
+
+(* The everyday gate disappears: the agent returns to the expensive full run
+   by default and loses the cost boundary the method declares. *)
+let lose_changed_gate target =
+  let path = Filename.concat target "AGENTS.md" in
+  let lines = String.split_on_char '\n' (Io.read_file path) in
+  let lines = List.map (fun line ->
+    if contains line "mathc run --changed" then "mathc run" else line) lines in
+  Io.write_atomic path (String.concat "\n" lines)
 
 (* The method text is the subject of the claim that reads it: a change of the
    text changes the materials of that claim, and the evidence that relied on the
@@ -221,6 +242,8 @@ let () =
     (with_broken_canon repeat_number refuses);
   check "the canon is refused when a document is lost"
     (with_broken_canon lose_document refuses);
+  check "the canon is refused when the changed gate is lost"
+    (with_broken_canon lose_changed_gate refuses);
 
   (* The method text is a material of the claim that reads it: a change of the
      text changes the materials of that claim, and the evidence that relied on
