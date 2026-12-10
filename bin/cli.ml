@@ -30,6 +30,8 @@ type options = {
   mutable control_given : bool;
   mutable environment_given : bool;
   mutable risk_given : bool;
+  mutable risks : string list;
+  mutable risks_given : bool;
 }
 
 let options () =
@@ -41,7 +43,8 @@ let options () =
     changed = false;
     dry_run = false; import_bundle = false; merge_bundle = false; limit = Commands.default_limit;
     amend_text = None; amend_scope = None;
-    requirements_given = false; control_given = false; environment_given = false; risk_given = false }
+    requirements_given = false; control_given = false; environment_given = false; risk_given = false;
+    risks = []; risks_given = false }
 
 let split_scope text =
   String.split_on_char ',' text |> List.map String.trim |> List.filter (fun part -> part <> "")
@@ -65,6 +68,10 @@ let parse_flags o arguments =
     | "--source" :: value :: rest -> o.source <- value; loop acc rest
     | "--environment" :: value :: rest -> o.environment <- value; o.environment_given <- true; loop acc rest
     | "--risk" :: value :: rest -> o.risk <- value; o.risk_given <- true; loop acc rest
+    | "--risks" :: value :: rest ->
+        o.risks <- o.risks @ split_scope value;
+        o.risks_given <- true;
+        loop acc rest
     | "--archive" :: rest -> o.archive <- true; loop acc rest
     | "--all" :: rest -> o.all <- true; loop acc rest
     | "--requirement" :: value :: rest -> o.requirements <- o.requirements @ [ value ]; o.requirements_given <- true; loop acc rest
@@ -132,7 +139,7 @@ let main () =
             | Error error -> fail Exit_code.usage error
             | Ok requirements ->
                 Commands.add o.root id text (split_scope scope) falsifier register requirements o.control
-                  o.source o.environment o.risk)
+                  o.source o.environment o.risk o.risks)
         | "archive" :: id :: _ -> Commands.archive o.root id o.by o.reason
       | "dormant" :: id :: _ -> Commands.dormant o.root id o.by o.reason
       | "activate" :: id :: _ -> Commands.activate o.root id o.by o.reason
@@ -157,6 +164,7 @@ let main () =
             ~control:(if o.control_given then Some o.control else None)
             ~environment:(if o.environment_given then Some o.environment else None)
             ~risk:(if o.risk_given then Some o.risk else None)
+            ~risks:(if o.risks_given then Some o.risks else None)
             ~by:o.by ~reason:o.reason
       | "import-adr" :: path :: _ -> Adr.import_file o.root path
       | "import-junit" :: path :: _ -> Junit.import_file path

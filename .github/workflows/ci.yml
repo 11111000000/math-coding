@@ -284,6 +284,56 @@ jobs:
       - name: Drop the store locks a failed build left behind
         run: sudo find /nix/store -maxdepth 1 -name '*.lock' -delete 2>/dev/null || true
 
+  evidence-gate:
+    # The portable job already produced a full battery on this exact commit.
+    # This job does not run that battery again: it turns the evidence into the
+    # one thing a reviewer should not have to reconstruct - a PR report that
+    # names verdict, unknown work, uncovered scope and the next action.
+    if: github.event_name == 'pull_request'
+    needs: [verify, portable]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
+        with:
+          extra-conf: |
+            accept-flake-config = true
+            experimental-features = nix-command flakes
+      - run: nix develop -c dune build --root . bin/mathc.exe
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mathc-evidence
+          path: .math
+      - name: Build the evidence handoff
+        run: |
+          nix develop -c sh scripts/pr-evidence.sh report \
+            . \
+            .math/v7/pr-evidence.md \
+            .math/v7/pr-evidence.json
+      - name: Keep the evidence handoff
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pr-evidence
+          path: |
+            .math/v7/pr-evidence.md
+            .math/v7/pr-evidence.json
+          retention-days: 1
+          include-hidden-files: true
+      - name: Publish the evidence handoff in the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          nix develop -c sh scripts/pr-comment.sh \
+            .math/v7/pr-evidence.md \
+            "${{ github.repository }}" \
+            "${{ github.event.pull_request.number }}"
+
   cut:
     # The notes of a release are the owner's decision, and the tag is their
     # mechanical consequence: when the green gate holds on main and

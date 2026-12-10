@@ -31,6 +31,8 @@ let () =
         (Sys.file_exists (Filename.concat skill_dir "references/PROJECT-SETUP.md"));
       let installed_methodology = Filename.concat skill_dir "references/METHODOLOGY.md" in
       check "canonical methodology is installed" (Sys.file_exists installed_methodology);
+      let installed_failure_kit = Filename.concat skill_dir "references/AGENT-FAILURE-KIT.md" in
+      check "agent failure kit is installed" (Sys.file_exists installed_failure_kit);
       if Sys.file_exists installed_methodology then
         check "canonical methodology is installed verbatim"
           (Io.read_file installed_methodology
