@@ -24,9 +24,9 @@
         "digest": "3ff821890f4f9f90331e949d08eaab6b711ab67e9fcf8d1e8fca1808505f5191",
         "review": {
           "by": "owner",
-          "reason": "AXIOMS gained observations 46 and 47 on the merged line; laws verifier and negative control rechecked",
-          "at": 1796899525,
-          "previous_digest": "7801b9317c7d63ed7fdd081de021601773a6323379f344de06401eba1a05aa7b"
+          "reason": "AXIOMS gained observations 46 and 47 with the release; laws verifier and negative control rechecked",
+          "at": 1796907505,
+          "previous_digest": "84da305b6ee6ed8606240058a350b6cbbeca44448ed98c5f549236e57d4cc481"
         }
       },
       "owner": "owner",
@@ -391,12 +391,12 @@
         "kind": "madr",
         "path": "docs/measurements/BENCHMARK-PROTOCOL.md",
         "section": null,
-        "digest": "70c39654585d77ed3998ace7b2be82110916e559b8192d341c2c750b8b32efe4",
+        "digest": "020c181a5cb16117bdb774129dd1c5c8f032285647cbb657201c294da1c75f0d",
         "review": {
           "by": "owner",
-          "reason": "all ok",
-          "at": 1796836696,
-          "previous_digest": "28d738fd8b88514150b166ca0320a3045d0d63f1c1f50546bd30b963233ae1d3"
+          "reason": "the protocol gained the honest report template; measurement docs and site checks rechecked",
+          "at": 1796901563,
+          "previous_digest": "70c39654585d77ed3998ace7b2be82110916e559b8192d341c2c750b8b32efe4"
         }
       },
       "owner": "owner",
@@ -1101,6 +1101,26 @@
       "control": "sed -i 's/mathc-evidence-gate:v1/mathc-evidence-gate:broken/' scripts/pr-evidence.sh",
       "waiver": null,
       "environment": "nix develop -c"
+    },
+    {
+      "id": "easement-review",
+      "text": "the easement verifier review keeps the sections and facts it promises, and stays a research note rather than a decision",
+      "scope": [
+        "docs/EASEMENT-VERIFIER-REVIEW.md", "test/easement_review.sh"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [ "presentation" ],
+      "requirements": [
+        { "kind": "verifier", "spec": "sh test/easement_review.sh" }
+      ],
+      "falsifier": "the review loses a promised section or fact, or stops declaring that it is not a decision",
+      "register": "fact",
+      "control": "sed -i 's/^## 8\\./## 8a./' docs/EASEMENT-VERIFIER-REVIEW.md",
+      "waiver": null
     },
     {
       "id": "waiver-liveness",
