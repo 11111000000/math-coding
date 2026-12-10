@@ -23,4 +23,4 @@ val damage_words : Trail.damage list -> string
 val next_of_states :
   Evaluation.evaluated_state list -> string list -> Trail.damage list ->
   high_risk:Evaluation.evaluated_state list -> claim_budget:int -> claim_excess:int ->
-  stale_dormant:int -> string
+  stale_dormant:int -> stale_waivers:int -> string
