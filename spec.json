@@ -391,12 +391,12 @@
         "kind": "madr",
         "path": "docs/measurements/BENCHMARK-PROTOCOL.md",
         "section": null,
-        "digest": "70c39654585d77ed3998ace7b2be82110916e559b8192d341c2c750b8b32efe4",
+        "digest": "020c181a5cb16117bdb774129dd1c5c8f032285647cbb657201c294da1c75f0d",
         "review": {
           "by": "owner",
-          "reason": "all ok",
-          "at": 1796836696,
-          "previous_digest": "28d738fd8b88514150b166ca0320a3045d0d63f1c1f50546bd30b963233ae1d3"
+          "reason": "the protocol gained the honest report template; measurement docs and site checks rechecked",
+          "at": 1796901563,
+          "previous_digest": "70c39654585d77ed3998ace7b2be82110916e559b8192d341c2c750b8b32efe4"
         }
       },
       "owner": "owner",
