@@ -44,7 +44,7 @@ let claim = {
   risks = [];
   requirements = [ Verifier "grep -q expected subject.txt" ];
   falsifier = "the subject is not expected"; register = Fact;
-  control = Some "printf broken > subject.txt"; waiver = None; environment = None;
+  control = Some "printf broken > subject.txt"; catches = None; control_twin = None; waiver = None; environment = None;
 }
 
 (* The tool that wrote the record down. It is a sibling of the environment, not
@@ -60,7 +60,7 @@ let evidence claim =
     tool;
     producer = { class_ = "mathc"; identity = "runner"; run = Some "true" };
     independence = Fresh_context; outcome = Pass; issued_at = 1; valid_until = None;
-    evidence_ref = None; control_reach = Some "subject" }
+    evidence_ref = None; control_reach = Some "subject"; twin_reach = None }
 
 let field name json =
   match json with `Assoc pairs -> List.assoc_opt name pairs | _ -> None

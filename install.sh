@@ -112,7 +112,7 @@ if ! version="$("$candidate" --version 2>&1)"; then
   printf 'install: candidate mathc does not run:\n%s\n' "$version" >&2
   exit 1
 fi
-if ! printf '%s\n' "$version" | grep -q '^mathc 7\.'; then
+if ! printf '%s\n' "$version" | grep -Eq '^mathc [0-9]+\.'; then
   printf 'install: unexpected mathc version:\n%s\n' "$version" >&2
   exit 1
 fi

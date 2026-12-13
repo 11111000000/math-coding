@@ -42,7 +42,7 @@ let rec has_review = function
   | Review _ -> true
   | All requirements | Any requirements -> List.exists has_review requirements
 
-let add root id text scope falsifier register requirements control source_path environment risk risks =
+let add root id text scope falsifier register requirements control source_path environment risk risks catches control_twin =
   let spec = load root in
   let inside_aim goal_scope prefix =
     List.exists (fun allowed -> Git.path_contains ~dir:allowed ~path:prefix) goal_scope
@@ -56,7 +56,12 @@ let add root id text scope falsifier register requirements control source_path e
         else if requirements = [] then Some "at least one requirement is required"
         else if List.exists (fun claim -> claim.id = id) spec.claims then Some "the claim id is already used"
         else if risk <> "low" && risk <> "medium" && risk <> "high" then Some "risk must be low, medium or high"
-        else if risk = "high" && control = "" then Some "a high-risk claim needs a negative control"
+        else if (catches = "") <> (control_twin = "") then
+          Some "catches and control_twin must be declared together"
+        else if risk = "high" && control = "" then
+          Some "a high-risk claim needs a negative control"
+        else if risk = "high" && catches <> "" && control = "" then
+          Some "a high-risk attributed claim needs a negative control"
         else if not (List.for_all Spec.valid_path scope) then Some "scope contains an invalid path"
         else if not (List.for_all (inside_aim goal.scope) scope) then Some "the scope is outside the aim"
         else None
@@ -96,6 +101,20 @@ let add root id text scope falsifier register requirements control source_path e
         | Ok value -> value
         | Error error -> fail Exit_code.usage error
       in
+      let catches =
+        if catches = "" then None
+        else
+          match Spec.phrase_value "claim.catches" (`String catches) with
+          | Ok value -> Some value
+          | Error error -> fail Exit_code.usage error
+      in
+      let control_twin =
+        if control_twin = "" then None
+        else
+          match Spec.phrase_value "claim.control_twin" (`String control_twin) with
+          | Ok value -> Some value
+          | Error error -> fail Exit_code.usage error
+      in
       let claim = {
         id; text; scope; source;
         owner = Option.map (fun goal -> goal.by) spec.goal;
@@ -103,7 +122,7 @@ let add root id text scope falsifier register requirements control source_path e
         status = Active;
         risks;
         requirements; falsifier; register; control = (if control = "" then None else Some control);
-        waiver = None; environment;
+        catches; control_twin; waiver = None; environment;
       } in
       Project.save_spec root { spec with claims = spec.claims @ [ claim ] };
       Printf.printf "claim %s declared\n" id;

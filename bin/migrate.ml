@@ -91,7 +91,7 @@ let report spec journals claims old dry_run =
   in
   String.concat "\n"
     ([ (if dry_run then "the project would be migrated to version 7" else "the project is migrated to version 7");
-       "  specification: spec.json (schema_version 7)";
+       "  specification: spec.json (schema_version 8)";
        Printf.sprintf "  evidence: %d record(s) %s to .math/v7/evidence.jsonl"
          (List.length journals.evidence) moved;
        Printf.sprintf "  approval: %d record(s) %s to .math/v7/approval.json"
@@ -105,12 +105,11 @@ let report spec journals claims old dry_run =
         "the tool of a record stays the tool that wrote it: this migration does not change";
         "the observer, only the definition of the claim";
         "";
-        "the definition of a claim changed: a claim now names its risk and whether it is";
-        "archived, so the migrated records are bound to the new definition and the claims";
-        "have to be checked again";
+        "the definition of a claim changed: v8 adds the declared class caught by the";
+        "verifier and its control twin, so migrated claims have to be checked again";
         "";
         "the gate of the project must read the migrated specification: the previous version";
-        "cannot read schema_version 7, so the tool the project uses - the one its CI calls and";
+        "cannot read schema_version 8, so the tool the project uses - the one its CI calls and";
         "the one it installs - must be this version BEFORE the migration lands in the tree;";
         "otherwise the project's own gate fails on the migrated specification";
         "the page for agents was rewritten with the verbs of this version";

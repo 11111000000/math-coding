@@ -4,7 +4,7 @@ open Json_helpers
 let ( let* ) result next = match result with Ok value -> next value | Error error -> Error error
 
 (* The version of the format of the record. *)
-let version = 7
+let version = 8
 
 let environment_to_json (environment : environment) =
   `Assoc [ "class", json_string environment.class_; "fingerprint", json_string environment.fingerprint ]
@@ -49,7 +49,8 @@ let to_json evidence =
           "issued_at", `Int evidence.issued_at;
           "valid_until", (match evidence.valid_until with None -> `Null | Some value -> `Int value);
           "evidence_ref", json_string_opt evidence.evidence_ref;
-          "control_reach", json_string_opt evidence.control_reach ]
+          "control_reach", json_string_opt evidence.control_reach;
+          "twin_reach", json_string_opt evidence.twin_reach ]
 
 (* The fields of a record, decoded. *)
 let of_fields pairs =
@@ -89,18 +90,19 @@ let of_fields pairs =
   let* valid_until = int_opt "valid_until" pairs in
   let* evidence_ref = string_opt "evidence_ref" pairs in
   let* control_reach = string_opt "control_reach" pairs in
+  let* twin_reach = string_opt "twin_reach" pairs in
   Ok { claim_id; requirement; candidate_tree; materials_digest; definition_digest;
        verifier_digest;
        environment = { class_ = environment_class; fingerprint = environment_fingerprint };
        tool = { class_ = tool_class; fingerprint = tool_fingerprint };
        producer; independence; outcome; issued_at;
-       valid_until; evidence_ref; control_reach }
+       valid_until; evidence_ref; control_reach; twin_reach }
 
 let of_json json =
   let* pairs = object_ "evidence" [ "schema_version"; "claim_id"; "requirement"; "candidate_tree";
       "materials_digest"; "definition_digest"; "verifier_digest"; "environment"; "tool";
       "producer"; "independence"; "outcome"; "issued_at"; "valid_until"; "evidence_ref";
-      "control_reach" ] json in
+      "control_reach"; "twin_reach" ] json in
   let* found = int "schema_version" pairs in
   let* () = if found = version then Ok () else Error ("unsupported evidence schema_version " ^ string_of_int found) in
   of_fields pairs

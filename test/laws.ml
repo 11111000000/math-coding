@@ -35,6 +35,20 @@ let () =
   check "self attestation is not independent"
     (Verdict.state_of_evidence ~now:10 claim (Verifier "grep -q expected subject.txt")
        (Some { evidence with independence = Self_attested }) = Inconclusive);
+  let attributed = { claim with catches = Some "expected becomes broken";
+                                control_twin = Some "printf expected > subject.txt" } in
+  let attributed_evidence =
+    { evidence with definition_digest = Subject.definition_digest attributed;
+                    verifier_digest = Subject.verifier_digest attributed;
+                    twin_reach = Some "neighbour" }
+  in
+  check "twin reach lets an attributed claim hold"
+    (Verdict.state_of_evidence ~now:10 attributed
+       (Verifier "grep -q expected subject.txt") (Some attributed_evidence) = Holds);
+  check "missing twin reach leaves an attributed claim inconclusive"
+    (Verdict.state_of_evidence ~now:10 attributed
+       (Verifier "grep -q expected subject.txt")
+       (Some { attributed_evidence with twin_reach = None }) = Inconclusive);
   check "definition mismatch is outdated"
     (Verdict.state_of_evidence ~now:10 claim (Verifier "grep -q expected subject.txt")
        (Some { evidence with definition_digest = "other" }) = Outdated);
