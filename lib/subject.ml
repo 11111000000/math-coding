@@ -34,7 +34,7 @@ let definition_digest c =
   [ c.id; c.text; String.concat "," c.scope; Option.value ~default:"" c.owner;
     String.concat ";" requirements; c.falsifier; register_to_string c.register;
     risk_to_string c.risk; lifecycle_to_string c.status;
-    String.concat "," (claim_risks c) ]
+    String.concat "," (claim_risks c); Option.value ~default:"" c.catches ]
   @ source
   |> String.concat "\n"
   |> digest_string
@@ -42,4 +42,5 @@ let definition_digest c =
 let verifier_digest c =
   let commands = List.concat_map verifier_commands c.requirements in
   let environment = match c.environment with None -> [] | Some value -> [ "environment=" ^ value ] in
-  String.concat "\n" (environment @ commands @ Option.to_list c.control) |> digest_string
+  String.concat "\n" (environment @ commands @ Option.to_list c.control @ Option.to_list c.control_twin)
+  |> digest_string

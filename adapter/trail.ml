@@ -5,7 +5,7 @@ let path root = Filename.concat root ".math/v7/evidence.jsonl"
 
 (* The journal of the previous version. It stays where it is - it is the
    evidence of what happened - and the migration reads it. *)
-let previous_path root = Filename.concat root ".math/v6/evidence.jsonl"
+let previous_path root = path root
 
 (* The damaged original of a journal is kept beside it, so the fact of the
    damage stays visible and nothing that can be read is lost. *)

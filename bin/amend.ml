@@ -12,7 +12,7 @@ let ( let* ) result next = match result with Ok value -> next value | Error erro
 
 let fail code message = Printf.eprintf "mathc: %s\n" message; exit code
 
-let run ~root ~id ~text ~scope ~requirements ~control ~environment ~risk ~risks ~by ~reason =
+let run ~root ~id ~text ~scope ~requirements ~control ~environment ~risk ~risks ~catches ~control_twin ~by ~reason =
   let spec =
     match Project.load_spec root with
     | Ok spec -> spec
@@ -29,10 +29,10 @@ let run ~root ~id ~text ~scope ~requirements ~control ~environment ~risk ~risks 
       let named =
         [ Option.is_some text; Option.is_some scope; Option.is_some requirements;
           Option.is_some control; Option.is_some environment; Option.is_some risk;
-          Option.is_some risks ]
+          Option.is_some risks; Option.is_some catches; Option.is_some control_twin ]
         |> List.exists Fun.id
       in
-      if not named then fail Exit_code.usage "amend names no change: give --text, --scope, --requirement, --control, --environment, --risk or --risks";
+      if not named then fail Exit_code.usage "amend names no change: give --text, --scope, --requirement, --control, --environment, --risk, --risks, --catches or --control-twin";
       Option.iter
         (fun risk_name ->
           match risk_of_string risk_name with
@@ -75,6 +75,26 @@ let run ~root ~id ~text ~scope ~requirements ~control ~environment ~risk ~risks 
              | Ok value -> Some value
              | Error error -> fail Exit_code.usage error)
       in
+      let new_catches =
+        match catches with
+        | None -> None
+        | Some value ->
+            if value = "" then Some None
+            else
+              (match Spec.phrase_value "claim.catches" (`String value) with
+               | Ok text -> Some (Some text)
+               | Error error -> fail Exit_code.usage error)
+      in
+      let new_control_twin =
+        match control_twin with
+        | None -> None
+        | Some value ->
+            if value = "" then Some None
+            else
+              (match Spec.phrase_value "claim.control_twin" (`String value) with
+               | Ok text -> Some (Some text)
+               | Error error -> fail Exit_code.usage error)
+      in
       let new_risk = Option.bind risk risk_of_string in
       let amended =
         { claim with
@@ -86,8 +106,16 @@ let run ~root ~id ~text ~scope ~requirements ~control ~environment ~risk ~risks 
           environment = Option.map (fun value -> if value = "" then None else Some value) environment
                         |> Option.value ~default:claim.environment;
           risk = Option.value ~default:claim.risk new_risk;
-          risks = Option.value ~default:claim.risks new_risks }
+          risks = Option.value ~default:claim.risks new_risks;
+          catches = Option.value ~default:claim.catches new_catches;
+          control_twin = Option.value ~default:claim.control_twin new_control_twin }
       in
+      if (amended.catches = None) <> (amended.control_twin = None) then
+        fail Exit_code.usage "catches and control_twin must be declared together";
+      if amended.risk = High && amended.control = None then
+        fail Exit_code.usage "a high-risk claim needs a negative control";
+      if amended.risk = High && amended.catches <> None && amended.control = None then
+        fail Exit_code.usage "a high-risk attributed claim needs a negative control";
       if amended = claim then fail Exit_code.usage "the change names the values the claim already has";
       if amended.risk = High && amended.control = None then
         fail Exit_code.usage "a high-risk claim needs a negative control";

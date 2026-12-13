@@ -10,6 +10,12 @@
  (libraries mathc_test_helpers mathcoding))
 
 (test
+ (name control_twin)
+ (modules control_twin)
+ (libraries mathc_test_helpers mathcoding_adapter yojson)
+ (deps %{exe:../bin/mathc.exe}))
+
+(test
  (name spec_format)
  (modules spec_format)
  (libraries mathc_test_helpers mathcoding_format mathcoding_adapter))

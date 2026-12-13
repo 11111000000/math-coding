@@ -65,6 +65,8 @@ type claim = {
   falsifier : string;
   register : register;
   control : string option;
+  catches : string option;
+  control_twin : string option;
   waiver : waiver option;
   environment : string option;
 }
@@ -92,6 +94,7 @@ type evidence = {
   valid_until : int option;
   evidence_ref : string option;
   control_reach : string option;
+  twin_reach : string option;
 }
 
 type execution_scale = Wall_clock_seconds | Tokens | Steps

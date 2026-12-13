@@ -242,7 +242,7 @@ let map_output ?(all = false) root spec =
       in
       let json =
         `Assoc
-          [ "schema_version", `Int 7;
+          [ "schema_version", `Int 8;
             "verdict", `String (verdict_to_string verdict);
             "exit", `Int (verdict_to_exit verdict);
             "claims", `Int (List.length profile_claims);

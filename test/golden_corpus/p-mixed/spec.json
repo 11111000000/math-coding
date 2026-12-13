@@ -1,5 +1,5 @@
 {
-  "schema_version": 7,
+  "schema_version": 8,
   "goal": {
     "text": "mixed states for the corpus",
     "scope": [

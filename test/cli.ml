@@ -1027,7 +1027,7 @@ let () =
       check "the other claim keeps its own environment" (state_of_map wrong_map "inherited" = "holds");
       (* A garbage environment of a claim is refused before anything is run. *)
       let garbage =
-        `Assoc [ "schema_version", `Int 7; "goal", `Null; "environment", `Null;
+        `Assoc [ "schema_version", `Int 8; "goal", `Null; "environment", `Null;
                  "claims", `List [ `Assoc [ "id", `String "own"; "text", `String "text"; "scope", `List [];
                                            "risk", `String "medium"; "archived", `Bool false;
                                            "requirements", `List []; "falsifier", `String "x";

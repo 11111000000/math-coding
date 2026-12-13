@@ -135,6 +135,16 @@ let max_environment_length = 512
 let environment_to_json environment =
   match environment with None -> [] | Some value -> [ "environment", `String value ]
 
+let phrase_value label = function
+  | `String value ->
+      if value = "" then Error (label ^ " must not be empty")
+      else if String.contains value '\n' || String.contains value '\r' then
+        Error (label ^ " must not contain a line break")
+      else if String.length value > max_environment_length then
+        Error (Printf.sprintf "%s must be at most %d characters" label max_environment_length)
+      else Ok value
+  | _ -> Error (label ^ " must be a string")
+
 let environment_value label = function
   | `String value ->
       if value = "" then Error (label ^ " must not be empty")
@@ -178,13 +188,15 @@ let claim_to_json claim =
       "falsifier", json_string claim.falsifier;
       "register", json_string (register_to_string claim.register);
       "control", json_string_opt claim.control;
+      "catches", json_string_opt claim.catches;
+      "control_twin", json_string_opt claim.control_twin;
       "waiver", (match claim.waiver with None -> `Null | Some waiver -> waiver_to_json waiver) ]
      @ environment_to_json claim.environment)
 
 let claim_of_json json =
   let* pairs = object_ "claim" [ "id"; "text"; "scope"; "source"; "owner";
-                                 "risk"; "status"; "archived"; "requirements"; "falsifier"; "register"; "control";
-                                 "risks"; "waiver"; "environment" ] json in
+                                 "risk"; "status"; "archived"; "requirements"; "falsifier"; "register"; "control"; "catches";
+                                 "control_twin"; "risks"; "waiver"; "environment" ] json in
   let* id = string "id" pairs in
   let* text = string "text" pairs in
   let* scope = string_list "scope" pairs in
@@ -246,9 +258,27 @@ let claim_of_json json =
     | Some value -> risks_of_json value
   in
   let* control = string_opt "control" pairs in
+  let* catches =
+    match List.assoc_opt "catches" pairs with
+    | None | Some `Null -> Ok None
+    | Some value -> Result.map (fun text -> Some text) (phrase_value "claim.catches" value)
+  in
+  let* control_twin =
+    match List.assoc_opt "control_twin" pairs with
+    | None | Some `Null -> Ok None
+    | Some value -> Result.map (fun text -> Some text) (phrase_value "claim.control_twin" value)
+  in
+  let* () =
+    if (catches = None) <> (control_twin = None) then
+      Error "claim.catches and claim.control_twin must be declared together"
+    else if risk = High && catches <> None && control = None then
+      Error "a high-risk attributed claim needs a negative control"
+    else Ok ()
+  in
   let* environment = environment_of_json "claim.environment" pairs in
   Ok { id; text; scope; source; owner;
-       risk; status; risks; requirements; falsifier; register; control; waiver; environment }
+       risk; status; risks; requirements; falsifier; register; control;
+       catches; control_twin; waiver; environment }
 
 let goal_to_json goal =
   `Assoc [ "text", json_string goal.text;
@@ -274,7 +304,7 @@ let goal_of_json json =
 
 (* The version of the format of the specification. The dead fields of the
    previous version are gone: the codec does not accept them. *)
-let version = 7
+let version = 8
 
 let to_json spec =
   `Assoc

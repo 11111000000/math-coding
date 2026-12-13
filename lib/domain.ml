@@ -66,6 +66,10 @@ type claim = {
   falsifier : string;
   register : register;
   control : string option;
+  (* Declared attribution: the class the verifier must catch and a twin that
+     breaks a neighbouring class but must stay invisible to the verifier. *)
+  catches : string option;
+  control_twin : string option;
   waiver : waiver option;
   (* Its own environment when it declares one, else the one of the spec. *)
   environment : string option;
@@ -95,6 +99,7 @@ type evidence = {
   valid_until : int option;
   evidence_ref : string option;
   control_reach : string option;
+  twin_reach : string option;
 }
 
 type execution_scale = Wall_clock_seconds | Tokens | Steps

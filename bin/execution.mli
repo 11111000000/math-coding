@@ -22,7 +22,8 @@ val command_in_environment : string option -> string -> string
 
 (* The observation a check produces, bound to the subject it was made against. *)
 val evidence_for :
-  ?files:string list -> string -> claim -> requirement -> string -> outcome -> string option -> evidence
+  ?files:string list -> ?twin_reach:string option -> string -> claim -> requirement ->
+  string -> outcome -> string option -> evidence
 
 (* The price of the run, in words: what the machine spent and where. The
    slowest claims come first, because that is what a consumer has to see to
