@@ -2,8 +2,7 @@
 
 ## Status
 
-Accepted by the owner on 2026-12-13. The format of the specification does not
-change until the decision is made; this document prepares the change that
+Accepted by the owner on 2026-12-13. The owner accepted the format change on the `next` line; this document records the change that
 §7.12 of the architecture plan calls a release (schema 8, `mathc migrate`, the
 release ritual), so that the decision can be argued with numbers and not with
 words.

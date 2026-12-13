@@ -54,7 +54,7 @@ expect '2026-12-02-claim-budget.md' \
 expect '2026-12-03-v730-release-scope.md' \
   '# ADR: the scope of v7.3.0' '^Accepted for release preparation\.'
 expect '2026-12-03-verifier-strength-and-control-twin.md' \
-  '# ADR: the declared strength of a verifier and the control twin' '^Proposed\.'
+  '# ADR: the declared strength of a verifier and the control twin' '^Accepted by the owner on 2026-12-13\.'
 expect '2026-12-07-claim-budget-50.md' \
   '# ADR: the budget of the active map rises to 50' '^Accepted\.'
 expect '2026-12-08-dormant-claims.md' \

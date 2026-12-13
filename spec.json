@@ -56,12 +56,12 @@
         "kind": "madr",
         "path": "docs/ENGINEERING-PRACTICES.md",
         "section": null,
-        "digest": "04051b08d2a2c3618cdf00b0b6563c115d53a8a3b00f650955fc019380eb4119",
+        "digest": "4dfac15de438612dcbd8e0976e8a7b46198f3850870a0366f94b66befe102ca7",
         "review": {
           "by": "owner",
-          "reason": "rebase-only documentation change to engineering practices; codec verifier and negative control rechecked",
-          "at": 1796853507,
-          "previous_digest": "50d5b5889df3e93e96b5cbfbbe318f04b2e315b8b7a386a06d9759bf5f473bde"
+          "reason": "format v8 requires updated style bounds and practices for twin codec changes",
+          "at": 1797160109,
+          "previous_digest": "04051b08d2a2c3618cdf00b0b6563c115d53a8a3b00f650955fc019380eb4119"
         }
       },
       "owner": "owner",
