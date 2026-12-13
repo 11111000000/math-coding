@@ -1172,6 +1172,33 @@
       "register": "fact",
       "control": "sed -i '/definition_changes/d' bin/commands.ml",
       "waiver": null
+    },
+    {
+      "id": "evidence-hints",
+      "text": "the map turns evidence causes into deterministic hints",
+      "scope": [
+        "bin/hints.ml", "bin/hints.mli", "bin/next_action.mli",
+        "bin/project.ml", "scripts/pr-evidence.sh",
+        "skills/math-coding/references/PROJECT-SETUP.md", "test/hints.ml",
+        "test/pr_gate.sh", "test/dune"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "high",
+      "status": "active",
+      "archived": false,
+      "risks": [ "evidence", "agent-boundary", "adoption" ],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/hints.exe test/pr_gate.exe"
+        }
+      ],
+      "falsifier": "a hint invents a cause, hides unknown work, or does not name a closure",
+      "register": "fact",
+      "control": "sed -i 's/id = \"freshness.batch\"/id = \"broken.batch\"/' bin/hints.ml",
+      "waiver": null,
+      "environment": "nix develop -c"
     }
   ]
 }

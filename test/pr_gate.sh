@@ -19,7 +19,7 @@ case "$*" in
     exit 3
     ;;
   *map*--json*)
-    printf '%s\n' '{"verdict":"unknown","states":[{"id":"one","state":"holds"},{"id":"two","state":"outdated"}],"active_claims":2,"uncovered":["uncovered.txt"],"next":"inspect uncovered.txt","tool":{"class":"mathc","fingerprint":"tool"}}'
+    printf '%s\n' '{"verdict":"unknown","states":[{"id":"one","state":"holds"},{"id":"two","state":"outdated"}],"active_claims":2,"uncovered":["uncovered.txt"],"next":"inspect uncovered.txt","tool":{"class":"mathc","fingerprint":"tool"},"hints":[{"id":"freshness.two","severity":"action","closure":"rerun the claim","claims":["two"]}]}'
     ;;
 
   *context*--json*)
@@ -44,6 +44,8 @@ grep -Fq '**Verdict:** `unknown`' "$report"
 grep -q 'holds: 1, outdated: 1' "$report"
 grep -Fq '**Uncovered files:** 1' "$report"
 grep -q 'inspect uncovered.txt' "$report"
+grep -Fq '**Hints:** 1' "$report"
+grep -Fq '`freshness.two` — action: rerun the claim' "$report"
 test -s "$bundle"
 
 MATHC="$fake_mathc" sh "$root/scripts/pr-evidence.sh" changed "$work" "$report" "$bundle"

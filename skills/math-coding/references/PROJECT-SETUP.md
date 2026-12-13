@@ -188,6 +188,11 @@ mathc bundle .math/v7/pr-evidence.json
 next и tool fingerprint. Не превращайте Unknown в красный шум и не прячьте его
 за зелёным сообщением.
 
+`mathc map --json` и `mathc context --json` также содержат массив `hints`.
+Каждая подсказка называет trigger, cause, effect и closure. Она производная от
+evidence, а не мнение агента: `needs_human` означает решение владельца, а не
+разрешение машине действовать.
+
 ## Обновление mathc в проекте
 
 Версия инструмента - часть контракта: прежняя версия не читает новую
