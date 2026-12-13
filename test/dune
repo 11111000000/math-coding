@@ -5,6 +5,11 @@
  (libraries mathcoding mathcoding_adapter yojson))
 
 (test
+ (name hints)
+ (modules hints)
+ (libraries mathc_protocol mathcoding))
+
+(test
  (name laws)
  (modules laws)
  (libraries mathc_test_helpers mathcoding))

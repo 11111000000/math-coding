@@ -12,6 +12,9 @@ val human_action : Evaluation.evaluated_state -> string option
 val open_checks : Evaluation.evaluated_state -> string list
 val refuting_checks : Evaluation.evaluated_state -> string list
 val checks_words : Evaluation.evaluated_state -> string
+(* States that `mathc run --changed` refreshes. Shared so hint derivation
+   cannot drift from the partial-run rule. *)
+val refreshable : Evaluation.evaluated_state -> bool
 
 val next_of_refutation : Evaluation.evaluated_state -> string
 val next_of_reason : Evaluation.evaluated_state -> string

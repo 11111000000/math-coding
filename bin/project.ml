@@ -165,6 +165,19 @@ let map_output ?(all = false) root spec =
       let stale_waiver_ids = stale_waivers_of profile_claims evaluation.states in
       let high_risk = high_risk_states profile_claims evaluation.states in
       let claim_excess = max 0 (List.length active - claim_budget) in
+      let definition_changes = Definition.changes root spec in
+      let hints =
+        Hints.of_context
+          ~states:profile_states
+          ~damaged:evaluation.damaged
+          ~uncovered
+          ~stale_waiver_ids
+          ~high_risk
+          ~claim_budget
+          ~claim_excess
+          ~definition_changes
+      in
+      let hints_json = Hints.to_json hints in
       let next =
         Next_action.next_of_states profile_states uncovered evaluation.damaged
           ~high_risk ~claim_budget ~claim_excess ~stale_dormant
@@ -261,6 +274,7 @@ let map_output ?(all = false) root spec =
                 "medium", `Int (risk_count Medium);
                 "high", `Int (risk_count High);
                 "high_risk_open", high_risk_open ];
+            "hints", hints_json;
             "next", `String next ]
       in
       Ok
