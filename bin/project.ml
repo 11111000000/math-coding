@@ -88,8 +88,10 @@ let stale_waivers_of claims states =
    project may name its own through the same line. The decision of
    2026-12-02, with its context and its objection:
    docs/decisions/2026-12-02-claim-budget.md; the owner raised the number
-   to 50 on 2026-12-07: docs/decisions/2026-12-07-claim-budget-50.md. *)
-let claim_budget = 50
+   to 50 on 2026-12-07: docs/decisions/2026-12-07-claim-budget-50.md; the
+   owner raised it to 60 on 2026-12-19:
+   docs/decisions/2026-12-19-claim-budget-60.md. *)
+let claim_budget = 60
 
 let next_text root spec =
   match Evaluation.evaluate root spec with
