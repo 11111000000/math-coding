@@ -10,10 +10,15 @@ let update name change json =
   | _ -> json
 
 let () =
-  let spec = { goal = Some { text = "aim"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None }; claims = [ claim ]; environment = None } in
+  let spec = { goal = Some { text = "aim"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None }; claims = [ claim ]; environment = None; claim_budget = None } in
   let text = Yojson.Safe.pretty_to_string (Spec.to_json spec) in
   (match Spec.parse_string text with
    | Ok parsed -> check "roundtrip preserves claim" (List.length parsed.claims = 1 && (List.hd parsed.claims).id = claim.id)
+  | Error error -> failwith error);
+  let budgeted = { spec with claim_budget = Some 80 } in
+  let budget_text = Yojson.Safe.pretty_to_string (Spec.to_json budgeted) in
+  (match Spec.parse_string budget_text with
+   | Ok parsed -> check "roundtrip preserves the claim budget" (parsed.claim_budget = Some 80)
    | Error error -> failwith error);
   expect_error "unknown top-level field is rejected" (Spec.parse_string "{\"schema_version\":7,\"goal\":null,\"claims\":[],\"extra\":true}");
   expect_error "duplicate field is rejected" (Spec.parse_string "{\"schema_version\":7,\"schema_version\":7,\"goal\":null,\"claims\":[]}");
@@ -85,6 +90,16 @@ let () =
   (match Spec.parse_string "{\"schema_version\":7,\"goal\":null,\"claims\":[]}" with
    | Ok parsed -> check "the environment is optional" (parsed.environment = None)
    | Error error -> failwith error);
+  (match Spec.parse_string "{\"schema_version\":7,\"goal\":null,\"claims\":[]}" with
+   | Ok parsed -> check "the claim budget is optional" (parsed.claim_budget = None)
+   | Error error -> failwith error);
+  (match Spec.parse_string "{\"schema_version\":7,\"goal\":null,\"claims\":[],\"claim_budget\":80}" with
+   | Ok parsed -> check "the project names its own claim budget" (parsed.claim_budget = Some 80)
+   | Error error -> failwith error);
+  expect_error "a claim budget out of range is rejected"
+    (Spec.parse_string "{\"schema_version\":7,\"goal\":null,\"claims\":[],\"claim_budget\":0}");
+  expect_error "a claim budget of a wrong type is rejected"
+    (Spec.parse_string "{\"schema_version\":7,\"goal\":null,\"claims\":[],\"claim_budget\":\"80\"}");
   (match Spec.parse_string "{\"schema_version\":7,\"goal\":null,\"claims\":[],\"environment\":\"nix develop -c\"}" with
    | Ok parsed -> check "a declared environment is accepted" (parsed.environment = Some "nix develop -c")
    | Error error -> failwith error);
