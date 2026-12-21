@@ -19,7 +19,7 @@ let load root =
 let init root =
   if Sys.file_exists (Project.spec_path root) then fail Exit_code.usage "there is already a standing specification"
   else (
-    Project.save_spec root { goal = None; claims = []; environment = None };
+    Project.save_spec root { goal = None; claims = []; environment = None; claim_budget = None };
     print_endline "the standing specification is created\nnext: state the aim (mathc goal TEXT SCOPE BY)";
     0)
 

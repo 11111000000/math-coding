@@ -281,7 +281,8 @@ let to_json spec =
     ([ "schema_version", `Int version;
        "goal", (match spec.goal with None -> `Null | Some goal -> goal_to_json goal);
        "claims", `List (List.map claim_to_json spec.claims) ]
-     @ environment_to_json spec.environment)
+     @ environment_to_json spec.environment
+    @ (match spec.claim_budget with Some budget -> [ "claim_budget", `Int budget ] | None -> []))
 
 (* The version of a specification, read without reading the rest of it: the
    tool has to tell a project of the previous version from a broken one. *)
@@ -300,7 +301,7 @@ let version_of_string text =
   | json -> version_of_json json
 
 let parse_json json =
-  let* pairs = object_ "spec" [ "schema_version"; "goal"; "environment"; "claims" ] json in
+  let* pairs = object_ "spec" [ "schema_version"; "goal"; "environment"; "claims"; "claim_budget" ] json in
   let* found = int "schema_version" pairs in
   let* () = if found = version then Ok () else Error ("unsupported schema_version " ^ string_of_int found) in
   let* goal =
@@ -309,13 +310,20 @@ let parse_json json =
     | Some json -> (match goal_of_json json with Ok goal -> Ok (Some goal) | Error error -> Error error)
   in
   let* environment = environment_of_json "environment" pairs in
+  let* claim_budget =
+    match List.assoc_opt "claim_budget" pairs with
+    | None | Some `Null -> Ok None
+    | Some (`Int value) when value >= 1 && value <= 1024 -> Ok (Some value)
+    | Some (`Int _) -> Error "claim_budget must be between 1 and 1024"
+    | Some _ -> Error "claim_budget must be an integer"
+  in
   let* claims =
     match List.assoc_opt "claims" pairs with
     | Some (`List items) -> collect claim_of_json items
     | Some _ -> Error "claims must be a list"
     | None -> Error "claims is required"
   in
-  Ok { goal; claims; environment }
+  Ok { goal; claims; environment; claim_budget }
 
 let parse_string text =
   match Yojson.Safe.from_string text with

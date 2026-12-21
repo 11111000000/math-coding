@@ -7,7 +7,7 @@ open Helpers
    keeps the tree clean while a control mutates its subject, and a claim
    that fails under the workers still fails. *)
 
-let spec_with claims = { goal = None; claims; environment = None }
+let spec_with claims = { goal = None; claims; environment = None; claim_budget = None }
 
 let write_spec root claims =
   write root "spec.json" (Yojson.Safe.pretty_to_string (Spec.to_json (spec_with claims)))

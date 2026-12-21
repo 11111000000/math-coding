@@ -84,19 +84,21 @@ let stale_waivers_of claims states =
 (* The map of one change carries a bounded number of claims: a change that
    needs more is several changes, and the budget names the line where the
    split happens. The number binds a change, not a repository - the home of
-   the method carries the whole map of the tool on purpose, and a consumer
-   project may name its own through the same line. The decision of
-   2026-12-02, with its context and its objection:
-   docs/decisions/2026-12-02-claim-budget.md; the owner raised the number
-   to 50 on 2026-12-07: docs/decisions/2026-12-07-claim-budget-50.md; the
-   owner raised it to 60 on 2026-12-19:
-   docs/decisions/2026-12-19-claim-budget-60.md. *)
-let claim_budget = 60
+   the method carries the whole map of the tool on purpose. The line is the
+   project's own: spec.json names it through claim_budget, and the tool
+   carries only the default. The decisions of 2026-12-02, 2026-12-07 and
+   2026-12-19 raised the tool's line before the setting moved to the
+   project: docs/decisions/2026-12-21-claim-budget-per-project.md. *)
+let default_claim_budget = 60
+
+let claim_budget_of (spec : spec) =
+  match spec.claim_budget with Some value -> value | None -> default_claim_budget
 
 let next_text root spec =
   match Evaluation.evaluate root spec with
   | Error error -> Error error
   | Ok evaluation ->
+      let claim_budget = claim_budget_of spec in
       let* uncovered = Evaluation.uncovered root spec in
       let high_risk = high_risk_states (Lifecycle.active_claims spec) evaluation.states in
       let active = Lifecycle.active_claims spec in
@@ -113,8 +115,8 @@ let next_text root spec =
            ~high_risk ~claim_budget ~claim_excess ~stale_dormant ~stale_waivers)
 
 let text_of verdict (states : Evaluation.evaluated_state list) goal_scope uncovered next damaged tool
-    ~profile ~active ~dormant ~stale_dormant ~stale_waivers ~archived ~low ~medium ~high ~high_open ~observed
-    ~file_uncovered =
+    ~claim_budget ~profile ~active ~dormant ~stale_dormant ~stale_waivers ~archived ~low ~medium ~high
+    ~high_open ~observed ~file_uncovered =
   String.concat ""
     ([ Printf.sprintf "verdict: %s\n" (verdict_to_string verdict) ]
     @ List.map
@@ -153,6 +155,7 @@ let map_output ?(all = false) root spec =
   match Evaluation.evaluate ~all root spec with
   | Error error -> Error error
   | Ok evaluation ->
+      let claim_budget = claim_budget_of spec in
       let* uncovered = Evaluation.uncovered ~all root spec in
       let active = Lifecycle.active_claims spec in
       let dormant = Lifecycle.dormant_claims spec in
@@ -282,7 +285,7 @@ let map_output ?(all = false) root spec =
       Ok
         { json;
           text = text_of verdict profile_states (goal_scope_words spec) uncovered next evaluation.damaged tool
-                   ~profile:all ~active:(List.length active) ~dormant:(List.length dormant)
+                   ~claim_budget ~profile:all ~active:(List.length active) ~dormant:(List.length dormant)
                    ~stale_dormant ~stale_waivers:stale_waiver_ids ~archived:archived_count
                    ~low:(risk_count Low) ~medium:(risk_count Medium) ~high:(risk_count High)
                    ~high_open:(List.length high_risk) ~observed
