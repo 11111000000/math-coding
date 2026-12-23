@@ -44,7 +44,7 @@ let claim = {
   risks = [];
   requirements = [ Verifier "grep -q expected subject.txt" ];
   falsifier = "the subject is not expected"; register = Fact;
-  control = Some "printf broken > subject.txt"; waiver = None; environment = None;
+  control = Some "printf broken > subject.txt"; waiver = None; artifact = None; environment = None;
 }
 
 (* The tool that wrote the record down. It is a sibling of the environment, not

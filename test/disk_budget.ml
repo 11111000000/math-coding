@@ -10,6 +10,7 @@ let () =
   check "a run that fits starts"
     (match
        Workers.disk_room ~workers:2 ~tree_bytes:1_000_000_000L
+         ~artifact_bytes:0L
          ~free_bytes:4_000_000_000L ~min_free_mb:512
      with
      | Ok () -> true
@@ -19,6 +20,7 @@ let () =
 let () =
   match
     Workers.disk_room ~workers:2 ~tree_bytes:3_000_000_000L
+      ~artifact_bytes:0L
       ~free_bytes:5_500_000_000L ~min_free_mb:0
   with
   | Ok () -> failwith "a starved disk ran the battery"
@@ -29,6 +31,7 @@ let () =
 let () =
   match
     Workers.disk_room ~workers:2 ~tree_bytes:1_000_000_000L
+      ~artifact_bytes:0L
       ~free_bytes:4_000_000_000L ~min_free_mb:3000
   with
   | Ok () -> failwith "the reserve was ignored"

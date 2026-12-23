@@ -35,10 +35,14 @@ let command_in_environment environment command =
   | Some prefix -> prefix ^ " sh -c " ^ Filename.quote command
 
 let evidence_for ?files root (claim : claim) requirement command outcome control_reach =
-  let binding = Git.binding_of_scope ?files root ~scope:claim.scope in
+  let binding =
+    Artifact.composite
+      (Git.digest_of_scope ?files root ~scope:claim.scope)
+      (match claim.artifact with None -> None | Some artifact -> Some artifact.digest)
+  in
   { claim_id = claim.id; requirement;
     candidate_tree = Option.value ~default:"unborn" (Git.head_commit root);
-    materials_digest = binding;
+    materials_digest = Option.value ~default:"absent" binding;
     definition_digest = Subject.definition_digest claim;
     verifier_digest = Subject.verifier_digest claim;
     environment = Evaluation.environment root;
@@ -95,8 +99,22 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel root claim emi
   | Review { authority; _ } ->
       if not quiet then Printf.printf "%s: review by %s is not the method's to do\n" claim.id authority;
       Inconclusive
-  | Verifier command -> (
-      match Git.digest_of_scope ?files root ~scope:claim.scope with
+	  | Verifier command -> (
+      let scope_digest = Git.digest_of_scope ?files root ~scope:claim.scope in
+	      match
+	        match scope_digest with
+        | None -> None
+        | Some scope -> (
+            match claim.artifact with
+            | None -> Some scope
+            | Some artifact -> (
+                match Artifact.validate artifact with
+                | Error _ -> None
+                | Ok () ->
+                    match Artifact.composite (Some scope) (Some artifact.digest) with
+                    | Some subject -> Some subject
+                    | None -> None))
+      with
       | None ->
           if not quiet then Printf.printf "%s: the subject is not whole or does not exist\n" claim.id;
           (* The check could not start, and the record of that is written. The
@@ -118,7 +136,7 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel root claim emi
           (* `None` is a check that was stopped: it is not an observation, and
              the claim keeps the observation it had. *)
           let observed : (Domain.outcome * string option) option =
-            match Isolated_run.with_copy ~scope:claim.scope ~subject:(Some subject) root (fun ~env copy ->
+            match Isolated_run.with_copy ~scope:claim.scope ~scope_subject:scope_digest ~subject:(Some subject) ~artifact:claim.artifact root (fun ~env copy ->
                 (* Every process of the claim runs inside the copy under its
                    own home. The names the tree declares through an
                    environment prefix still travel: only the home and the XDG
@@ -147,12 +165,25 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel root claim emi
                            so the old unmodified-copy run is not repeated:
                            the work of a claim is the live check, the
                            mutation and the check once more. *)
-                        let before = Git.digest_of_scope copy ~scope:claim.scope in
+                        let artifact_road = List.assoc_opt "MATHC_ARTIFACT" env in
+                        let artifact_digest =
+                          match artifact_road with
+                          | Some road -> ( match Artifact.digest_of_path road with Ok digest -> Some digest | Error _ -> None)
+                          | None -> None
+                        in
+                        let before = Artifact.composite (Git.digest_of_scope copy ~scope:claim.scope) artifact_digest in
                         let mutation = run_in_copy ~timeout:control_timeout control in
                         if mutation.interrupted then None
                         else (
                           report_failure ("negative control: " ^ control) mutation;
-                          let after = Git.digest_of_scope copy ~scope:claim.scope in
+                          let after =
+                            let artifact_digest =
+                              match artifact_road with
+                              | Some road -> ( match Artifact.digest_of_path road with Ok digest -> Some digest | Error _ -> None)
+                              | None -> None
+                            in
+                            Artifact.composite (Git.digest_of_scope copy ~scope:claim.scope) artifact_digest
+                          in
                           let reach = if before = after then "nothing" else "subject" in
                           let check = run_in_copy ~timeout:verifier_timeout command in
                           if check.interrupted then None
@@ -174,8 +205,13 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel root claim emi
                        checks. *)
                     match live_result.outcome with
                     | Domain.Fail ->
+                        let root_env =
+                          match claim.artifact with
+                          | Some artifact -> [ ("MATHC_ARTIFACT", artifact.path) ]
+                          | None -> []
+                        in
                         let original =
-                          Process.run ~timeout:verifier_timeout ~cancel ~root
+                          Process.run ~timeout:verifier_timeout ~cancel ~env:root_env ~root
                             (command_in_environment environment command)
                         in
                         if original.interrupted then None

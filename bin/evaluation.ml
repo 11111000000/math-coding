@@ -100,7 +100,11 @@ let evaluate ?(all = false) root spec =
           let states =
             List.map
               (fun (claim : claim) ->
-                let materials = Git.digest_of_scope ~files root ~scope:claim.scope in
+                let materials =
+                  Artifact.composite
+                    (Git.digest_of_scope ~files root ~scope:claim.scope)
+                    (match claim.artifact with None -> None | Some artifact -> Some artifact.digest)
+                in
                 let state, reason = Verdict.explain_claim ~now ~environment:current_environment
                   ~tool:current_tool ?materials claim journal.records in
                 let open_branches =

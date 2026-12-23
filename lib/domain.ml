@@ -33,6 +33,8 @@ type source_ref = {
 
 type register = Fact | Hypothesis | Judgment | Undeclared
 
+type artifact = { path : string; digest : string }
+
 type lifecycle = Active | Dormant | Archived
 
 type requirement =
@@ -67,6 +69,11 @@ type claim = {
   register : register;
   control : string option;
   waiver : waiver option;
+  (* An external byte sequence is a subject only when the claim names both its
+     road and digest. The run mounts one copy-local road to the verifier and to
+     the control, so the control can break the artifact without touching the
+     source outside the copy. *)
+  artifact : artifact option;
   (* Its own environment when it declares one, else the one of the spec. *)
   environment : string option;
 }

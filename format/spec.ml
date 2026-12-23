@@ -47,6 +47,34 @@ let valid_path path =
     in
     components (String.split_on_char '/' path)
 
+let valid_digest value =
+  String.length value = 64
+  && String.for_all
+       (fun character ->
+         (character >= '0' && character <= '9')
+         || (character >= 'a' && character <= 'f'))
+       value
+
+let artifact_to_json artifact =
+  `Assoc [ "path", json_string artifact.path; "digest", json_string artifact.digest ]
+
+let artifact_of_json json =
+  let* pairs = object_ "artifact" [ "path"; "digest" ] json in
+  let* path = string "path" pairs in
+  let* digest = string "digest" pairs in
+  let* () =
+    if
+      path = ""
+      || String.contains path '\n'
+      || String.contains path '\r'
+      || String.length path > 4096
+    then
+      Error "artifact.path must be a non-empty single line of at most 4096 characters"
+    else Ok ()
+  in
+  let* () = if valid_digest digest then Ok () else Error "artifact.digest must be a lowercase sha256 digest" in
+  Ok { path; digest }
+
 let source_of_json json =
   let* pairs = object_ "source" [ "kind"; "path"; "section"; "digest"; "review" ] json in
   let* kind = string "kind" pairs in
@@ -179,12 +207,13 @@ let claim_to_json claim =
       "register", json_string (register_to_string claim.register);
       "control", json_string_opt claim.control;
       "waiver", (match claim.waiver with None -> `Null | Some waiver -> waiver_to_json waiver) ]
+     @ (match claim.artifact with None -> [] | Some artifact -> [ "artifact", artifact_to_json artifact ])
      @ environment_to_json claim.environment)
 
 let claim_of_json json =
   let* pairs = object_ "claim" [ "id"; "text"; "scope"; "source"; "owner";
                                  "risk"; "status"; "archived"; "requirements"; "falsifier"; "register"; "control";
-                                 "risks"; "waiver"; "environment" ] json in
+                                 "risks"; "waiver"; "artifact"; "environment" ] json in
   let* id = string "id" pairs in
   let* text = string "text" pairs in
   let* scope = string_list "scope" pairs in
@@ -246,9 +275,14 @@ let claim_of_json json =
     | Some value -> risks_of_json value
   in
   let* control = string_opt "control" pairs in
+  let* artifact =
+    match List.assoc_opt "artifact" pairs with
+    | Some `Null | None -> Ok None
+    | Some json -> (match artifact_of_json json with Ok artifact -> Ok (Some artifact) | Error error -> Error error)
+  in
   let* environment = environment_of_json "claim.environment" pairs in
   Ok { id; text; scope; source; owner;
-       risk; status; risks; requirements; falsifier; register; control; waiver; environment }
+       risk; status; risks; requirements; falsifier; register; control; waiver; artifact; environment }
 
 let goal_to_json goal =
   `Assoc [ "text", json_string goal.text;

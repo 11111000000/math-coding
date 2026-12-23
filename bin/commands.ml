@@ -42,7 +42,38 @@ let rec has_review = function
   | Review _ -> true
   | All requirements | Any requirements -> List.exists has_review requirements
 
-let add root id text scope falsifier register requirements control source_path environment risk risks =
+let artifact_problem claim =
+  match claim.artifact with
+  | None -> None
+  | Some artifact ->
+      let contains_road command =
+        let suffix = "$MATHC_ARTIFACT" in
+        let rec starts_at offset =
+          offset + String.length suffix <= String.length command
+          && (String.sub command offset (String.length suffix) = suffix
+             || starts_at (offset + 1))
+        in
+        starts_at 0
+      in
+      let used command =
+        contains_road command
+      in
+      let checks = List.concat_map Subject.verifier_commands claim.requirements in
+      if List.exists used checks && Option.exists used claim.control then None
+      else
+        Some
+          (Printf.sprintf
+             "the claim artifact %s is used only when its verifier and control both read $MATHC_ARTIFACT"
+             artifact.path)
+
+let artifact_of_road = function
+  | "" -> Ok None
+  | road -> (
+      match Artifact.digest_of_path road with
+      | Error error -> Error error
+      | Ok digest -> Ok (Some { path = road; digest }))
+
+let add root id text scope falsifier register requirements control source_path environment risk risks artifact =
   let spec = load root in
   let inside_aim goal_scope prefix =
     List.exists (fun allowed -> Git.path_contains ~dir:allowed ~path:prefix) goal_scope
@@ -96,6 +127,11 @@ let add root id text scope falsifier register requirements control source_path e
         | Ok value -> value
         | Error error -> fail Exit_code.usage error
       in
+      let artifact =
+        match artifact_of_road artifact with
+        | Error error -> fail Exit_code.usage error
+        | Ok artifact -> artifact
+      in
       let claim = {
         id; text; scope; source;
         owner = Option.map (fun goal -> goal.by) spec.goal;
@@ -103,8 +139,11 @@ let add root id text scope falsifier register requirements control source_path e
         status = Active;
         risks;
         requirements; falsifier; register; control = (if control = "" then None else Some control);
-        waiver = None; environment;
+        waiver = None; artifact; environment;
       } in
+      (match artifact_problem claim with
+       | Some error -> fail Exit_code.usage error
+       | None -> ());
       Project.save_spec root { spec with claims = spec.claims @ [ claim ] };
       Printf.printf "claim %s declared\n" id;
       0
@@ -222,11 +261,38 @@ let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
        in
        if json then prerr_endline ("mathc: " ^ message) else print_endline ("mathc: " ^ message));
   let files = match Git.repository_files root with Error error -> fail Exit_code.internal_failure error | Ok files -> files in
+  (* An artifact is a subject too, and its bytes must still be there when the
+     first copy is made. The check is at the door, with the digest and the
+     two roads that use it; a broken artifact is refused before it can spend
+     a battery on an observation that can never bind. *)
+  (match
+     Lifecycle.runnable_claims spec
+     |> List.find_map (fun claim ->
+         match artifact_problem claim with
+         | Some error -> Some error
+         | None -> (
+             match claim.artifact with
+             | None -> None
+             | Some artifact -> ( match Artifact.validate artifact with Ok () -> None | Error error -> Some error)))
+   with
+   | Some error -> fail Exit_code.usage error
+   | None -> ());
+  let artifact_bytes =
+    Lifecycle.runnable_claims spec
+    |> List.filter_map (fun claim -> claim.artifact)
+    |> List.fold_left
+	         (fun largest artifact ->
+	           match Unix.stat artifact.path with
+	           | stat when Int64.of_int stat.Unix.st_size > largest -> Int64.of_int stat.Unix.st_size
+	           | _ -> largest
+	           | exception _ -> largest)
+         0L
+  in
   (* The copies of the claims are written before the first check observes
      anything, and the disk of those copies is the machine's: a run that
      does not fit is refused with the named numbers at the door, instead of
      spending the whole battery on an ENOSPC that binds no observation. *)
-  (match Workers.check_disk_room ~workers ~root with
+  (match Workers.check_disk_room ~artifact_bytes ~workers ~root with
    | Ok () -> ()
    | Error message -> fail Exit_code.usage message);
   (* A partial run takes the claims whose evidence no longer holds. The
