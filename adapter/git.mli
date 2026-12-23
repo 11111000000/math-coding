@@ -14,6 +14,9 @@ val head_commit : string -> string option
 (* The specification as the last commit holds it, for the definition delta. *)
 val spec_at_head : string -> string option
 val repository_files : string -> (string list, string) result
+(* The files the checkout of HEAD does not carry already: the changed and the
+   untracked files that stand in the tree. *)
+val materialization_set : string -> (string list, string) result
 val index_modes : string -> ((string * string) list, string) result
 val path_contains : dir:string -> path:string -> bool
 val files_under : string list -> scope:string list -> string list

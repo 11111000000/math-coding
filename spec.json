@@ -1224,6 +1224,31 @@
       "register": "fact",
       "control": "sed -i 's/if fallback.code = 0 then Ok fallback/if true then Ok fallback/' adapter/isolated_run.ml",
       "waiver": null
+    },
+    {
+      "id": "the-copy-materializes-only-what-checkout-missed",
+      "text": "the isolated copy materializes only the files the checkout of HEAD did not write - the changed and the untracked files - and a tree whose changes cannot be read is refused rather than copied by guess",
+      "scope": [
+        "adapter/git.ml", "adapter/git.mli", "adapter/isolated_run.ml",
+        "test/copy_skip.ml", "test/dune", "AXIOMS.md",
+        "docs/decisions/2026-12-23-copy-skips-clean-checkout.md"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/copy_skip.exe test/copy_clone_fallback.exe test/copy_env.exe test/subject_digest.exe"
+        }
+      ],
+      "falsifier": "a clean tracked file is rewritten by the copy, a changed or untracked file is missing from the copy, or a git that cannot name the changes silently copies everything",
+      "register": "fact",
+      "control": "sed -i 's/git diff --name-only -z HEAD/git diff --name-only -z HEAD --broken-flag/' adapter/git.ml",
+      "waiver": null
     }
   ]
 }
