@@ -106,7 +106,7 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel root claim emi
           let evidence = evidence_for ?files root claim requirement command Not_run None in
           emit evidence;
           Inconclusive
-      | Some _ ->
+      | Some subject ->
           (* The claim runs in its own copy of the tree. The copy is the tree
              as it was: the content that the evidence binds to, with none of
              the traces a check of another claim leaves behind. One claim per
@@ -118,7 +118,7 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel root claim emi
           (* `None` is a check that was stopped: it is not an observation, and
              the claim keeps the observation it had. *)
           let observed : (Domain.outcome * string option) option =
-            match Isolated_run.with_copy root (fun ~env copy ->
+            match Isolated_run.with_copy ~scope:claim.scope ~subject:(Some subject) root (fun ~env copy ->
                 (* Every process of the claim runs inside the copy under its
                    own home. The names the tree declares through an
                    environment prefix still travel: only the home and the XDG
