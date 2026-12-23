@@ -57,10 +57,12 @@ let ls_files root command =
       with
       | { code = 0; stdout; truncated = true; _ } ->
           Error
-            "git ls-files output exceeded the limit: raise MATHC_GIT_LIMIT (MiB) or prune the tree"
+            (Printf.sprintf
+               "git command %s exceeded the limit: raise MATHC_GIT_LIMIT (MiB) or prune the tree"
+               command)
       | { code = 0; stdout; truncated = false; _ } -> Ok stdout
       | { code; stderr; _ } ->
-          Error (Printf.sprintf "git ls-files failed (%d): %s" code stderr))
+          Error (Printf.sprintf "git command failed (%d) after %s: %s" code command stderr))
 
 let is_repository root =
   match Process.run ~timeout:5.0 ~root "git rev-parse --git-dir" with
@@ -99,6 +101,28 @@ let repository_files root =
             let path = Filename.concat root value in
             value <> "" && Sys.file_exists path
             && (try (Unix.lstat path).Unix.st_kind = Unix.S_REG with _ -> false)))
+
+(* The files the checkout of HEAD does not already carry. The checkout writes
+   the content of the last commit, so a clean tracked file is in the copy
+   byte for byte; a copy that rewrites it pays for nothing. `git diff
+   --name-only` names the tracked files whose worktree or index differs from
+   HEAD - a modification, a staged addition or a mode change - and
+   `git ls-files --others` names the files HEAD never knew. A deleted file
+   has nothing to copy: the removal sweep of the copy takes it out, and the
+   filter keeps the set to files that stand in the tree. *)
+let materialization_set root =
+  let standing value =
+    let path = Filename.concat root value in
+    value <> "" && Sys.file_exists path
+    && (try (Unix.lstat path).Unix.st_kind = Unix.S_REG with _ -> false)
+  in
+  match ls_files root "git diff --name-only -z HEAD" with
+  | Error error -> Error error
+  | Ok changed -> (
+      match ls_files root "git ls-files -z --others --exclude-standard" with
+      | Error error -> Error error
+      | Ok untracked ->
+          Ok (List.filter standing (String.split_on_char '\000' (changed ^ "\000" ^ untracked))))
 
 (* The mode of the files of a repository, as the repository declares it.
    Git keeps one bit of a file: the one that says it is executable. The

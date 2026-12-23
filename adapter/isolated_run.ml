@@ -54,7 +54,7 @@ let with_copy root f =
             "XDG_DATA_HOME", under ".local/share";
             "XDG_STATE_HOME", under ".local/state" ]
         in
-        let* () =
+        let* has_head =
           match Git.head_commit root with
           | Some _ ->
               (* The clone of the tree borrows the objects of the tree instead of
@@ -95,12 +95,12 @@ let with_copy root f =
                         fallback.stderr clone.stderr))
               in
               let checkout_result = Process.run ~timeout:30.0 ~root:checkout "git checkout --detach HEAD" in
-              if checkout_result.code <> 0 then Error ("cannot check out the control tree: " ^ checkout_result.stderr)
-              else Ok ()
+                  if checkout_result.code <> 0 then Error ("cannot check out the control tree: " ^ checkout_result.stderr)
+                  else Ok true
           | None ->
               let initialized = Process.run ~timeout:10.0 ~root:checkout "git init -q" in
               if initialized.code <> 0 then Error ("cannot initialize the control tree: " ^ initialized.stderr)
-              else Ok ()
+              else Ok false
         in
         let* files = Git.repository_files root in
         let* previous_files = Git.repository_files checkout in
@@ -108,12 +108,24 @@ let with_copy root f =
           (fun file ->
             if not (List.mem file files) then Sys.remove (Filename.concat checkout file))
           previous_files;
+        (* The checkout of HEAD has already written every clean tracked file;
+           the copy materializes only what stands between the tree and that
+           commit. Rewriting 200 MB of a clean file cost 194 ms on this host
+           (2026-12-23), and the yeah-mobile tree carries 2.9 GB of clean
+           tracked artifacts: the copy paid for every byte of them twice. A
+           tree without a commit has nothing checked out, so every file of
+           the tree is materialized the way it always was. A read that fails
+           ends the copy: the set of files the checkout carries is a fact of
+           the subject, not a guess the tool may widen silently. *)
+        let* materialized =
+          if has_head then Git.materialization_set root else Ok files
+        in
         List.iter
           (fun file ->
             let destination = Filename.concat checkout file in
             Io.mkdir_p (Filename.dirname destination);
             Io.copy_file (Filename.concat root file) destination)
-          files;
+          materialized;
         (* The copy carries the mode the repository declares. A checkout and
            a merge write the files with the mode of the index, and the digest
            of the subject is read from the index: the copy and the tree must

@@ -218,3 +218,8 @@
  (name copy_clone_fallback)
  (modules copy_clone_fallback)
  (libraries mathc_test_helpers mathcoding_adapter))
+
+(test
+ (name copy_skip)
+ (modules copy_skip)
+ (libraries mathc_test_helpers mathcoding_adapter))
