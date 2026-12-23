@@ -1201,6 +1201,56 @@
       "environment": "nix develop -c"
     },
     {
+      "id": "the-clone-falls-back-to-a-copy",
+      "text": "a tree whose objects cannot be lent as links still gets its isolated copy: the failed linked clone is swept away and retried with copied objects, and a tree no clone can build is an infrastructure error that never runs a check",
+      "scope": [
+        "adapter/isolated_run.ml", "test/copy_clone_fallback.ml",
+        "test/dune", "AXIOMS.md",
+        "docs/decisions/2026-12-23-clone-fallback.md"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/copy_clone_fallback.exe test/copy_env.exe test/subject_digest.exe"
+        }
+      ],
+      "falsifier": "a check runs on a copy that was never built, or a filesystem that cannot lend links makes every claim infrastructure-error",
+      "register": "fact",
+      "control": "sed -i 's/if fallback.code = 0 then Ok fallback/if true then Ok fallback/' adapter/isolated_run.ml",
+      "waiver": null
+    },
+    {
+      "id": "the-copy-materializes-only-what-checkout-missed",
+      "text": "the isolated copy materializes only the files the checkout of HEAD did not write - the changed and the untracked files - and a tree whose changes cannot be read is refused rather than copied by guess",
+      "scope": [
+        "adapter/git.ml", "adapter/git.mli", "adapter/isolated_run.ml",
+        "test/copy_skip.ml", "test/dune", "AXIOMS.md",
+        "docs/decisions/2026-12-23-copy-skips-clean-checkout.md"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/copy_skip.exe test/copy_clone_fallback.exe test/copy_env.exe test/subject_digest.exe"
+        }
+      ],
+      "falsifier": "a clean tracked file is rewritten by the copy, a changed or untracked file is missing from the copy, or a git that cannot name the changes silently copies everything",
+      "register": "fact",
+      "control": "sed -i 's/git diff --name-only -z HEAD/git diff --name-only -z HEAD --broken-flag/' adapter/git.ml",
+      "waiver": null
+    },
+    {
       "id": "the-copy-matches-its-subject",
       "text": "the isolated copy is read back before a check runs: the size of every repository file matches the tree, and a copy whose scope digest differs from the subject is refused as an infrastructure error that never executes the check",
       "scope": [
