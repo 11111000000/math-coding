@@ -1,8 +1,12 @@
 # ADR: Typed artifact subject
 
-* Status: accepted on this branch
-* Date: 2026-12-23
-* Owner: method owner
+## Status
+
+Accepted on this branch by the method owner.
+
+## Date
+
+2026-12-23.
 
 ## Context
 

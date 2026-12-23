@@ -30,11 +30,8 @@ let definition_digest c =
         in
         [ source_kind_to_string s.kind; s.path; Option.value ~default:"" s.section; s.digest ] @ review
   in
-  let artifact =
-    match c.artifact with
-    | None -> []
-    | Some artifact -> [ "artifact"; artifact.path; artifact.digest ]
-  in
+  let artifact = match c.artifact with
+    | None -> [] | Some a -> [ "artifact"; a.path; a.digest ] in
   let requirements = List.map requirement_repr c.requirements |> List.sort_uniq String.compare in
   [ c.id; c.text; String.concat "," c.scope; Option.value ~default:"" c.owner;
     String.concat ";" requirements; c.falsifier; register_to_string c.register;

@@ -3,11 +3,7 @@ open Run_log
 
 let fail code message = Printf.eprintf "mathc: %s\n" message; exit code
 
-(* The specification of the project. Two failures look alike and are not the
-   same: an absent specification is a vacant project - the tool answered that
-   there is nothing here, and that is an answer - while a specification that
-   cannot be read is an internal failure: the tool cannot answer the question
-   it was asked. The vocabulary of the codes lives in Exit_code. *)
+(* An absent specification is vacant; an unreadable one is a tool failure. *)
 let load root =
   match Project.load_spec root with
   | Ok spec -> spec
@@ -32,46 +28,10 @@ let goal root text scope by reason =
     print_endline "the aim is set";
     0)
 
-let rec has_verifier = function
-  | Verifier _ -> true
-  | Review _ -> false
+let rec has_verifier = function Verifier _ -> true | Review _ -> false
   | All requirements | Any requirements -> List.exists has_verifier requirements
-
-let rec has_review = function
-  | Verifier _ -> false
-  | Review _ -> true
+let rec has_review = function Verifier _ -> false | Review _ -> true
   | All requirements | Any requirements -> List.exists has_review requirements
-
-let artifact_problem claim =
-  match claim.artifact with
-  | None -> None
-  | Some artifact ->
-      let contains_road command =
-        let suffix = "$MATHC_ARTIFACT" in
-        let rec starts_at offset =
-          offset + String.length suffix <= String.length command
-          && (String.sub command offset (String.length suffix) = suffix
-             || starts_at (offset + 1))
-        in
-        starts_at 0
-      in
-      let used command =
-        contains_road command
-      in
-      let checks = List.concat_map Subject.verifier_commands claim.requirements in
-      if List.exists used checks && Option.exists used claim.control then None
-      else
-        Some
-          (Printf.sprintf
-             "the claim artifact %s is used only when its verifier and control both read $MATHC_ARTIFACT"
-             artifact.path)
-
-let artifact_of_road = function
-  | "" -> Ok None
-  | road -> (
-      match Artifact.digest_of_path road with
-      | Error error -> Error error
-      | Ok digest -> Ok (Some { path = road; digest }))
 
 let add root id text scope falsifier register requirements control source_path environment risk risks artifact =
   let spec = load root in
@@ -128,7 +88,7 @@ let add root id text scope falsifier register requirements control source_path e
         | Error error -> fail Exit_code.usage error
       in
       let artifact =
-        match artifact_of_road artifact with
+        match Artifact_gate.of_road artifact with
         | Error error -> fail Exit_code.usage error
         | Ok artifact -> artifact
       in
@@ -141,7 +101,7 @@ let add root id text scope falsifier register requirements control source_path e
         requirements; falsifier; register; control = (if control = "" then None else Some control);
         waiver = None; artifact; environment;
       } in
-      (match artifact_problem claim with
+      (match Artifact_gate.problem claim with
        | Some error -> fail Exit_code.usage error
        | None -> ());
       Project.save_spec root { spec with claims = spec.claims @ [ claim ] };
@@ -261,33 +221,12 @@ let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
        in
        if json then prerr_endline ("mathc: " ^ message) else print_endline ("mathc: " ^ message));
   let files = match Git.repository_files root with Error error -> fail Exit_code.internal_failure error | Ok files -> files in
-  (* An artifact is a subject too, and its bytes must still be there when the
-     first copy is made. The check is at the door, with the digest and the
-     two roads that use it; a broken artifact is refused before it can spend
-     a battery on an observation that can never bind. *)
-  (match
-     Lifecycle.runnable_claims spec
-     |> List.find_map (fun claim ->
-         match artifact_problem claim with
-         | Some error -> Some error
-         | None -> (
-             match claim.artifact with
-             | None -> None
-             | Some artifact -> ( match Artifact.validate artifact with Ok () -> None | Error error -> Some error)))
-   with
-   | Some error -> fail Exit_code.usage error
-   | None -> ());
-  let artifact_bytes =
-    Lifecycle.runnable_claims spec
-    |> List.filter_map (fun claim -> claim.artifact)
-    |> List.fold_left
-	         (fun largest artifact ->
-	           match Unix.stat artifact.path with
-	           | stat when Int64.of_int stat.Unix.st_size > largest -> Int64.of_int stat.Unix.st_size
-	           | _ -> largest
-	           | exception _ -> largest)
-         0L
-  in
+  let runnable = Lifecycle.runnable_claims spec in
+  (* The artifact gate is at the door: bytes, digest and both roads. *)
+  (match Artifact_gate.validate_claims runnable with
+   | Ok () -> ()
+   | Error message -> fail Exit_code.usage message);
+  let artifact_bytes = Artifact_gate.bytes_of_claims runnable in
   (* The copies of the claims are written before the first check observes
      anything, and the disk of those copies is the machine's: a run that
      does not fit is refused with the named numbers at the door, instead of

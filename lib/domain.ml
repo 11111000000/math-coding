@@ -69,10 +69,7 @@ type claim = {
   register : register;
   control : string option;
   waiver : waiver option;
-  (* An external byte sequence is a subject only when the claim names both its
-     road and digest. The run mounts one copy-local road to the verifier and to
-     the control, so the control can break the artifact without touching the
-     source outside the copy. *)
+  (* The run mounts an external, digest-bound subject at MATHC_ARTIFACT. *)
   artifact : artifact option;
   (* Its own environment when it declares one, else the one of the spec. *)
   environment : string option;
