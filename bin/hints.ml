@@ -262,7 +262,7 @@ let infrastructure_hints states =
       else
         let cause =
           match reason with
-          | Why_not_run -> "the check could not start"
+          | Why_not_run -> "the check could not start: the tool it calls is missing where the check runs"
           | Why_infrastructure_error -> "the check was stopped by infrastructure"
           | _ -> "the check failed on the unmodified control copy"
         in
@@ -272,8 +272,13 @@ let infrastructure_hints states =
             trigger = [ "reason:" ^ Verdict.reason_to_string reason; "claim:" ^ item.id ];
             cause;
             consequence = "this is not a rejection of the subject";
-            closure = "repair the environment or control copy, then re-run the declared check";
-            command = None;
+            closure =
+              (match reason with
+               | Why_copy_failed ->
+                   "declare the environment the check needs (mathc environment ENV), then re-run the declared check"
+               | _ ->
+                   "declare the environment the check needs (mathc environment ENV, or --environment on the claim), then re-run the declared check");
+            command = Some "mathc help environment";
             claims = [ item.id ];
             needs_human = false })
     states

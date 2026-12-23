@@ -134,6 +134,8 @@ let main () =
         | [ "help" ] -> Command_help.help None
         | [ "init" ] -> Commands.init o.root
         | "goal" :: text :: scope :: by :: _ -> Commands.goal o.root text (split_scope scope) by o.reason
+        | [ "environment" ] -> fail Exit_code.usage "environment needs ENV"
+        | "environment" :: value :: _ -> Environment.run ~root:o.root ~value ~reason:o.reason
         | "add" :: id :: text :: scope :: falsifier :: register :: _ -> (
             match parse_all o.requirements with
             | Error error -> fail Exit_code.usage error

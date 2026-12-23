@@ -204,12 +204,16 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel root claim emi
                  for the subject the observation was made against. *)
               let evidence = evidence_for ?files root claim requirement command outcome reach in
               emit evidence;
-              if not quiet then (
-                Printf.printf "%s: %s\n" claim.id (outcome_to_string outcome);
-                if outcome = Domain.Pass && reach = Some "subject" then
-                  Printf.printf "%s: negative control proven (subject changed; verifier failed)\n" claim.id
-                else if reach = Some "copy-failed" then
-                  Printf.printf "%s: the copy cannot run the check (copy-failed); declare the environment the check needs (mathc help add)\n" claim.id);
+  if not quiet then (
+    Printf.printf "%s: %s\n" claim.id (outcome_to_string outcome);
+    if outcome = Domain.Pass && reach = Some "subject" then
+      Printf.printf "%s: negative control proven (subject changed; verifier failed)\n" claim.id
+    else if reach = Some "copy-failed" then
+      Printf.printf "%s: the copy cannot run the check (copy-failed); declare the environment the check needs (mathc help add)\n" claim.id
+    else if outcome = Domain.Not_run then
+      Printf.printf
+        "%s: the check was not run - the tool it calls is missing where the check runs; declare the environment the check needs (mathc help environment)\n"
+        claim.id);
               outcome)
   | All requirements | Any requirements ->
       (* The order of the work and the point at which the run stops belong to

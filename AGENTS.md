@@ -84,12 +84,12 @@ mathc next
 
 v7 makes evidence risk-scaled, portable, and useful for development
 
-49 claim(s).
+52 claim(s).
 
 ```sh
 mathc run --changed # daily
 mathc run # full gate
 ```
 
-Verbs: mathc help mathc init mathc goal mathc add mathc run mathc map mathc next mathc context mathc waive mathc record mathc install mathc doctor mathc compact mathc adopt mathc import-adr mathc import-junit mathc authorize mathc approve mathc re-evaluate mathc review-source mathc review-decision mathc migrate mathc mcp mathc archive mathc bundle mathc amend mathc dormant mathc activate
+Verbs: mathc help mathc init mathc goal mathc environment mathc add mathc run mathc map mathc next mathc context mathc waive mathc record mathc install mathc doctor mathc compact mathc adopt mathc import-adr mathc import-junit mathc authorize mathc approve mathc re-evaluate mathc review-source mathc review-decision mathc migrate mathc mcp mathc archive mathc bundle mathc amend mathc dormant mathc activate
 <!-- math-coding:end -->
