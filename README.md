@@ -1,12 +1,20 @@
-# math-coding (format v7)
+# math-coding
 
 A checking layer between requirements, decisions, code and evidence. It shows
 what is confirmed, what is stale, what remains unknown and which part of the
 declared scope is not covered.
 
+[![CI](https://github.com/11111000000/math-coding/actions/workflows/ci.yml/badge.svg)](https://github.com/11111000000/math-coding/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Русская версия: [README_ru.md](README_ru.md)
 
 ## The chain the kernel checks
+
+Ordinary tests answer one question: did this check pass. They do not say
+which requirement it confirms, whether the evidence is still current, or
+whether the check can fail at all. math-coding binds those questions into
+one chain.
 
 Every claim names its scope, falsifier, evidence requirements and control; a
 source is linked when present. Evidence records the subject, definition,
@@ -64,7 +72,7 @@ an already built portable package.
 Verify the installation:
 
 ```sh
-mathc --version             # expected: mathc 7
+mathc --version             # expected: mathc 7.x — the patch digit moves with releases
 mathc --help
 mathc help add
 ```
@@ -83,7 +91,10 @@ mathc add ID "REQUIREMENT" "src/file.ml,test/file.ml" "FALSIFIER" fact \
   --requirement "verifier:PROJECT_COMMAND" \
   --control "BREAKS_THE_SUBJECT" \
   --risk high
-mathc run
+mathc run                     # the first run executes every active claim
+mathc run --changed           # the everyday gate: only claims with stale evidence
+mathc map                     # the current map
+mathc next                    # one next action
 mathc install
 mathc doctor
 ```
@@ -94,9 +105,12 @@ subject and the files of the check.
 
 `run` executes the verifier on the candidate and the negative control in an
 isolated copy, then shows the current verdict, states, `uncovered` and one
-next action; `run --json` returns the same map as JSON. A machine `holds`
-requires a fresh `pass`, sufficient independence and a control that changed
-the subject and made the verifier reject the change.
+next action; `run --json` returns the same map as JSON. `run --changed`
+executes only the claims whose evidence is no longer current and leaves the
+rest as they are — it is the everyday gate; a full `mathc run` is the gate
+before a merge. A machine `holds` requires a fresh `pass`, sufficient
+independence and a control that changed the subject and made the verifier
+reject the change.
 
 `Green` means all declared claims are `holds`. It does not mean full coverage
 or a proof of program correctness; see `uncovered` and `next`.
@@ -105,6 +119,31 @@ The map separates the useful signal from advisory detail. The primary
 `coverage` object shows active and archived claims, risk levels, open
 high-risk claims, `Observed`, claim-budget excess and semantic risks. The
 list of uncovered files stays nearby but does not eclipse the semantic risk.
+The active map has a budget — 60 claims by default, overridable per project
+with `claim_budget` in `spec.json` — that bounds the map of one change, not
+the ceiling of the repository map. `mathc map` also names stale waivers: a
+waiver that expired or whose claim holds on its own covers nothing.
+`mathc context` prints the bounded task context with the definition delta of
+each claim against the last commit the claims know.
+
+### What the map looks like
+
+A minimal project — one claim, verifier `grep -q expected subject.txt`,
+control `printf broken > subject.txt` — answers like this. The fixture is
+`test/golden_corpus/p-green`; the `tool:` line carries the digest of the
+build that ran, and your build has its own.
+
+```console
+$ mathc map
+verdict: green
+  holds                        holds (current)
+tool: mathc <build digest>
+goal scope: subject.txt
+profile: active
+coverage: active 1, dormant 0, archived 0, low 0, medium 1, high 0; high-risk open 0; observed 0
+uncovered files (advisory): 0
+next: nothing to do - declared evidence is current and the tree is covered
+```
 
 ### Progressive formality
 
@@ -122,6 +161,39 @@ list of uncovered files stays nearby but does not eclipse the semantic risk.
 
 Everyday development starts with one to three change-scoped claims, not with
 a map of the whole repository.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `adopt` | connect an existing repository (read-only) |
+| `init` | create an empty `spec.json` |
+| `goal` | set the aim, the scope and the owner |
+| `add` | declare a claim with scope, falsifier, verifier and control |
+| `run` | execute verifiers and controls, bind evidence; `--changed` is the everyday gate, `--all` includes dormant claims |
+| `map` | show the computed map; `--json` returns it as JSON |
+| `next` | name one next action |
+| `context` | print the bounded task context with the definition delta of each claim |
+| `doctor` | check the setup and name the exact repairs, without changing anything |
+| `install` | update only the marked block of `AGENTS.md` |
+| `record` | record a human review that was actually performed |
+| `review-decision` | revise a recorded human decision about a claim |
+| `review-source` | review the changed source of a claim |
+| `waive` | record a time-limited risk acceptance with a recovery action |
+| `authorize` | record an authorization for a protected transition |
+| `approve` | approve the commands an agent may execute |
+| `re-evaluate` | recompute verdicts from current evidence |
+| `import-adr` | import an ADR as a claim source (read-only) |
+| `import-junit` | parse a JUnit XML report and print exact test and failure counts |
+| `archive` | remove an accepted claim from the active map without deleting history |
+| `dormant` / `activate` | move a claim out of the ordinary gate and back |
+| `bundle` | export claims and evidence, or import them into another clone |
+| `amend` | edit the named fields of a claim with an owner and a reason |
+| `compact` | turn the page of the evidence journal, keeping the newest record of every binding |
+| `migrate` | move a project of the previous format version to this one |
+| `mcp` | JSON-RPC over stdio for agents |
+
+`mathc help COMMAND` shows the exact reference of each verb.
 
 ## Sources and human decisions
 
@@ -142,6 +214,8 @@ clears the waiver and does not rewrite the source.
 
 - `record` records a human review that was actually performed, for a declared
   `review:AUTHORITY`.
+- `review-decision` revises a recorded human decision; the previous decision
+  stays in the journal.
 - `waive` records a time-limited risk acceptance; it is not a `pass` and not
   a coverage of a `fail`.
 - `authorize` records an authorization for a protected transition in
@@ -149,8 +223,8 @@ clears the waiver and does not rewrite the source.
 - `approve` approves the commands an agent may execute in the project.
 - These commands keep a journal of decisions; they do not authenticate
   identity.
-- `install` updates only the marked block of `AGENTS.md`; `doctor` checks
-  the setup without fixing anything.
+- `install` updates only the marked block of `AGENTS.md`; `doctor` reads the
+  project and names the exact alignment actions without fixing anything.
 
 ### Agent command approval
 
@@ -184,8 +258,9 @@ each command — who approved it, when, why and its digest. A refusal contains
 
 Utility is measured separately from working order. The measurement contract
 is [docs/UTILITY-MEASUREMENT.md](docs/UTILITY-MEASUREMENT.md); the executable
-pilot kit is `docs/measurements/pilot-kit.sh`. Until a preregistered external
-comparison, the honest state is `not measured`.
+pilot kit is `docs/measurements/pilot-kit.sh`. The live state of the
+measurements is on the
+[measurements page of the site](https://11111000000.github.io/math-coding/measurements.html).
 
 Exit codes: `0` — green or a successful action, `1` — red or a protected
 refusal, `2` — an invocation error, `3` — unknown/vacant, `4` — the run was
@@ -204,41 +279,12 @@ dune runtest --root . --force
 ```
 
 Packages: `nix build .#default`, `nix build .#stand`, `nix build .#portable`.
-Delivery checks:
+Delivery checks: `sh test/package_smoke.sh`, `sh test/agent_onboarding.sh`.
 
-```sh
-sh test/package_smoke.sh
-sh test/package_smoke.sh portable
-sh test/agent_onboarding.sh
-```
-
-The dev shell comes from the binary cache: the full `nodejs` is forbidden as
-a substitute and builds from source for twenty minutes, so the shell carries
-`nodejs-slim_22` with `npm` and `corepack`. On entering the shell,
-`scripts/keep-dev-shell.sh` leaves an environment root in
-`~/.cache/nix/roots/math-coding-dev` — without administrator rights — and the
-garbage collector no longer takes the toolchain. Check:
-`sh test/dev_shell_smoke.sh`.
-
-The packages of the two JavaScript projects are prepared once per job, in the
-tree of the job. The console check runs in a copy of the tree, and the copy
-carries no packages: before, every copy installed them anew and paid for the
-network separately. The copy takes the ready packages from there
-(`MATHC_CONSOLE_PLUGIN_DEPS`, `MATHC_CONSOLE_PAGE_DEPS` — the path to the
-prepared package tree), and without a prepared tree the rule installs the
-packages itself. The rule's check: `sh test/console_deps.sh`.
-
-Packages are not put into the store: the store cache of the gate is read and
-written on every run, and 460 MB of packages in it eat more time than the
-copies save. The npm cache already carries the downloads.
-
-The Nix builder cannot reach the registry: it has no resolver of its own,
-and a build without chroot is rejected when the sandbox is strict (that is
-how the runner of the gate is set up). Therefore the job installs the
-packages, not the derivation.
-
-`agent_onboarding.sh` uses `MATHC` and `MATHC_STAND`; the exact command is
-shown by the self-run claim `external-onboarding` in `spec.json`.
+The environment notes of the repository — why the dev shell carries
+`nodejs-slim`, how the packages of the two JavaScript projects are prepared
+once per job, and what the Nix builder cannot reach — live in
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (Russian).
 
 The site is generated from the source pages, the specification and the live
 map:
@@ -252,12 +298,18 @@ sh site/check.sh
 
 ## Current status
 
-Unit, integration, package and onboarding checks verify the implementation,
-but do not prove a growth of development efficiency. The external three-arm
-comparison — regular work, the checklist and the full protocol — has not been
-run yet. Its self-contained protocol is in
-`docs/measurements/BENCHMARK-PROTOCOL.md`.
+The live state of the measurements — what has been observed, what remains
+unmeasured, and where the external comparison stands — lives on the
+[measurements page of the site](https://11111000000.github.io/math-coding/measurements.html),
+not in this section: a frozen copy of a moving status lies, and the page is
+the source that moves.
 
-The full dependency graph of ADRs remains separate work. Evidence is local
-and does not enter Git; in a fresh clone the checks run anew, unless carried
-over explicitly via `mathc bundle`.
+Stable facts: unit, integration, package and onboarding checks verify the
+implementation, but do not prove a growth of development efficiency. Evidence
+is local and does not enter Git; in a fresh clone the checks run anew, unless
+carried over explicitly via `mathc bundle`. The full dependency graph of ADRs
+remains separate work.
+
+## License
+
+[MIT](LICENSE) © 2026 Peter
