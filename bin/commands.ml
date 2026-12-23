@@ -222,6 +222,13 @@ let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
        in
        if json then prerr_endline ("mathc: " ^ message) else print_endline ("mathc: " ^ message));
   let files = match Git.repository_files root with Error error -> fail Exit_code.internal_failure error | Ok files -> files in
+  (* The copies of the claims are written before the first check observes
+     anything, and the disk of those copies is the machine's: a run that
+     does not fit is refused with the named numbers at the door, instead of
+     spending the whole battery on an ENOSPC that binds no observation. *)
+  (match Workers.check_disk_room ~workers ~root with
+   | Ok () -> ()
+   | Error message -> fail Exit_code.usage message);
   (* A partial run takes the claims whose evidence no longer holds. The
      selection is made before the run: the state of a claim is the state of
      the evidence that is in the journal now. *)

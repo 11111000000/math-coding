@@ -14,6 +14,19 @@ val max_workers : int
 
 val read_budget : unit -> (int, string) result
 
+(* The space in MiB the machine wants kept free behind the copies of the
+   run: MATHC_MIN_FREE_MB, 0 when the machine names nothing. *)
+val read_min_free_mb : unit -> (int, string) result
+
+(* Ok when the disk fits the copies of the tree at this worker count plus
+   the machine's reserve; Error names the numbers when it does not. *)
+val disk_room :
+  workers:int -> tree_bytes:int64 -> free_bytes:int64 -> min_free_mb:int ->
+  (unit, string) result
+
+(* The check a run makes at its door, over the real tree and the real disk. *)
+val check_disk_room : workers:int -> root:string -> (unit, string) result
+
 val run :
   workers:int -> stop:bool ref -> limit:float -> started:float ->
   claim list -> (int -> Run_log.priced_claim) -> Run_log.priced_claim list

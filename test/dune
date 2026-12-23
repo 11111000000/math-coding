@@ -229,3 +229,8 @@
  (modules environment)
  (libraries mathc_test_helpers mathcoding_adapter)
  (deps %{exe:../bin/mathc.exe}))
+
+(test
+ (name disk_budget)
+ (modules disk_budget)
+ (libraries mathc_test_helpers mathc_protocol mathcoding_adapter))

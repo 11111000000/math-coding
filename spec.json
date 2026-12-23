@@ -1276,6 +1276,31 @@
       "register": "fact",
       "control": "sed -i 's/None -> spec.environment/None -> None/' lib/domain.ml",
       "waiver": null
+    },
+    {
+      "id": "the-run-refuses-a-starved-disk",
+      "text": "run reads the weight of the tree and the free space of the disk of its copies before the first claim executes, and refuses at the door with named numbers when the space is below the copies plus the reserve the machine names through MATHC_MIN_FREE_MB",
+      "scope": [
+        "bin/workers.ml", "bin/workers.mli", "bin/commands.ml", "AXIOMS.md",
+        "docs/decisions/2026-12-23-disk-budget.md", "test/disk_budget.ml",
+        "test/dune"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/disk_budget.exe test/environment.exe test/cli.exe"
+        }
+      ],
+      "falsifier": "a run spends the whole battery on an ENOSPC that binds no observation, or the reserve the machine names is ignored",
+      "register": "fact",
+      "control": "sed -i 's/if Int64.compare free_bytes total >= 0 then Ok ()/if true then Ok ()/' bin/workers.ml",
+      "waiver": null
     }
   ]
 }
