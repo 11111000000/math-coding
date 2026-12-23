@@ -1199,6 +1199,31 @@
       "control": "sed -i 's/id = \"freshness.batch\"/id = \"broken.batch\"/' bin/hints.ml",
       "waiver": null,
       "environment": "nix develop -c"
+    },
+    {
+      "id": "the-clone-falls-back-to-a-copy",
+      "text": "a tree whose objects cannot be lent as links still gets its isolated copy: the failed linked clone is swept away and retried with copied objects, and a tree no clone can build is an infrastructure error that never runs a check",
+      "scope": [
+        "adapter/isolated_run.ml", "test/copy_clone_fallback.ml",
+        "test/dune", "AXIOMS.md",
+        "docs/decisions/2026-12-23-clone-fallback.md"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/copy_clone_fallback.exe test/copy_env.exe test/subject_digest.exe"
+        }
+      ],
+      "falsifier": "a check runs on a copy that was never built, or a filesystem that cannot lend links makes every claim infrastructure-error",
+      "register": "fact",
+      "control": "sed -i 's/if fallback.code = 0 then Ok fallback/if true then Ok fallback/' adapter/isolated_run.ml",
+      "waiver": null
     }
   ]
 }

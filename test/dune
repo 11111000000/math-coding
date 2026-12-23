@@ -213,3 +213,8 @@
  (modules parallel_claims)
  (libraries mathc_test_helpers mathcoding_adapter)
  (deps %{exe:../bin/mathc.exe}))
+
+(test
+ (name copy_clone_fallback)
+ (modules copy_clone_fallback)
+ (libraries mathc_test_helpers mathcoding_adapter))

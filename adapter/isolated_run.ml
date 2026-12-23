@@ -64,17 +64,39 @@ let with_copy root f =
                  of the isolation. Git lends the objects as links, never writes
                  into an object that exists and never prunes an object that is
                  lent, so the copy keeps the whole history, the objects it adds
-                 are its own, and the tree keeps its own store. A filesystem
-                 that cannot lend a link falls back to a copy of its own: the
-                 copy is then slower, never different. *)
+                 are its own, and the tree keeps its own store.
+
+                 A filesystem that cannot lend a link does not get the copy
+                 it was promised: git dies on EXDEV instead of falling back
+                 (the field met that filesystem on 2026-12-23, where every
+                 claim of a worktree answered infrastructure-error). The
+                 failed linked clone is swept away and tried once more with
+                 --no-hardlinks: git then copies the objects it cannot lend.
+                 The second clone is slower, never different. *)
               let clone = Process.run ~timeout:60.0 ~root
                 (Printf.sprintf "git clone --local --no-checkout %s %s"
                    (Filename.quote root) (Filename.quote checkout)) in
-              if clone.code <> 0 then Error ("cannot clone the control tree: " ^ clone.stderr)
-              else
-                let checkout_result = Process.run ~timeout:30.0 ~root:checkout "git checkout --detach HEAD" in
-                if checkout_result.code <> 0 then Error ("cannot check out the control tree: " ^ checkout_result.stderr)
-                else Ok ()
+              let* cloned =
+                if clone.code = 0 then Ok clone
+                else (
+                  Io.remove_tree checkout;
+                  Unix.mkdir checkout 0o700;
+                  let fallback =
+                    Process.run ~timeout:300.0 ~root
+                      (Printf.sprintf
+                         "git clone --local --no-hardlinks --no-checkout %s %s"
+                         (Filename.quote root) (Filename.quote checkout))
+                  in
+                  if fallback.code = 0 then Ok fallback
+                  else
+                    Error
+                      (Printf.sprintf
+                        "cannot clone the control tree: %s (a linked clone failed first: %s)"
+                        fallback.stderr clone.stderr))
+              in
+              let checkout_result = Process.run ~timeout:30.0 ~root:checkout "git checkout --detach HEAD" in
+              if checkout_result.code <> 0 then Error ("cannot check out the control tree: " ^ checkout_result.stderr)
+              else Ok ()
           | None ->
               let initialized = Process.run ~timeout:10.0 ~root:checkout "git init -q" in
               if initialized.code <> 0 then Error ("cannot initialize the control tree: " ^ initialized.stderr)
