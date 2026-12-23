@@ -1301,6 +1301,31 @@
       "register": "fact",
       "control": "sed -i 's/if Int64.compare free_bytes total >= 0 then Ok ()/if true then Ok ()/' bin/workers.ml",
       "waiver": null
+    },
+    {
+      "id": "not-run-names-the-environment-declaration",
+      "text": "a check whose tool is missing answers not-run, and the map and the run name the declaration that closes it: declare the environment the check needs (mathc environment ENV); the classification of exit codes does not move",
+      "scope": [
+        "bin/hints.ml", "bin/next_action.ml", "bin/execution.ml",
+        "test/hints.ml", "test/environment.ml",
+        "docs/decisions/2026-12-23-not-run-hints.md"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/hints.exe test/environment.exe test/cli.exe"
+        }
+      ],
+      "falsifier": "a not-run claim hides behind a bare could-not-start, or exit 126/127 is reported as a refutation",
+      "register": "fact",
+      "control": "sed -i 's/declare the environment the check needs (mathc environment ENV)//' bin/next_action.ml",
+      "waiver": null
     }
   ]
 }

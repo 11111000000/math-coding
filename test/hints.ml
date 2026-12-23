@@ -45,6 +45,35 @@ let () =
   (match find hints "evidence-trail.damaged" with
    | Some hint -> check "damaged trail is an action hint" (hint.severity = "action")
    | None -> failwith "the damaged trail hint is missing");
+  let infrastructure =
+    [ state "blocked" Inconclusive Why_not_run; state "halted" Inconclusive Why_infrastructure_error ]
+  in
+  let hints =
+    Hints.of_context
+      ~states:infrastructure
+      ~damaged:[]
+      ~uncovered:[]
+      ~stale_waiver_ids:[]
+      ~high_risk:[]
+      ~claim_budget:50
+      ~claim_excess:0
+      ~definition_changes:[]
+  in
+  (match find hints "infrastructure.blocked" with
+   | Some hint ->
+       check "the not-run cause names the missing tool"
+         (hint.cause = "the check could not start: the tool it calls is missing where the check runs");
+       check "the not-run hint closes with the environment declaration"
+         (hint.closure = "declare the environment the check needs (mathc environment ENV, or --environment on the claim), then re-run the declared check");
+       check "the not-run hint names where to read" (hint.command = Some "mathc help environment")
+   | None -> failwith "the not-run hint is missing");
+  (match find hints "infrastructure.halted" with
+   | Some hint ->
+       check "the infrastructure hint keeps its own cause"
+         (hint.cause = "the check was stopped by infrastructure");
+       check "the infrastructure hint closes with the environment declaration"
+         (hint.closure = "declare the environment the check needs (mathc environment ENV, or --environment on the claim), then re-run the declared check")
+   | None -> failwith "the infrastructure hint is missing");
   (match Hints.to_json hints with
    | `List values -> check "hints serialize as JSON objects" (values <> [])
    | _ -> failwith "hints did not serialize as a list");
