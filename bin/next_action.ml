@@ -97,7 +97,10 @@ let next_of_reason (item : Evaluation.evaluated_state) =
   | Why_not_run ->
       (match human with
        | Some action -> "next: a human review settles " ^ item.id ^ ": " ^ action
-       | None -> "next: the check for " ^ item.id ^ " could not start" ^ checks_words item)
+       | None ->
+           "next: the check for " ^ item.id
+           ^ " could not start; declare the environment the check needs (mathc environment ENV)"
+           ^ checks_words item)
   | Why_infrastructure_error ->
       (match human with
        | Some action -> "next: a human review settles " ^ item.id ^ ": " ^ action
@@ -163,7 +166,12 @@ let next_of_states (states : Evaluation.evaluated_state list) uncovered damaged
          | None -> "")
   | [], [], item :: _, _, _, _, _, _, _ -> next_of_refutation item
   | [], [], [], item :: _, _, _, _, _, _ ->
-      "next: close the high-risk claim " ^ item.id ^ checks_words item
+      "next: close the high-risk claim " ^ item.id
+      ^ (match item.reason with
+         | Why_not_run ->
+             "; declare the environment the check needs (mathc environment ENV)"
+         | _ -> "")
+      ^ checks_words item
   | [], [], [], [], excess, _, _, _, _ when excess > 0 ->
       Printf.sprintf
         "next: freeze %d accepted claim(s) with mathc dormant, archive them, or split this change; active claims exceed the budget of %d"
