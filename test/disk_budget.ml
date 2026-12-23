@@ -41,6 +41,17 @@ let () =
   print_endline "disk-budget-estimate: PASS"
 
 let () =
+  match
+    Workers.disk_room ~workers:2 ~tree_bytes:1_048_576L
+      ~artifact_bytes:1_048_576L ~free_bytes:4_000_000L ~min_free_mb:0
+  with
+  | Ok () -> failwith "the artifact weight was left out of the budget"
+  | Error error ->
+      check "the estimate names tree plus artifact"
+        (contains error "the run needs 4 MiB");
+  print_endline "disk-budget-artifact: PASS"
+
+let () =
   let previous = Sys.getenv_opt "MATHC_MIN_FREE_MB" in
   let restore () =
     match previous with
