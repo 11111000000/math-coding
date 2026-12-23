@@ -21,12 +21,12 @@
         "kind": "madr",
         "path": "AXIOMS.md",
         "section": null,
-        "digest": "3ff821890f4f9f90331e949d08eaab6b711ab67e9fcf8d1e8fca1808505f5191",
+        "digest": "6564f4472fdfe1832ee6a3b508de25c1f5759bc9fd196cec0487ebc5942f6c7a",
         "review": {
           "by": "owner",
-          "reason": "AXIOMS gained observations 46 and 47 with the release; laws verifier and negative control rechecked",
-          "at": 1796907505,
-          "previous_digest": "84da305b6ee6ed8606240058a350b6cbbeca44448ed98c5f549236e57d4cc481"
+          "reason": "AXIOMS gained the typed-artifact rules; verdict and freshness laws rechecked on the branch",
+          "at": 1798065245,
+          "previous_digest": "3ff821890f4f9f90331e949d08eaab6b711ab67e9fcf8d1e8fca1808505f5191"
         }
       },
       "owner": "owner",
@@ -1294,7 +1294,7 @@
       "requirements": [
         {
           "kind": "verifier",
-          "spec": "nix develop -c dune runtest --root . --force test/disk_budget.exe test/environment.exe test/cli.exe"
+          "spec": "nix develop -c sh -c 'dune build --root . && dune runtest --root . --force test/disk_budget.exe test/environment.exe test/cli.exe'"
         }
       ],
       "falsifier": "a run spends the whole battery on an ENOSPC that binds no observation, or the reserve the machine names is ignored",
@@ -1398,7 +1398,7 @@
       "requirements": [
         {
           "kind": "verifier",
-          "spec": "nix develop -c dune runtest --root . --force test/disk_budget.exe"
+          "spec": "nix develop -c sh -c 'dune build --root . && dune runtest --root . --force test/disk_budget.exe'"
         }
       ],
       "falsifier": "the disk estimate ignores an artifact large enough to make the copies fail, or the reserve is ignored",
