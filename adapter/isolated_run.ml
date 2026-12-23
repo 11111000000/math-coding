@@ -1,4 +1,4 @@
-let with_copy root f =
+let with_copy ?(scope = []) ?(subject = None) root f =
   let ( let* ) result next = match result with Ok value -> next value | Error error -> Error error in
   try
     Io.with_temp_dir (fun directory ->
@@ -159,6 +159,55 @@ let with_copy root f =
         if Sys.file_exists source_math then
           Io.copy_tree source_math (Filename.concat checkout ".math");
         let staged = Process.run ~timeout:30.0 ~root:checkout "git add -A -- ." in
-        if staged.code <> 0 then Error ("cannot snapshot the control tree: " ^ staged.stderr)
-        else Ok (f ~env:copy_env checkout))
+        let* () =
+          if staged.code <> 0 then Error ("cannot snapshot the control tree: " ^ staged.stderr)
+          else (
+            (* A copy that is about to carry a check describes the subject, or
+               it describes nothing. A sweep of a dead run, a full disk or a
+               filesystem that lost a write can leave the checkout shorter
+               than the tree, and a check on that copy would bind its
+               observation to the digest of a subject it never saw. The size
+               of every repository file is read back, and the digest of the
+               scope the evidence binds to is read back with it; a copy that
+               disagrees is refused before the check starts - an
+               infrastructure error, never an observation of the claim. *)
+            let size_error file =
+              let source = Filename.concat root file in
+              let destination = Filename.concat checkout file in
+              match Unix.stat source, Unix.stat destination with
+              | exception Unix.Unix_error (error, _, _) ->
+                  Some
+                    (Printf.sprintf "cannot read the copy: %s: %s" file
+                       (Unix.error_message error))
+              | source_stat, destination_stat ->
+                  if source_stat.Unix.st_size <> destination_stat.Unix.st_size then
+                    Some
+                      (Printf.sprintf
+                         "the copy truncated %s: the tree carries %d bytes, the copy carries %d"
+                         file source_stat.Unix.st_size destination_stat.Unix.st_size)
+                  else None
+            in
+            let errors =
+              List.rev
+                (List.fold_left
+                   (fun acc file ->
+                     match size_error file with Some error -> error :: acc | None -> acc)
+                   [] files)
+            in
+            match errors with
+            | error :: more -> Error (String.concat "; " (error :: more))
+            | [] -> (
+                match subject, scope with
+                | Some expected, _ :: _ -> (
+                    match Git.digest_of_scope ~files checkout ~scope with
+                    | Some digest when digest = expected -> Ok ()
+                    | Some digest ->
+                        Error
+                          (Printf.sprintf
+                             "the copy describes another subject: the tree says %s, the copy says %s"
+                             expected digest)
+                    | None -> Error "the copy cannot describe the subject of the claim")
+                | Some _, [] | None, _ -> Ok ()))
+        in
+        Ok (f ~env:copy_env checkout))
   with exn -> Error (Printexc.to_string exn)

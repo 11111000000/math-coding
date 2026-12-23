@@ -1326,6 +1326,32 @@
       "register": "fact",
       "control": "sed -i 's/declare the environment the check needs (mathc environment ENV)//' bin/next_action.ml",
       "waiver": null
+    },
+    {
+      "id": "the-copy-matches-its-subject",
+      "text": "the isolated copy is read back before a check runs: the size of every repository file matches the tree, and a copy whose scope digest differs from the subject is refused as an infrastructure error that never executes the check",
+      "scope": [
+        "adapter/isolated_run.ml", "adapter/isolated_run.mli",
+        "bin/execution.ml", "AXIOMS.md",
+        "docs/decisions/2026-12-23-copy-verification.md",
+        "test/copy_verification.ml", "test/dune"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/copy_verification.exe test/copy_env.exe test/subject_digest.exe"
+        }
+      ],
+      "falsifier": "a check observes a subject through a copy that lost a file or carries different bytes than the tree",
+      "register": "fact",
+      "control": "sed -i 's/st_size <> destination_stat.Unix.st_size/false/' adapter/isolated_run.ml",
+      "waiver": null
     }
   ]
 }
