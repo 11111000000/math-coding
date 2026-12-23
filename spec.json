@@ -1249,6 +1249,33 @@
       "register": "fact",
       "control": "sed -i 's/git diff --name-only -z HEAD/git diff --name-only -z HEAD --broken-flag/' adapter/git.ml",
       "waiver": null
+    },
+    {
+      "id": "the-environment-has-a-verb",
+      "text": "the specification names its environment through a verb: mathc environment ENV sets the prefix every verifier and control of the project runs under unless a claim names its own, replacing it needs a reason, and the empty value and the line break are refused",
+      "scope": [
+        "bin/cli.ml", "bin/environment.ml", "bin/environment.mli",
+        "bin/command_help.ml", "bin/agent_page.ml", "bin/dune",
+        "lib/domain.ml", "AXIOMS.md",
+        "docs/decisions/2026-12-23-environment-verb.md",
+        "test/agents_entry.ml", "test/environment.ml", "test/dune"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/environment.exe test/cli.exe test/agents_entry.exe"
+        }
+      ],
+      "falsifier": "the environment of the specification never reaches a claim without its own, a claim with its own inherits the specification instead, or the verb accepts an empty value or a line break",
+      "register": "fact",
+      "control": "sed -i 's/None -> spec.environment/None -> None/' lib/domain.ml",
+      "waiver": null
     }
   ]
 }

@@ -24,7 +24,9 @@ let canon =
    not in bytes: the cost of the entry point is the tokens an agent reads, and
    a Cyrillic letter costs one token as much as one byte of a path. *)
 let max_lines = 100
-let max_chars = 3800
+(* The environment verb of 2026-12-23 grew the page to 3814 characters. The
+   bound keeps the room for one verb more, not for a page of prose. *)
+let max_chars = 3900
 
 (* The characters of the text: the bytes of a UTF-8 letter are a lead byte and
    continuation bytes, and only the lead byte is a character of its own. *)
