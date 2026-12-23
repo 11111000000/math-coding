@@ -58,7 +58,7 @@ let () =
                         scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None };
           claims = [ claim_with_environment "own" (Some "env MATHC_STAND_ENV=inside") (probe "marker-own");
                      claim_with_environment "bare" None (probe "marker-bare") ];
-          environment = None }
+          environment = None; copy_excludes = None }
       in
       write root "spec.json" (Yojson.Safe.pretty_to_string (Spec.to_json spec));
       let stand = Filename.concat (Filename.dirname Sys.executable_name) "../bin/stand.exe" in
@@ -89,7 +89,7 @@ let () =
         { goal = Some { text = "the arms of the measurement have to finish";
                         scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None };
           claims = [ claim_with_environment "slow" None "sleep 3; grep -q expected subject.txt" ];
-          environment = None }
+          environment = None; copy_excludes = None }
       in
       write root "spec.json" (Yojson.Safe.pretty_to_string (Spec.to_json spec));
       let stand = Filename.concat (Filename.dirname Sys.executable_name) "../bin/stand.exe" in
@@ -143,7 +143,7 @@ let () =
           claims = [ alternatives "one"
                        "echo first >> marker-first; grep -q expected subject.txt"
                        "echo second >> marker-second; grep -q expected subject.txt" ];
-          environment = None }
+          environment = None; copy_excludes = None }
       in
       write root "spec.json" (Yojson.Safe.pretty_to_string (Spec.to_json spec));
       let result = measure_with_costs root in
@@ -187,7 +187,7 @@ let () =
           claims = [ { (alternatives "one" "test ! -f marker-flaky"
                           "echo second >> marker-second; grep -q expected subject.txt") with
                        control = None } ];
-          environment = None }
+          environment = None; copy_excludes = None }
       in
       write root "spec.json" (Yojson.Safe.pretty_to_string (Spec.to_json spec));
       let result = measure_with_costs root in

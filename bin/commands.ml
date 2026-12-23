@@ -19,7 +19,7 @@ let load root =
 let init root =
   if Sys.file_exists (Project.spec_path root) then fail Exit_code.usage "there is already a standing specification"
   else (
-    Project.save_spec root { goal = None; claims = []; environment = None };
+    Project.save_spec root { goal = None; claims = []; environment = None; copy_excludes = None };
     print_endline "the standing specification is created\nnext: state the aim (mathc goal TEXT SCOPE BY)";
     0)
 
@@ -271,7 +271,9 @@ let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
     let claim_started = Unix.gettimeofday () in
     List.iter
       (fun requirement ->
-        ignore (Execution.execute_requirement ~files ~quiet:json ~environment ~cancel:stop root claim emit_synced requirement))
+        ignore
+          (Execution.execute_requirement ~files ~quiet:json ~environment ~cancel:stop
+             ~copy_excludes:spec.copy_excludes root claim emit_synced requirement))
       claim.requirements;
     (* The price of the claim is measured around all of its work: the check,
        its negative control and the check once more. *)

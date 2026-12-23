@@ -1300,6 +1300,40 @@
       "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
+    },
+    {
+      "id": "the-copy-excludes-declared-artifacts",
+      "text": "the isolated copies never materialize the paths the specification excludes: a check on such a copy reads no excluded path, a scope that names one is refused with its name, and the codec refuses an entry that is not a relative project path",
+      "scope": [
+        "format/spec.ml", "lib/domain.ml", "adapter/isolated_run.ml",
+        "bin/execution.ml", "test/copy_excludes.ml", "test/style_bounds.sh",
+        "test/decision_records.sh", "AXIOMS.md",
+        "docs/decisions/2026-12-23-copy-excludes.md"
+      ],
+      "source": {
+        "kind": "madr",
+        "path": "docs/decisions/2026-12-23-copy-excludes.md",
+        "section": null,
+        "digest": "67207ae19f0b492f870fa0dda3ee286f68a94b46da687ea60d5dce0870dc7460",
+        "review": null
+      },
+      "owner": "owner",
+      "risk": "high",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/copy_excludes.exe test/spec_format.exe"
+        }
+      ],
+      "falsifier": "a copy carries an excluded path, a scope that names an excluded path runs, or the codec accepts an entry that is not a relative project path",
+      "register": "fact",
+      "control": "sed -i 's/if Sys.file_exists path then Io.remove_tree path/()/' adapter/isolated_run.ml",
+      "catches": null,
+      "control_twin": null,
+      "waiver": null
     }
   ]
 }

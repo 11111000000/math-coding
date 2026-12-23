@@ -3,7 +3,7 @@ open Helpers
 
 let write_spec root goal claims =
   write root "spec.json"
-    (Yojson.Safe.pretty_to_string (Spec.to_json { goal; claims; environment = None }))
+    (Yojson.Safe.pretty_to_string (Spec.to_json { goal; claims; environment = None; copy_excludes = None }))
 
 let unset_budget () =
   Unix.unsetenv "MATHC_GIT_LIMIT";

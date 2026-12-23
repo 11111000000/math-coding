@@ -306,12 +306,40 @@ let goal_of_json json =
    previous version are gone: the codec does not accept them. *)
 let version = 8
 
+(* The paths the isolated copies never materialize. The entries are project
+   paths or directory prefixes - relative, no traversal - and the codec
+   refuses anything else: a typo in an exclusion is a hole the copy would
+   carry silently. *)
+let copy_excludes_to_json = function
+  | None -> []
+  | Some excludes ->
+      [ "copy_excludes", `List (List.map (fun value -> `String value) excludes) ]
+
 let to_json spec =
   `Assoc
     ([ "schema_version", `Int version;
        "goal", (match spec.goal with None -> `Null | Some goal -> goal_to_json goal);
        "claims", `List (List.map claim_to_json spec.claims) ]
-     @ environment_to_json spec.environment)
+     @ environment_to_json spec.environment
+     @ copy_excludes_to_json spec.copy_excludes)
+
+let copy_excludes_of_json = function
+  | `Null -> Ok None
+  | `List values -> (
+      let rec collect acc = function
+        | [] -> Ok (List.rev acc)
+        | `String value :: rest ->
+            if valid_path value then collect (value :: acc) rest
+            else
+              Error
+                "copy_excludes entries must be relative project paths without traversal"
+        | _ -> Error "copy_excludes must be a list of paths"
+      in
+      match collect [] values with
+      | Error error -> Error error
+      | Ok [] -> Ok None
+      | Ok excludes -> Ok (Some excludes))
+  | _ -> Error "copy_excludes must be a list of paths"
 
 (* The version of a specification, read without reading the rest of it: the
    tool has to tell a project of the previous version from a broken one. *)
@@ -330,7 +358,9 @@ let version_of_string text =
   | json -> version_of_json json
 
 let parse_json json =
-  let* pairs = object_ "spec" [ "schema_version"; "goal"; "environment"; "claims" ] json in
+  let* pairs =
+    object_ "spec" [ "schema_version"; "goal"; "environment"; "claims"; "copy_excludes" ] json
+  in
   let* found = int "schema_version" pairs in
   let* () = if found = version then Ok () else Error ("unsupported schema_version " ^ string_of_int found) in
   let* goal =
@@ -339,13 +369,18 @@ let parse_json json =
     | Some json -> (match goal_of_json json with Ok goal -> Ok (Some goal) | Error error -> Error error)
   in
   let* environment = environment_of_json "environment" pairs in
+  let* copy_excludes =
+    match List.assoc_opt "copy_excludes" pairs with
+    | None | Some `Null -> Ok None
+    | Some json -> copy_excludes_of_json json
+  in
   let* claims =
     match List.assoc_opt "claims" pairs with
     | Some (`List items) -> collect claim_of_json items
     | Some _ -> Error "claims must be a list"
     | None -> Error "claims is required"
   in
-  Ok { goal; claims; environment }
+  Ok { goal; claims; environment; copy_excludes }
 
 let parse_string text =
   match Yojson.Safe.from_string text with

@@ -10,7 +10,7 @@ let update name change json =
   | _ -> json
 
 let () =
-  let spec = { goal = Some { text = "aim"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None }; claims = [ claim ]; environment = None } in
+  let spec = { goal = Some { text = "aim"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None }; claims = [ claim ]; environment = None; copy_excludes = None } in
   let text = Yojson.Safe.pretty_to_string (Spec.to_json spec) in
   (match Spec.parse_string text with
    | Ok parsed -> check "roundtrip preserves claim" (List.length parsed.claims = 1 && (List.hd parsed.claims).id = claim.id)

@@ -34,4 +34,5 @@ val cost_words : at_a_time:int -> Run_log.priced_claim list -> string
    the run may be asked to stop: the check in flight is stopped with it. *)
 val execute_requirement :
   ?files:string list -> ?quiet:bool -> environment:string option -> cancel:bool ref ->
+  ?copy_excludes:string list option ->
   string -> claim -> (evidence -> unit) -> requirement -> outcome

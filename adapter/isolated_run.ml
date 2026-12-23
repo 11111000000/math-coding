@@ -1,4 +1,4 @@
-let with_copy root f =
+let with_copy ?(copy_excludes = []) root f =
   let ( let* ) result next = match result with Ok value -> next value | Error error -> Error error in
   try
     Io.with_temp_dir (fun directory ->
@@ -82,15 +82,33 @@ let with_copy root f =
         in
         let* files = Git.repository_files root in
         let* previous_files = Git.repository_files checkout in
+        (* The checkout of HEAD wrote even what the project excludes: the
+           sweep takes those paths out of the copy before anything observes
+           them. The copy never carries them - a check that reads one fails
+           on the copy, and the original answers copy-failed, honestly. *)
+        List.iter
+          (fun prefix ->
+            let path = Filename.concat checkout prefix in
+            if Sys.file_exists path then Io.remove_tree path)
+          copy_excludes;
         List.iter
           (fun file ->
             if not (List.mem file files) then Sys.remove (Filename.concat checkout file))
           previous_files;
         List.iter
           (fun file ->
-            let destination = Filename.concat checkout file in
-            Io.mkdir_p (Filename.dirname destination);
-            Io.copy_file (Filename.concat root file) destination)
+            let excluded =
+              List.exists
+                (fun prefix ->
+                  prefix = file
+                  || (String.length file > String.length prefix
+                      && String.sub file 0 (String.length prefix) = prefix))
+                copy_excludes
+            in
+            if not excluded then (
+              let destination = Filename.concat checkout file in
+              Io.mkdir_p (Filename.dirname destination);
+              Io.copy_file (Filename.concat root file) destination))
           files;
         (* The copy carries the mode the repository declares. A checkout and
            a merge write the files with the mode of the index, and the digest

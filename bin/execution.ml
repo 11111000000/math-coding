@@ -90,11 +90,38 @@ let interrupted_result : Domain.outcome * string option = (Inconclusive, None)
 
    A check that was stopped is not an observation: the claim keeps the
    observation it had, and the run says that it was stopped. *)
-let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel root claim emit requirement : Domain.outcome =
+let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel ?(copy_excludes = None) root (claim : Domain.claim) emit requirement : Domain.outcome =
+  (* The project may exclude paths from its copies, and this scope may name
+     one of them: a check on such a copy would read a subject that was never
+     there. The claim is refused with its name - narrow the scope or drop
+     the exclusion, never a verdict about the subject. *)
+  let excluded_scope_file =
+    match copy_excludes with
+    | Some excludes when excludes <> [] ->
+        List.find_opt
+          (fun file ->
+            List.exists
+              (fun prefix ->
+                prefix = file
+                || (String.length file > String.length prefix
+                    && String.sub file 0 (String.length prefix) = prefix))
+              excludes)
+          claim.scope
+    | _ -> None
+  in
   match requirement with
   | Review { authority; _ } ->
       if not quiet then Printf.printf "%s: review by %s is not the method's to do\n" claim.id authority;
       Inconclusive
+  | Verifier command when excluded_scope_file <> None -> (
+      let path = Option.value excluded_scope_file ~default:"" in
+      if not quiet then
+        Printf.printf
+          "%s: the copy excludes %s the scope names; narrow the scope or drop the exclusion\n"
+          claim.id path;
+      let evidence = evidence_for ?files root claim requirement command Not_run None in
+      emit evidence;
+      Not_run)
   | Verifier command -> (
       match Git.digest_of_scope ?files root ~scope:claim.scope with
       | None ->
@@ -118,7 +145,11 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel root claim emi
           (* `None` is a check that was stopped: it is not an observation, and
              the claim keeps the observation it had. *)
           let observed : (Domain.outcome * string option * string option) option =
-            match Isolated_run.with_copy root (fun ~env copy ->
+            match
+              Isolated_run.with_copy
+                ~copy_excludes:(Option.value copy_excludes ~default:[])
+                root
+                (fun ~env copy ->
               let run_in_copy ~timeout command' =
                 Process.run ~timeout ~cancel ~env ~root:copy
                   (command_in_environment environment command')
@@ -234,5 +265,5 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel root claim emi
    at a certain point: the alternatives of a claim stop at the first confirmed
    one, the conjunction stops at the first rejected one and goes on after an
    inconclusive or a failed start, so that a later rejection is not lost. *)
-let execute_requirement ?files ?(quiet = false) ~environment ~cancel root claim emit requirement : Domain.outcome =
-  Requirements.run ~leaf:(execute_leaf ?files ~quiet ~environment ~cancel root claim emit) requirement
+let execute_requirement ?files ?(quiet = false) ~environment ~cancel ?(copy_excludes = None) root claim emit requirement : Domain.outcome =
+  Requirements.run ~leaf:(execute_leaf ?files ~quiet ~environment ~cancel ~copy_excludes root claim emit) requirement
