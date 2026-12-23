@@ -223,3 +223,9 @@
  (name copy_skip)
  (modules copy_skip)
  (libraries mathc_test_helpers mathcoding_adapter))
+
+(test
+ (name environment)
+ (modules environment)
+ (libraries mathc_test_helpers mathcoding_adapter)
+ (deps %{exe:../bin/mathc.exe}))
