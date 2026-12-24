@@ -12,7 +12,7 @@ let ( let* ) result next = match result with Ok value -> next value | Error erro
 
 let fail code message = Printf.eprintf "mathc: %s\n" message; exit code
 
-let run ~root ~id ~text ~scope ~requirements ~control ~environment ~risk ~risks ~by ~reason =
+let run ~root ~id ~text ~scope ~requirements ~control ~artifact ~environment ~risk ~risks ~by ~reason =
   let spec =
     match Project.load_spec root with
     | Ok spec -> spec
@@ -28,7 +28,7 @@ let run ~root ~id ~text ~scope ~requirements ~control ~environment ~risk ~risks 
       if by = "" || reason = "" then fail Exit_code.usage "amend needs --by and --reason";
       let named =
         [ Option.is_some text; Option.is_some scope; Option.is_some requirements;
-          Option.is_some control; Option.is_some environment; Option.is_some risk;
+          Option.is_some control; Option.is_some artifact; Option.is_some environment; Option.is_some risk;
           Option.is_some risks ]
         |> List.exists Fun.id
       in
@@ -76,6 +76,15 @@ let run ~root ~id ~text ~scope ~requirements ~control ~environment ~risk ~risks 
              | Error error -> fail Exit_code.usage error)
       in
       let new_risk = Option.bind risk risk_of_string in
+      let artifact =
+        match artifact with
+        | None -> claim.artifact
+        | Some "" -> None
+        | Some road -> (
+            match Artifact.digest_of_path road with
+            | Error error -> fail Exit_code.usage error
+            | Ok digest -> Some { path = road; digest })
+      in
       let amended =
         { claim with
           text = Option.value ~default:claim.text text;
@@ -83,6 +92,7 @@ let run ~root ~id ~text ~scope ~requirements ~control ~environment ~risk ~risks 
           requirements = Option.value ~default:claim.requirements parsed_requirements;
           control = Option.map (fun value -> if value = "" then None else Some value) control
                     |> Option.value ~default:claim.control;
+          artifact;
           environment = Option.map (fun value -> if value = "" then None else Some value) environment
                         |> Option.value ~default:claim.environment;
           risk = Option.value ~default:claim.risk new_risk;

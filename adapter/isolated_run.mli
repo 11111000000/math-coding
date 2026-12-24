@@ -4,7 +4,9 @@
    that disagrees is an infrastructure error and never executes the check. *)
 val with_copy :
   ?scope:string list ->
+  ?scope_subject:string option ->
   ?subject:string option ->
+  ?artifact:Domain.artifact option ->
   string ->
   (env:(string * string) list -> string -> 'a) ->
   ('a, string) result

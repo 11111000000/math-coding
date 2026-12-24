@@ -33,6 +33,8 @@ type source_ref = {
 
 type register = Fact | Hypothesis | Judgment | Undeclared
 
+type artifact = { path : string; digest : string }
+
 type lifecycle = Active | Dormant | Archived
 
 type requirement =
@@ -66,6 +68,7 @@ type claim = {
   register : register;
   control : string option;
   waiver : waiver option;
+  artifact : artifact option;
   environment : string option;
 }
 

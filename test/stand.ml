@@ -38,7 +38,7 @@ let claim_with_environment id environment command =
     risks = [];
     requirements = [ Verifier command ];
     falsifier = "the subject is not expected"; register = Fact;
-    control = None; waiver = None; environment }
+    control = None; waiver = None; artifact = None; environment }
 
 let written_lines path =
   if not (Sys.file_exists path) then 0
@@ -124,7 +124,7 @@ let alternatives id first second =
     risks = [];
     requirements = [ Any [ Verifier first; Verifier second ] ];
     falsifier = "the subject is not expected"; register = Fact;
-    control = Some "printf broken > subject.txt"; waiver = None; environment = None }
+    control = Some "printf broken > subject.txt"; waiver = None; artifact = None; environment = None }
 
 let measure_with_costs root =
   let stand = Filename.concat (Filename.dirname Sys.executable_name) "../bin/stand.exe" in

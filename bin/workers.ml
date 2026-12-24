@@ -87,8 +87,9 @@ let free_bytes_of path =
    the reserve is the machine's - a refusal names both numbers instead of
    spending the whole battery on an ENOSPC that binds no observation (the
    field saw that on 2026-12-23, twice). *)
-let disk_room ~workers ~tree_bytes ~free_bytes ~min_free_mb =
-  let needed = Int64.mul (Int64.of_int workers) tree_bytes in
+let disk_room ~workers ~tree_bytes ~artifact_bytes ~free_bytes ~min_free_mb =
+  let tree = Int64.add tree_bytes artifact_bytes in
+  let needed = Int64.mul (Int64.of_int workers) tree in
   let reserve = Int64.mul (Int64.of_int min_free_mb) 1048576L in
   let total = Int64.add needed reserve in
   if Int64.compare free_bytes total >= 0 then Ok ()
@@ -98,7 +99,7 @@ let disk_room ~workers ~tree_bytes ~free_bytes ~min_free_mb =
          "the run needs %Ld MiB on the disk of its copies (up to %d copies of a %Ld MiB tree) and keeps %Ld MiB free behind them; the disk carries %Ld MiB free: free space or name fewer workers (MATHC_WORKERS)"
          (Int64.div total 1048576L)
          workers
-         (Int64.div tree_bytes 1048576L)
+         (Int64.div tree 1048576L)
          (Int64.div reserve 1048576L)
          (Int64.div free_bytes 1048576L))
 
@@ -106,7 +107,7 @@ let disk_room ~workers ~tree_bytes ~free_bytes ~min_free_mb =
    much the disk carries, what the machine keeps free. A tree file that
    vanishes between the listing and the weighing is skipped - the estimate
    tolerates, the refusal never guesses. *)
-let check_disk_room ~workers ~root =
+let check_disk_room ~artifact_bytes ~workers ~root =
   match Git.repository_files root with
   | Error error -> Error error
   | Ok files -> (
@@ -123,7 +124,8 @@ let check_disk_room ~workers ~root =
       | Ok min_free_mb -> (
           match free_bytes_of (Filename.get_temp_dir_name ()) with
           | Error error -> Error error
-          | Ok free_bytes -> disk_room ~workers ~tree_bytes ~free_bytes ~min_free_mb))
+          | Ok free_bytes ->
+              disk_room ~workers ~tree_bytes ~artifact_bytes ~free_bytes ~min_free_mb))
 
 (* The queue hands every claim to one worker, once. The run stops between
    the claims when it is asked to or when its own limit is reached; the

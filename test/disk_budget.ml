@@ -10,6 +10,7 @@ let () =
   check "a run that fits starts"
     (match
        Workers.disk_room ~workers:2 ~tree_bytes:1_000_000_000L
+         ~artifact_bytes:0L
          ~free_bytes:4_000_000_000L ~min_free_mb:512
      with
      | Ok () -> true
@@ -19,6 +20,7 @@ let () =
 let () =
   match
     Workers.disk_room ~workers:2 ~tree_bytes:3_000_000_000L
+      ~artifact_bytes:0L
       ~free_bytes:5_500_000_000L ~min_free_mb:0
   with
   | Ok () -> failwith "a starved disk ran the battery"
@@ -29,6 +31,7 @@ let () =
 let () =
   match
     Workers.disk_room ~workers:2 ~tree_bytes:1_000_000_000L
+      ~artifact_bytes:0L
       ~free_bytes:4_000_000_000L ~min_free_mb:3000
   with
   | Ok () -> failwith "the reserve was ignored"
@@ -36,6 +39,17 @@ let () =
       check "the refusal names the reserve"
         (contains error "keeps 3000 MiB free behind them");
   print_endline "disk-budget-estimate: PASS"
+
+let () =
+  match
+    Workers.disk_room ~workers:2 ~tree_bytes:1_048_576L
+      ~artifact_bytes:1_048_576L ~free_bytes:4_000_000L ~min_free_mb:0
+  with
+  | Ok () -> failwith "the artifact weight was left out of the budget"
+  | Error error ->
+      check "the estimate names tree plus artifact"
+        (contains error "the run needs 4 MiB");
+  print_endline "disk-budget-artifact: PASS"
 
 let () =
   let previous = Sys.getenv_opt "MATHC_MIN_FREE_MB" in

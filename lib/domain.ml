@@ -33,6 +33,8 @@ type source_ref = {
 
 type register = Fact | Hypothesis | Judgment | Undeclared
 
+type artifact = { path : string; digest : string }
+
 type lifecycle = Active | Dormant | Archived
 
 type requirement =
@@ -67,6 +69,8 @@ type claim = {
   register : register;
   control : string option;
   waiver : waiver option;
+  (* The run mounts an external, digest-bound subject at MATHC_ARTIFACT. *)
+  artifact : artifact option;
   (* Its own environment when it declares one, else the one of the spec. *)
   environment : string option;
 }

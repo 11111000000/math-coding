@@ -21,12 +21,12 @@
         "kind": "madr",
         "path": "AXIOMS.md",
         "section": null,
-        "digest": "3ff821890f4f9f90331e949d08eaab6b711ab67e9fcf8d1e8fca1808505f5191",
+        "digest": "6564f4472fdfe1832ee6a3b508de25c1f5759bc9fd196cec0487ebc5942f6c7a",
         "review": {
           "by": "owner",
-          "reason": "AXIOMS gained observations 46 and 47 with the release; laws verifier and negative control rechecked",
-          "at": 1796907505,
-          "previous_digest": "84da305b6ee6ed8606240058a350b6cbbeca44448ed98c5f549236e57d4cc481"
+          "reason": "AXIOMS gained the typed-artifact rules; verdict and freshness laws rechecked on the branch",
+          "at": 1798065245,
+          "previous_digest": "3ff821890f4f9f90331e949d08eaab6b711ab67e9fcf8d1e8fca1808505f5191"
         }
       },
       "owner": "owner",
@@ -1294,7 +1294,7 @@
       "requirements": [
         {
           "kind": "verifier",
-          "spec": "nix develop -c dune runtest --root . --force test/disk_budget.exe test/environment.exe test/cli.exe"
+          "spec": "nix develop -c sh -c 'dune build --root . && dune runtest --root . --force test/disk_budget.exe test/environment.exe test/cli.exe'"
         }
       ],
       "falsifier": "a run spends the whole battery on an ENOSPC that binds no observation, or the reserve the machine names is ignored",
@@ -1351,6 +1351,59 @@
       "falsifier": "a check observes a subject through a copy that lost a file or carries different bytes than the tree",
       "register": "fact",
       "control": "sed -i 's/st_size <> destination_stat.Unix.st_size/false/' adapter/isolated_run.ml",
+      "waiver": null
+    },
+    {
+      "id": "the-artifact-is-a-typed-subject",
+      "text": "A claim can name one external regular file as a typed subject: the specification records its sha256, the definition and materials digests bind it, and run validates the bytes before the first observation. The isolated copy mounts those bytes at MATHC_ARTIFACT for the verifier and control, so a control breaks the copy and never the original.",
+      "scope": [
+        "lib/domain.ml", "lib/subject.ml", "format/spec.ml",
+        "adapter/artifact.ml", "adapter/isolated_run.ml", "bin/execution.ml",
+        "bin/evaluation.ml", "bin/commands.ml", "bin/amend.ml", "bin/cli.ml",
+        "bin/command_help.ml", "test/artifact.ml",
+        "docs/decisions/2026-12-23-typed-artifact-subject.md", "AXIOMS.md",
+        "skills/math-coding/references/METHODOLOGY.md"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "high",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/artifact.exe test/spec_format.exe"
+        }
+      ],
+      "falsifier": "the codec accepts a malformed artifact, the run accepts changed bytes, a control that breaks the copy leaves inconclusive reach, or the original artifact is mutated",
+      "register": "fact",
+      "control": "sed -i 's/Some artifact.digest/None/' bin/evaluation.ml",
+      "waiver": null
+    },
+    {
+      "id": "the-run-weighs-declared-artifacts",
+      "text": "Before the first copy, a run reads the largest declared artifact and adds it to the per-worker tree estimate; the disk refusal names tree plus artifact bytes and the declared MATHC_MIN_FREE_MB reserve instead of spending a battery on ENOSPC.",
+      "scope": [
+        "bin/workers.ml", "bin/workers.mli", "bin/commands.ml",
+        "test/disk_budget.ml",
+        "docs/decisions/2026-12-23-typed-artifact-subject.md"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "high",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c sh -c 'dune build --root . && dune runtest --root . --force test/disk_budget.exe'"
+        }
+      ],
+      "falsifier": "the disk estimate ignores an artifact large enough to make the copies fail, or the reserve is ignored",
+      "register": "fact",
+      "control": "sed -i 's/let tree = Int64.add tree_bytes artifact_bytes/let tree = tree_bytes/' bin/workers.ml",
       "waiver": null
     }
   ]

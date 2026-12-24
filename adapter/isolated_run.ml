@@ -1,4 +1,4 @@
-let with_copy ?(scope = []) ?(subject = None) root f =
+let with_copy ?(scope = []) ?(scope_subject = None) ?(subject = None) ?(artifact = None) root f =
   let ( let* ) result next = match result with Ok value -> next value | Error error -> Error error in
   try
     Io.with_temp_dir (fun directory ->
@@ -159,6 +159,21 @@ let with_copy ?(scope = []) ?(subject = None) root f =
         if Sys.file_exists source_math then
           Io.copy_tree source_math (Filename.concat checkout ".math");
         let staged = Process.run ~timeout:30.0 ~root:checkout "git add -A -- ." in
+        (* The artifact is mounted after the snapshot of the repository, so the
+           declared external bytes cannot turn into a new repository file. The
+           road is private to the copy, and the control that breaks it leaves
+           the original untouched. *)
+        let artifact_env =
+          match artifact with
+          | None -> Ok []
+          | Some artifact ->
+              let mount = Filename.concat checkout ".mathc/claim-artifact" in
+              Io.mkdir_p (Filename.dirname mount);
+              match Artifact.copy artifact mount with
+              | Ok () -> Ok [ ("MATHC_ARTIFACT", mount) ]
+              | Error error -> Error error
+        in
+        let* artifact_env = artifact_env in
         let* () =
           if staged.code <> 0 then Error ("cannot snapshot the control tree: " ^ staged.stderr)
           else (
@@ -197,17 +212,38 @@ let with_copy ?(scope = []) ?(subject = None) root f =
             match errors with
             | error :: more -> Error (String.concat "; " (error :: more))
             | [] -> (
-                match subject, scope with
-                | Some expected, _ :: _ -> (
+                let scope_check =
+                  match scope_subject, scope with
+                  | Some expected, _ :: _ -> (
                     match Git.digest_of_scope ~files checkout ~scope with
-                    | Some digest when digest = expected -> Ok ()
+                      | Some digest when digest = expected -> Ok ()
                     | Some digest ->
                         Error
                           (Printf.sprintf
                              "the copy describes another subject: the tree says %s, the copy says %s"
                              expected digest)
                     | None -> Error "the copy cannot describe the subject of the claim")
-                | Some _, [] | None, _ -> Ok ()))
+                  | Some _, [] | None, _ -> Ok ()
+                in
+                let* () = scope_check in
+                let artifact_actual =
+                  match artifact with
+                  | None -> None
+                  | Some artifact -> Some artifact.digest
+                in
+                let actual =
+                  match Git.digest_of_scope ~files checkout ~scope with
+                  | digest -> Artifact.composite digest artifact_actual
+                in
+                match subject with
+                | Some expected when actual <> Some expected ->
+                    Error
+                      (Printf.sprintf
+                         "the copy describes another subject: the tree says %s, the copy says %s"
+                         expected
+                         (Option.value ~default:"absent" actual))
+                | _ -> Ok ())
+          )
         in
-        Ok (f ~env:copy_env checkout))
+        Ok (f ~env:(copy_env @ artifact_env) checkout))
   with exn -> Error (Printexc.to_string exn)
