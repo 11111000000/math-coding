@@ -31,12 +31,9 @@ type options = {
   mutable risk_given : bool;
   mutable risks : string list;
   mutable risks_given : bool;
-  mutable artifact : string;
-  mutable artifact_given : bool;
-  mutable catches : string;
-  mutable catches_given : bool;
-  mutable control_twin : string;
-  mutable control_twin_given : bool;
+  mutable artifact : string; mutable artifact_given : bool;
+  mutable catches : string; mutable catches_given : bool;
+  mutable control_twin : string; mutable control_twin_given : bool;
 }
 let options () =
   { root = "."; json = false; reason = ""; by = ""; outcome = "pass";
@@ -49,13 +46,10 @@ let options () =
     amend_text = None; amend_scope = None;
     requirements_given = false; control_given = false; environment_given = false; risk_given = false;
     risks = []; risks_given = false;
-    artifact = ""; artifact_given = false;
-    catches = ""; catches_given = false;
+    artifact = ""; artifact_given = false; catches = ""; catches_given = false;
     control_twin = ""; control_twin_given = false }
 let split_scope text =
   String.split_on_char ',' text |> List.map String.trim |> List.filter (fun part -> part <> "")
-let parse_requirement text = Requirements.parse text
-
 let parse_flags o arguments =
   let rec loop acc = function
     | [] -> List.rev acc
@@ -117,14 +111,12 @@ let parse_all requirements =
   let rec loop acc = function
     | [] -> Ok (List.rev acc)
     | text :: rest -> (
-        match parse_requirement text with
+        match Requirements.parse text with
         | Ok requirement -> loop (requirement :: acc) rest
         | Error error -> Error error)
   in
   loop [] requirements
-
 let fail code message = Printf.eprintf "mathc: %s\n" message; code
-
 let main () =
   let arguments = Array.to_list Sys.argv |> List.tl in
   let o = options () in
@@ -153,6 +145,14 @@ let main () =
         | "goal" :: text :: scope :: by :: _ -> Commands.goal o.root text (split_scope scope) by o.reason
         | [ "environment" ] -> fail Exit_code.usage "environment needs ENV"
         | "environment" :: value :: _ -> Environment.run ~root:o.root ~value ~reason:o.reason
+        | "copy-excludes" :: action :: rest -> (
+            match action, rest with
+            | "clear", _ -> Commands.copy_excludes o.root "clear" [] o.reason
+            | ("add" | "remove" | "replace"), [ paths ] ->
+                Commands.copy_excludes o.root action (split_scope paths) o.reason
+            | _, _ -> fail Exit_code.usage "copy-excludes needs add|remove|replace PATHS or clear")
+        | "copy-excludes" :: _ ->
+            fail Exit_code.usage "copy-excludes needs add|remove|replace|clear PATHS"
         | "add" :: id :: text :: scope :: falsifier :: register :: _ -> (
             match parse_all o.requirements with
             | Error error -> fail Exit_code.usage error

@@ -1,5 +1,6 @@
 val init : string -> int
 val goal : string -> string -> string list -> string -> string -> int
+val copy_excludes : string -> string -> string list -> string -> int
 val add : string -> string -> string -> string list -> string -> string -> Domain.requirement list -> string -> string -> string -> string -> string list -> string -> string -> string -> int
 val archive : string -> string -> string -> string -> int
 val dormant : string -> string -> string -> string -> int

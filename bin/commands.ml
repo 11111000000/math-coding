@@ -28,6 +28,10 @@ let goal root text scope by reason =
     print_endline "the aim is set";
     0)
 
+(* The verb delegates the gate decision to the copy-exclude boundary. *)
+let copy_excludes root action paths reason =
+  Copy_excludes_command.run ~root ~action ~paths ~reason
+
 let rec has_verifier = function Verifier _ -> true | Review _ -> false
   | All requirements | Any requirements -> List.exists has_verifier requirements
 let rec has_review = function Verifier _ -> false | Review _ -> true
