@@ -1338,7 +1338,7 @@
       ],
       "falsifier": "a copy carries an excluded path, a scope that names an excluded path runs, or the codec accepts an entry that is not a relative project path",
       "register": "fact",
-      "control": "sed -i 's/\"!\" ^/\"\" ^/' adapter/isolated_run.ml",
+      "control": "sed -i 's/if copy_excludes = \\[\\] /if true /' adapter/isolated_run.ml",
       "catches": null,
       "control_twin": null,
       "waiver": null
