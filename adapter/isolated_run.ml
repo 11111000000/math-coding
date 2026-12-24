@@ -60,6 +60,55 @@ let with_copy ?(copy_excludes = []) ?(scope = []) ?(scope_subject = None) ?(subj
              Io.mkdir_p (under ".config/nix");
              Io.copy_file source (under ".config/nix/nix.conf")
          | None -> ());
+        (* The evaluation cache of nix is the price of every copy: the copy
+           owns its HOME, its cache starts cold, and a cold evaluation of the
+           same flake costs tens of seconds for every claim whose environment
+           is `nix develop` - measured on 2026-12-24: 40-66 s cold against
+           2.8 s with the cache carried over. The runner's nix cache travels
+           into the private cache of the copy as copies, never links: the
+           writes of the copy stay its own, a torn file costs the cold path,
+           and a runner without a cache costs nothing. *)
+        let nix_cache_source () =
+          let cache =
+            match Sys.getenv_opt "XDG_CACHE_HOME" with
+            | Some directory when directory <> "" -> directory
+            | _ ->
+                Filename.concat
+                  (Option.value ~default:"" (Sys.getenv_opt "HOME"))
+                  ".cache"
+          in
+          let nix = Filename.concat cache "nix" in
+          if Sys.file_exists nix then Some nix else None
+        in
+        let seed_nix_cache ~source target =
+          Io.mkdir_p target;
+          let prefix = "eval-cache-v" in
+          Sys.readdir source
+          |> Array.to_list
+          |> List.iter
+               (fun name ->
+                 if
+                   String.length name > String.length prefix
+                   && String.sub name 0 (String.length prefix) = prefix
+                 then
+                   try
+                     Io.copy_tree
+                       (Filename.concat source name)
+                       (Filename.concat target name)
+                   with _ -> ());
+          (* The write-ahead files of a live database are not copied: the
+             database alone carries the entries, and a torn tail costs
+             nothing. *)
+          let database = Filename.concat source "fetcher-cache-v4.sqlite" in
+          if Sys.file_exists database then
+            try
+              Io.copy_file database
+                (Filename.concat target "fetcher-cache-v4.sqlite")
+            with _ -> ()
+        in
+        (match nix_cache_source () with
+         | Some source -> seed_nix_cache ~source (under ".cache")
+         | None -> ());
         let copy_env =
           [ "HOME", home;
             "XDG_CACHE_HOME", under ".cache";
