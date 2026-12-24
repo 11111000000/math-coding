@@ -21,12 +21,12 @@
         "kind": "madr",
         "path": "AXIOMS.md",
         "section": null,
-        "digest": "7ab7fe5104716ed89dbbe01402039b2f6df60e6ffa165c9ce78f8cf22a56340d",
+        "digest": "b7709f6d2d9168c753d98af0169ef9dc23d3025e6c39cad4b2526e967caf175f",
         "review": {
           "by": "owner",
-          "reason": "AXIOMS now combines the typed artifact and copy-exclude rules; verdict and freshness laws were rechecked by the full test suite",
-          "at": 1798090392,
-          "previous_digest": "6564f4472fdfe1832ee6a3b508de25c1f5759bc9fd196cec0487ebc5942f6c7a"
+          "reason": "AXIOMS gained the copy-excludes checkout and verb rule; verdict and freshness laws were rechecked by the full test suite",
+          "at": 1798139210,
+          "previous_digest": "7ab7fe5104716ed89dbbe01402039b2f6df60e6ffa165c9ce78f8cf22a56340d"
         }
       },
       "owner": "owner",
@@ -56,12 +56,12 @@
         "kind": "madr",
         "path": "docs/ENGINEERING-PRACTICES.md",
         "section": null,
-        "digest": "4dfac15de438612dcbd8e0976e8a7b46198f3850870a0366f94b66befe102ca7",
+        "digest": "7e5b8447f5254d666ae517d3a7c4a1f9f2645a982010ddb198ddeb6f40587f02",
         "review": {
           "by": "owner",
-          "reason": "format v8 requires updated style bounds and practices for twin codec changes",
-          "at": 1797160109,
-          "previous_digest": "04051b08d2a2c3618cdf00b0b6563c115d53a8a3b00f650955fc019380eb4119"
+          "reason": "The shared-host rituals were reviewed; they document measured worker, disk, worktree and segmented-gate practice",
+          "at": 1798138575,
+          "previous_digest": "4dfac15de438612dcbd8e0976e8a7b46198f3850870a0366f94b66befe102ca7"
         }
       },
       "owner": "owner",
@@ -1303,19 +1303,27 @@
     },
     {
       "id": "the-copy-excludes-declared-artifacts",
-      "text": "the isolated copies never materialize the paths the specification excludes: a check on such a copy reads no excluded path, a scope that names one is refused with its name, and the codec refuses an entry that is not a relative project path",
+      "text": "the isolated copies never write the paths the specification excludes: sparse checkout skips those roads before checkout, a check on such a copy reads no excluded path, a scope that names one is refused with its name, mathc copy-excludes declares the boundary with a reason, and the codec refuses an entry that is not a relative project path",
       "scope": [
         "format/spec.ml", "lib/domain.ml", "adapter/isolated_run.ml",
-        "bin/execution.ml", "test/copy_excludes.ml", "test/style_bounds.sh",
+        "bin/execution.ml", "bin/cli.ml", "bin/commands.ml",
+        "bin/commands.mli", "bin/agent_page.ml", "bin/command_help.ml",
+        "test/copy_excludes.ml", "test/style_bounds.sh",
         "test/decision_records.sh", "AXIOMS.md",
+        "skills/math-coding/references/METHODOLOGY.md",
         "docs/decisions/2026-12-23-copy-excludes.md"
       ],
       "source": {
         "kind": "madr",
         "path": "docs/decisions/2026-12-23-copy-excludes.md",
         "section": null,
-        "digest": "67207ae19f0b492f870fa0dda3ee286f68a94b46da687ea60d5dce0870dc7460",
-        "review": null
+        "digest": "1b4a17e65c69e46d0a551c0c6571f190df69124f1d8c9ee62a57663c60723b4d",
+        "review": {
+          "by": "owner",
+          "reason": "Revision 2 moves the exclusion into sparse checkout and adds the copy-excludes verb; checkout-skip, interlock, invalid-entry and verb fixtures were reviewed",
+          "at": 1798138795,
+          "previous_digest": "67207ae19f0b492f870fa0dda3ee286f68a94b46da687ea60d5dce0870dc7460"
+        }
       },
       "owner": "owner",
       "risk": "high",
@@ -1330,7 +1338,7 @@
       ],
       "falsifier": "a copy carries an excluded path, a scope that names an excluded path runs, or the codec accepts an entry that is not a relative project path",
       "register": "fact",
-      "control": "sed -i 's/if Sys.file_exists path then Io.remove_tree path/()/' adapter/isolated_run.ml",
+      "control": "sed -i 's/\"!\" ^/\"\" ^/' adapter/isolated_run.ml",
       "catches": null,
       "control_twin": null,
       "waiver": null
@@ -1605,6 +1613,8 @@
       "falsifier": "the pair drifts and no check notices",
       "register": "fact",
       "control": "sed -i '/^## License/d' README.md",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     }
   ]
