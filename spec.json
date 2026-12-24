@@ -1585,6 +1585,27 @@
       "catches": null,
       "control_twin": null,
       "waiver": null
+    },
+    {
+      "id": "readme-sync",
+      "text": "the two front pages stay one document",
+      "scope": [
+        "README.md", "README_ru.md", "docs/DEVELOPMENT.md",
+        "test/readme_sync.sh"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "high",
+      "status": "active",
+      "archived": false,
+      "risks": [ "method-shape", "adoption" ],
+      "requirements": [
+        { "kind": "verifier", "spec": "sh test/readme_sync.sh" }
+      ],
+      "falsifier": "the pair drifts and no check notices",
+      "register": "fact",
+      "control": "sed -i '/^## License/d' README.md",
+      "waiver": null
     }
   ]
 }
