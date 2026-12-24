@@ -67,6 +67,8 @@ type claim = {
   falsifier : string;
   register : register;
   control : string option;
+  catches : string option;
+  control_twin : string option;
   waiver : waiver option;
   artifact : artifact option;
   environment : string option;
@@ -95,6 +97,7 @@ type evidence = {
   valid_until : int option;
   evidence_ref : string option;
   control_reach : string option;
+  twin_reach : string option;
 }
 
 type execution_scale = Wall_clock_seconds | Tokens | Steps
@@ -107,7 +110,7 @@ type execution_log = {
 
 type state = Holds | Refuted | Inconclusive | Outdated | NeverChecked | Waived | Observed
 type goal = { text : string; scope : string list; by : string; at : int; reason : string option }
-type spec = { goal : goal option; claims : claim list; environment : string option; claim_budget : int option }
+type spec = { goal : goal option; claims : claim list; environment : string option; claim_budget : int option; copy_excludes : string list option }
 
 val effective_environment : spec -> claim -> string option
 val lifecycle_to_string : lifecycle -> string

@@ -47,6 +47,7 @@ let rec requirement_fresh ?materials ?environment claim requirement evidence =
   && (match requirement with
       | Verifier _ ->
           evidence.control_reach = Some "subject"
+          && (claim.control_twin = None || evidence.twin_reach = Some "neighbour")
           && independence_rank evidence.independence >= independence_rank Fresh_context
       | Review { minimum_independence; _ } ->
           independence_rank evidence.independence >= independence_rank minimum_independence

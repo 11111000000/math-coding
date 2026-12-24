@@ -15,7 +15,7 @@ open Domain
    beside them and says where the old ones stayed. *)
 
 (* The version this reader reads. *)
-let previous_version = 6
+let previous_version = 7
 
 (* The tool that produced a record of the previous version cannot be known:
    the fingerprint of the environment of that version mixed the binary into
@@ -29,38 +29,15 @@ let drop names json =
   | `Assoc fields -> `Assoc (List.filter (fun (key, _) -> not (List.mem key names)) fields)
   | value -> value
 
-(* The claim of the previous version without the fields this version dropped,
-   and with the fields this version adds. *)
-let claim_of_previous json =
-  match drop [ "kind"; "phase"; "review_on" ] json with
-  | `Assoc fields ->
-      `Assoc
-        ((List.map
-            (fun (key, value) ->
-              if key = "waiver" then (key, drop [ "review_on" ] value) else (key, value))
-            fields)
-         @ [ "risk", `String "medium"; "archived", `Bool false ])
-  | value -> value
-
-(* The specification of the previous version, read as the specification of
-   this one: the fields that are gone are dropped and the version is the one
-   of this format. *)
+(* The v7 specification already has the claim shape read by v8; the new
+   attribution fields are optional and stay absent after migration. *)
 let spec_of_previous json =
   match json with
   | `Assoc fields ->
       `Assoc
-        (List.filter_map
+        (List.map
            (fun (key, value) ->
-             match key with
-             | "schema_version" -> Some (key, `Int Spec.version)
-             | "uncertainty_budget" | "closed_waves" -> None
-             | "claims" ->
-                 Some
-                   (key,
-                    match value with
-                    | `List items -> `List (List.map claim_of_previous items)
-                    | other -> other)
-             | _ -> Some (key, value))
+             if key = "schema_version" then (key, `Int Spec.version) else (key, value))
            fields)
   | value -> value
 

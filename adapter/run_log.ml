@@ -38,7 +38,7 @@ type run_record = {
 let version = 7
 
 (* The version the migration reads. *)
-let previous_version = 6
+let previous_version = 7
 
 (* The journal of the price of the runs of this version of the format. Every
    journal of the project lives in the directory of the same version. *)
@@ -46,7 +46,7 @@ let path root = Filename.concat root ".math/v7/runs.jsonl"
 
 (* The journal of the previous version. It stays where it is - it is the
    evidence of what happened - and the migration reads it. *)
-let previous_path root = Filename.concat root ".math/v6/runs.jsonl"
+let previous_path root = path root
 
 let scale_to_string = function
   | Wall_clock_seconds -> "wall_clock_seconds"

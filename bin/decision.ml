@@ -21,7 +21,7 @@ let human_evidence ~root ~claim ~requirement ~by ~outcome ~valid_for ~run ~evide
     producer = { class_ = "human"; identity = by; run };
     independence = External; outcome; issued_at = Execution.now ();
     valid_until = Option.map (fun days -> Execution.now () + (days * 86400)) valid_for;
-    evidence_ref; control_reach = None }
+    evidence_ref; control_reach = None; twin_reach = None }
 
 (* The revision of a human decision. It covers the review branches whose last
    decision this person made; the owner of the claim speaks for all of them.

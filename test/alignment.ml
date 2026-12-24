@@ -38,7 +38,7 @@ let () =
      the decision with the human. *)
   with_repo (fun root ->
       write root "spec.json"
-        ("{\"schema_version\":6,\"goal\":{\"text\":\"the goal\",\"scope\":[\"subject.txt\"],"
+        ("{\"schema_version\":7,\"goal\":{\"text\":\"the goal\",\"scope\":[\"subject.txt\"],"
         ^ "\"by\":\"owner\",\"at\":1,\"reason\":null},\"claims\":[]}");
       let doctor = doctor_json root in
       check "a previous-format project is not ready" (field "ready" doctor = Some (`Bool false));

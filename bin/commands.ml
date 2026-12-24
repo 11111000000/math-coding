@@ -15,7 +15,7 @@ let load root =
 let init root =
   if Sys.file_exists (Project.spec_path root) then fail Exit_code.usage "there is already a standing specification"
   else (
-    Project.save_spec root { goal = None; claims = []; environment = None; claim_budget = None };
+    Project.save_spec root { goal = None; claims = []; environment = None; claim_budget = None; copy_excludes = None };
     print_endline "the standing specification is created\nnext: state the aim (mathc goal TEXT SCOPE BY)";
     0)
 
@@ -33,7 +33,7 @@ let rec has_verifier = function Verifier _ -> true | Review _ -> false
 let rec has_review = function Verifier _ -> false | Review _ -> true
   | All requirements | Any requirements -> List.exists has_review requirements
 
-let add root id text scope falsifier register requirements control source_path environment risk risks artifact =
+let add root id text scope falsifier register requirements control source_path environment risk risks artifact catches control_twin =
   let spec = load root in
   let inside_aim goal_scope prefix =
     List.exists (fun allowed -> Git.path_contains ~dir:allowed ~path:prefix) goal_scope
@@ -47,7 +47,12 @@ let add root id text scope falsifier register requirements control source_path e
         else if requirements = [] then Some "at least one requirement is required"
         else if List.exists (fun claim -> claim.id = id) spec.claims then Some "the claim id is already used"
         else if risk <> "low" && risk <> "medium" && risk <> "high" then Some "risk must be low, medium or high"
-        else if risk = "high" && control = "" then Some "a high-risk claim needs a negative control"
+        else if (catches = "") <> (control_twin = "") then
+          Some "catches and control_twin must be declared together"
+        else if risk = "high" && control = "" then
+          Some "a high-risk claim needs a negative control"
+        else if risk = "high" && catches <> "" && control = "" then
+          Some "a high-risk attributed claim needs a negative control"
         else if not (List.for_all Spec.valid_path scope) then Some "scope contains an invalid path"
         else if not (List.for_all (inside_aim goal.scope) scope) then Some "the scope is outside the aim"
         else None
@@ -92,6 +97,20 @@ let add root id text scope falsifier register requirements control source_path e
         | Error error -> fail Exit_code.usage error
         | Ok artifact -> artifact
       in
+      let catches =
+        if catches = "" then None
+        else
+          match Spec.environment_value "claim.catches" (`String catches) with
+          | Ok value -> Some value
+          | Error error -> fail Exit_code.usage error
+      in
+      let control_twin =
+        if control_twin = "" then None
+        else
+          match Spec.environment_value "claim.control_twin" (`String control_twin) with
+          | Ok value -> Some value
+          | Error error -> fail Exit_code.usage error
+      in
       let claim = {
         id; text; scope; source;
         owner = Option.map (fun goal -> goal.by) spec.goal;
@@ -99,7 +118,7 @@ let add root id text scope falsifier register requirements control source_path e
         status = Active;
         risks;
         requirements; falsifier; register; control = (if control = "" then None else Some control);
-        waiver = None; artifact; environment;
+        catches; control_twin; waiver = None; artifact; environment;
       } in
       (match Artifact_gate.problem claim with
        | Some error -> fail Exit_code.usage error
@@ -264,7 +283,9 @@ let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
     let claim_started = Unix.gettimeofday () in
     List.iter
       (fun requirement ->
-        ignore (Execution.execute_requirement ~files ~quiet:json ~environment ~cancel:stop root claim emit_synced requirement))
+        ignore
+          (Execution.execute_requirement ~files ~quiet:json ~environment ~cancel:stop
+             ~copy_excludes:spec.copy_excludes root claim emit_synced requirement))
       claim.requirements;
     (* The price of the claim is measured around all of its work: the check,
        its negative control and the check once more. *)

@@ -10,7 +10,7 @@ let update name change json =
   | _ -> json
 
 let () =
-  let spec = { goal = Some { text = "aim"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None }; claims = [ claim ]; environment = None; claim_budget = None } in
+  let spec = { goal = Some { text = "aim"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None }; claims = [ claim ]; environment = None; claim_budget = None; copy_excludes = None } in
   let text = Yojson.Safe.pretty_to_string (Spec.to_json spec) in
   (match Spec.parse_string text with
    | Ok parsed -> check "roundtrip preserves claim" (List.length parsed.claims = 1 && (List.hd parsed.claims).id = claim.id)
@@ -20,12 +20,12 @@ let () =
   (match Spec.parse_string budget_text with
    | Ok parsed -> check "roundtrip preserves the claim budget" (parsed.claim_budget = Some 80)
    | Error error -> failwith error);
-  expect_error "unknown top-level field is rejected" (Spec.parse_string "{\"schema_version\":7,\"goal\":null,\"claims\":[],\"extra\":true}");
-  expect_error "duplicate field is rejected" (Spec.parse_string "{\"schema_version\":7,\"schema_version\":7,\"goal\":null,\"claims\":[]}");
-  expect_error "bad nested requirement is rejected" (Spec.parse_string "{\"schema_version\":7,\"goal\":null,\"claims\":[{\"id\":\"x\",\"text\":\"x\",\"scope\":[],\"risk\":\"medium\",\"archived\":false,\"requirements\":[{\"kind\":\"verifier\",\"spec\":1}],\"falsifier\":\"x\",\"register\":\"fact\"}]}");
-  expect_error "bad goal is rejected" (Spec.parse_string "{\"schema_version\":7,\"goal\":1,\"claims\":[]}");
+  expect_error "unknown top-level field is rejected" (Spec.parse_string "{\"schema_version\":8,\"goal\":null,\"claims\":[],\"extra\":true}");
+  expect_error "duplicate field is rejected" (Spec.parse_string "{\"schema_version\":8,\"schema_version\":8,\"goal\":null,\"claims\":[]}");
+  expect_error "bad nested requirement is rejected" (Spec.parse_string "{\"schema_version\":8,\"goal\":null,\"claims\":[{\"id\":\"x\",\"text\":\"x\",\"scope\":[],\"risk\":\"medium\",\"archived\":false,\"requirements\":[{\"kind\":\"verifier\",\"spec\":1}],\"falsifier\":\"x\",\"register\":\"fact\"}]}");
+  expect_error "bad goal is rejected" (Spec.parse_string "{\"schema_version\":8,\"goal\":1,\"claims\":[]}");
   expect_error "goal timestamp must be an integer"
-    (Spec.parse_string "{\"schema_version\":7,\"goal\":{\"text\":\"aim\",\"scope\":[],\"by\":\"owner\",\"at\":\"1\",\"reason\":null},\"claims\":[]}");
+    (Spec.parse_string "{\"schema_version\":8,\"goal\":{\"text\":\"aim\",\"scope\":[],\"by\":\"owner\",\"at\":\"1\",\"reason\":null},\"claims\":[]}");
   expect_error "an empty scope path is rejected"
     (Spec.claim_of_json (`Assoc [ "id", `String "x"; "text", `String "x"; "scope", `List [ `String "" ];
                                    "risk", `String "medium"; "archived", `Bool false;
@@ -87,30 +87,30 @@ let () =
   expect_error "producer.run has a strict optional type"
     (Evidence.of_json (update "producer" (update "run" (fun _ -> `Int 1)) encoded));
   (* The declared environment is optional and additive. *)
-  (match Spec.parse_string "{\"schema_version\":7,\"goal\":null,\"claims\":[]}" with
+  (match Spec.parse_string "{\"schema_version\":8,\"goal\":null,\"claims\":[]}" with
    | Ok parsed -> check "the environment is optional" (parsed.environment = None)
    | Error error -> failwith error);
-  (match Spec.parse_string "{\"schema_version\":7,\"goal\":null,\"claims\":[]}" with
+  (match Spec.parse_string "{\"schema_version\":8,\"goal\":null,\"claims\":[]}" with
    | Ok parsed -> check "the claim budget is optional" (parsed.claim_budget = None)
    | Error error -> failwith error);
-  (match Spec.parse_string "{\"schema_version\":7,\"goal\":null,\"claims\":[],\"claim_budget\":80}" with
+  (match Spec.parse_string "{\"schema_version\":8,\"goal\":null,\"claims\":[],\"claim_budget\":80}" with
    | Ok parsed -> check "the project names its own claim budget" (parsed.claim_budget = Some 80)
    | Error error -> failwith error);
   expect_error "a claim budget out of range is rejected"
-    (Spec.parse_string "{\"schema_version\":7,\"goal\":null,\"claims\":[],\"claim_budget\":0}");
+    (Spec.parse_string "{\"schema_version\":8,\"goal\":null,\"claims\":[],\"claim_budget\":0}");
   expect_error "a claim budget of a wrong type is rejected"
-    (Spec.parse_string "{\"schema_version\":7,\"goal\":null,\"claims\":[],\"claim_budget\":\"80\"}");
-  (match Spec.parse_string "{\"schema_version\":7,\"goal\":null,\"claims\":[],\"environment\":\"nix develop -c\"}" with
+    (Spec.parse_string "{\"schema_version\":8,\"goal\":null,\"claims\":[],\"claim_budget\":\"80\"}");
+  (match Spec.parse_string "{\"schema_version\":8,\"goal\":null,\"claims\":[],\"environment\":\"nix develop -c\"}" with
    | Ok parsed -> check "a declared environment is accepted" (parsed.environment = Some "nix develop -c")
    | Error error -> failwith error);
   (match Spec.parse_string
-     (Printf.sprintf "{\"schema_version\":7,\"goal\":null,\"claims\":[],\"environment\":\"%s\"}"
+     (Printf.sprintf "{\"schema_version\":8,\"goal\":null,\"claims\":[],\"environment\":\"%s\"}"
         (String.make 512 'x'))
    with
    | Ok parsed -> check "an environment of the allowed length is accepted" (parsed.environment <> None)
    | Error error -> failwith error);
   let with_environment value =
-    Spec.parse_string (Printf.sprintf "{\"schema_version\":7,\"goal\":null,\"claims\":[],\"environment\":%s}" value)
+    Spec.parse_string (Printf.sprintf "{\"schema_version\":8,\"goal\":null,\"claims\":[],\"environment\":%s}" value)
   in
   expect_error "an empty environment is rejected" (with_environment "\"\"");
   expect_error "a line break in the environment is rejected" (with_environment "\"nix develop\\nc\"");
@@ -265,13 +265,13 @@ let () =
   (* A specification of the previous version is not read by the codec of this
      one, and the reader of the previous version is the only one that reads
      it. *)
-  expect_error "a specification of the previous version is rejected"
+  expect_error "an unsupported older specification is rejected"
     (Spec.parse_string "{\"schema_version\":6,\"goal\":null,\"claims\":[]}");
-  check "the version of a specification is read without the rest of it"
+  check "the version of an unsupported older specification is read"
     (Spec.version_of_string "{\"schema_version\":6,\"goal\":null,\"claims\":[]}" = Ok 6);
   let previous =
-    "{\"schema_version\":6,\"goal\":null,\"claims\":[{\"id\":\"x\",\"text\":\"x\",\"scope\":[],\
-     \"owner\":null,\
+    "{\"schema_version\":7,\"goal\":null,\"claims\":[{\"id\":\"x\",\"text\":\"x\",\"scope\":[],\
+     \"owner\":null,\"risk\":\"medium\",\"archived\":false,\
      \"requirements\":[{\"kind\":\"verifier\",\"spec\":\"true\"}],\"falsifier\":\"x\",\
      \"register\":\"fact\"}]}"
   in
@@ -283,5 +283,35 @@ let () =
          (List.length parsed.claims = 1 && (List.hd parsed.claims).id = "x")
    | Error error -> failwith error);
   check "the reader of the previous version rewrites the version"
-    (Spec.version_of_string (Yojson.Safe.pretty_to_string (Spec.to_json spec)) = Ok 7);
+    (Spec.version_of_string (Yojson.Safe.pretty_to_string (Spec.to_json spec)) = Ok 8);
+  (* Attribution is declared as a pair and survives the codec. *)
+  let attributed =
+    { claim with catches = Some "expected becomes broken";
+                 control_twin = Some "printf expected > subject.txt" }
+  in
+  let encoded_claim = Spec.claim_to_json attributed in
+  (match Spec.claim_of_json encoded_claim with
+   | Ok parsed ->
+       check "catches and control_twin survive the codec"
+         (parsed.catches = Some "expected becomes broken"
+         && parsed.control_twin = Some "printf expected > subject.txt")
+   | Error error -> failwith error);
+  expect_error "catches without a twin is rejected"
+    (Spec.claim_of_json (update "catches" (fun _ -> `String "broken") (Spec.claim_to_json claim)));
+  expect_error "a twin without catches is rejected"
+    (Spec.claim_of_json (update "control_twin" (fun _ -> `String "true") (Spec.claim_to_json claim)));
+  expect_error "an empty catches class is rejected"
+    (Spec.claim_of_json (update "catches" (fun _ -> `String "") encoded_claim));
+  expect_error "a line break in catches is rejected"
+    (Spec.claim_of_json (update "catches" (fun _ -> `String "broken\n") encoded_claim));
+
+  let encoded_evidence = Evidence.to_json (Helpers.evidence claim) in
+  (match Evidence.of_json encoded_evidence with
+   | Ok parsed -> check "evidence keeps twin reach absent by default" (parsed.twin_reach = None)
+   | Error error -> failwith error);
+  let with_twin = update "twin_reach" (fun _ -> `String "neighbour") encoded_evidence in
+  (match Evidence.of_json with_twin with
+   | Ok parsed -> check "twin reach survives the codec" (parsed.twin_reach = Some "neighbour")
+   | Error error -> failwith error);
+
   print_endline "spec-format: PASS"

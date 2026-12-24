@@ -4,25 +4,21 @@ type outcome =
   | Inconclusive
   | Infrastructure_error
   | Not_run
-
 type verdict = Green | Red | Unknown | Vacant
 type independence = Self_attested | Fresh_context | External
 type risk = Low | Medium | High
-
 type source_kind =
   | Madr
   | Adr_tools
   | Arc42
   | Task
   | Specification
-
 type source_review = {
   by : string;
   reason : string;
   at : int;
   previous_digest : string;
 }
-
 type source_ref = {
   kind : source_kind;
   path : string;
@@ -62,25 +58,25 @@ type claim = {
   owner : string option;
   risk : risk;
   status : lifecycle;
-  (* Empty means "unclassified"; claim_risks always returns a semantic label. *)
+  (* Empty means unclassified; claim_risks fills it. *)
   risks : string list;
   requirements : requirement list;
   falsifier : string;
   register : register;
   control : string option;
+  (* Catch class and its invisible neighbouring-class twin. *)
+  catches : string option;
+  control_twin : string option;
   waiver : waiver option;
-  (* The run mounts an external, digest-bound subject at MATHC_ARTIFACT. *)
+  (* The run mounts a digest-bound artifact at MATHC_ARTIFACT. *)
   artifact : artifact option;
-  (* Its own environment when it declares one, else the one of the spec. *)
+  (* Own environment wins; otherwise the specification's environment runs. *)
   environment : string option;
 }
 type environment = { class_ : string; fingerprint : string }
 type producer = { class_ : string; identity : string; run : string option }
 
-(* The tool that produced a record: the binary that wrote it. It is not a
-   freshness binding - the evidence stays applicable when the tool changes -
-   but the map names the difference, so the reader knows that the observer of
-   the evidence is not the observer of the map. *)
+(* The observer binary is not a freshness binding; the map names its change. *)
 type tool = { class_ : string; fingerprint : string }
 
 type evidence = {
@@ -99,6 +95,7 @@ type evidence = {
   valid_until : int option;
   evidence_ref : string option;
   control_reach : string option;
+  twin_reach : string option;
 }
 
 type execution_scale = Wall_clock_seconds | Tokens | Steps
@@ -113,7 +110,7 @@ type state = Holds | Refuted | Inconclusive | Outdated | NeverChecked | Waived |
 type goal = { text : string; scope : string list; by : string; at : int; reason : string option }
 (* The budget of the active map is the project's own line: the spec names
    it when the project wants another line than the tool's default. *)
-type spec = { goal : goal option; claims : claim list; environment : string option; claim_budget : int option }
+type spec = { goal : goal option; claims : claim list; environment : string option; claim_budget : int option; copy_excludes : string list option }
 
 (* The effective environment of a claim: its own, else the one of the spec. *)
 let effective_environment (spec : spec) (claim : claim) =

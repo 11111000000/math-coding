@@ -22,6 +22,9 @@ val requirement_of_json : Yojson.Safe.t -> (requirement, string) result
 val source_to_json : source_ref -> Yojson.Safe.t
 (* The rule of a declared environment: a non-empty single line, at most 512 characters. *)
 val environment_value : string -> Yojson.Safe.t -> (string, string) result
+(* The rule of a control attribution phrase: non-empty, one line, at most 512
+   characters. *)
+val phrase_value : string -> Yojson.Safe.t -> (string, string) result
 (* The rule of semantic risk labels: non-empty, at most 128 bytes, and free of
    control characters. *)
 val risks_of_json : Yojson.Safe.t -> (string list, string) result

@@ -1,5 +1,5 @@
 {
-  "schema_version": 7,
+  "schema_version": 8,
   "goal": {
     "text": "v7 makes evidence risk-scaled, portable, and useful for development",
     "scope": [
@@ -21,12 +21,12 @@
         "kind": "madr",
         "path": "AXIOMS.md",
         "section": null,
-        "digest": "6564f4472fdfe1832ee6a3b508de25c1f5759bc9fd196cec0487ebc5942f6c7a",
+        "digest": "7ab7fe5104716ed89dbbe01402039b2f6df60e6ffa165c9ce78f8cf22a56340d",
         "review": {
           "by": "owner",
-          "reason": "AXIOMS gained the typed-artifact rules; verdict and freshness laws rechecked on the branch",
-          "at": 1798065245,
-          "previous_digest": "3ff821890f4f9f90331e949d08eaab6b711ab67e9fcf8d1e8fca1808505f5191"
+          "reason": "AXIOMS now combines the typed artifact and copy-exclude rules; verdict and freshness laws were rechecked by the full test suite",
+          "at": 1798090392,
+          "previous_digest": "6564f4472fdfe1832ee6a3b508de25c1f5759bc9fd196cec0487ebc5942f6c7a"
         }
       },
       "owner": "owner",
@@ -43,6 +43,8 @@
       "falsifier": "a broken verdict or freshness rule passes",
       "register": "fact",
       "control": "sed -i 's/| Red, _ | _, Red -> Red/| Red, _ | _, Red -> Unknown/' lib/verdict.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -54,12 +56,12 @@
         "kind": "madr",
         "path": "docs/ENGINEERING-PRACTICES.md",
         "section": null,
-        "digest": "04051b08d2a2c3618cdf00b0b6563c115d53a8a3b00f650955fc019380eb4119",
+        "digest": "4dfac15de438612dcbd8e0976e8a7b46198f3850870a0366f94b66befe102ca7",
         "review": {
           "by": "owner",
-          "reason": "rebase-only documentation change to engineering practices; codec verifier and negative control rechecked",
-          "at": 1796853507,
-          "previous_digest": "50d5b5889df3e93e96b5cbfbbe318f04b2e315b8b7a386a06d9759bf5f473bde"
+          "reason": "format v8 requires updated style bounds and practices for twin codec changes",
+          "at": 1797160109,
+          "previous_digest": "04051b08d2a2c3618cdf00b0b6563c115d53a8a3b00f650955fc019380eb4119"
         }
       },
       "owner": "owner",
@@ -76,6 +78,8 @@
       "falsifier": "an unknown, duplicate, or legacy-invalid field is accepted",
       "register": "fact",
       "control": "sed -i 's/not (List.mem key allowed)/not (List.mem key allowed) \\&\\& false/' format/json_helpers.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -101,6 +105,8 @@
       "falsifier": "a claim holds without current independent evidence",
       "register": "fact",
       "control": "sed -i 's/let changed = source_changed root claim in/let changed = source_changed root claim \\&\\& false in/' bin/evaluation.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -123,6 +129,8 @@
       "falsifier": "an import writes the source or loses nested evidence",
       "register": "fact",
       "control": "sed -i 's/Omd.of_string (Io.read_file full_path)/Omd.of_string \"\"/' adapter/adr.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -156,6 +164,8 @@
       "falsifier": "a result is prose instead of structured JSON or an invalid protocol is accepted",
       "register": "fact",
       "control": "sed -i 's/let protocol_version = \"2026-07-28\"/let protocol_version = \"broken\"/' bin/mcp.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -192,6 +202,8 @@
       "falsifier": "an unauthorized transition passes or the stand cannot find mathc",
       "register": "fact",
       "control": "sed -i 's/match Sys.getenv_opt \"MATHC\" with/match Some \"\\/definitely-missing-mathc\" with/' bin/stand.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -211,6 +223,8 @@
       "falsifier": "an installed tool cannot run or stand cannot find mathc",
       "register": "fact",
       "control": "sed -i 's/dune build --root . ${target}/dune build --root . missing-target/' flake.nix",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -229,6 +243,8 @@
       "falsifier": "a portable binary needs Nix store paths or cannot run",
       "register": "fact",
       "control": "sed -i 's/dune build --root . bin\\/mathc.exe bin\\/stand.exe/dune build --root . missing-target/' flake.nix",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -254,6 +270,8 @@
       "falsifier": "a module loses its interface, the format layer loses an error silently, the legacy implementation returns or the practices document disappears",
       "register": "fact",
       "control": "printf 'let broken = 0\\n' > lib/without_interface.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -273,6 +291,8 @@
       "falsifier": "the core, the format layer or a module of them outgrows its bound",
       "register": "fact",
       "control": "printf 'val x : int\\n' > lib/long_module.mli && printf 'let x = 0\\n' > lib/long_module.ml && for i in $(seq 1 300); do printf 'let v%d = %d\\n' $i $i >> lib/long_module.ml; done",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -294,6 +314,8 @@
       "falsifier": "the installer succeeds but a binary, skill, or canonical methodology is missing or unusable",
       "register": "fact",
       "control": "sed -i 's|\"$skill_dir/references/METHODOLOGY.md\" 0644|\"$skill_dir/references/MISSING.md\" 0644|' install.sh",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -316,6 +338,8 @@
       "falsifier": "the onboarding path passes without exercising the actual workflow",
       "register": "fact",
       "control": "sed -i 's/source_changed_marker=\"source changed\"/source_changed_marker=\"not found\"/' test/agent_onboarding.sh",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -338,6 +362,8 @@
       "falsifier": "an invalid workflow passes validation",
       "register": "fact",
       "control": "sed -i 's/^on:/onn:/' .github/workflows/ci.yml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -355,6 +381,8 @@
       "falsifier": "a claim is missing from the rendered map, a page shows a state that mathc map does not report, or a published page lacks its address, its alternates or its preview",
       "register": "fact",
       "control": "sed -i 's/(escape claim.id)/(escape \"tampered\")/' site/render.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -377,6 +405,8 @@
       "falsifier": "a navigation item or a button is cut off on a phone screen, the text or a pill in one of the themes falls below the measured contrast, or the English and the Russian pages are drawn by different typefaces",
       "register": "fact",
       "control": "printf '\\nnav.site-nav .nav-inner { overflow: hidden; max-height: 26px; }\\n' >> site/src/assets/style.css",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -391,12 +421,12 @@
         "kind": "madr",
         "path": "docs/measurements/BENCHMARK-PROTOCOL.md",
         "section": null,
-        "digest": "020c181a5cb16117bdb774129dd1c5c8f032285647cbb657201c294da1c75f0d",
+        "digest": "b4c699365efc45ffbfec4e44bd8b4ba498bfa53a01f31305b2640f8d23f82e4f",
         "review": {
           "by": "owner",
-          "reason": "the protocol gained the honest report template; measurement docs and site checks rechecked",
-          "at": 1796901563,
-          "previous_digest": "70c39654585d77ed3998ace7b2be82110916e559b8192d341c2c750b8b32efe4"
+          "reason": "schema 8 changes the declared evidence versions used by the preregistered field protocol",
+          "at": 1797157170,
+          "previous_digest": "020c181a5cb16117bdb774129dd1c5c8f032285647cbb657201c294da1c75f0d"
         }
       },
       "owner": "owner",
@@ -417,6 +447,8 @@
       "falsifier": "an inconsistent task record is accepted, a valid dry run is rejected, the protocol stops declaring what the measurement needs or a part of the apparatus is missing",
       "register": "fact",
       "control": "sed -i 's/^## 2\\. Экспериментальные руки/## 2. Руки сравнения/' docs/measurements/BENCHMARK-PROTOCOL.md",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -442,6 +474,8 @@
       "falsifier": "the shared interface imports the host package directly, or the contracts of the host and of the page drift apart",
       "register": "fact",
       "control": "printf \"\\nimport { Icon } from \\\"@getpaseo/plugin/client/ui\\\";\\n\" >> plugin/math-coding-console/client/parts.tsx",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -463,6 +497,8 @@
       "falsifier": "the notice of the development shell reaches stdout, or the map stops being the only thing on stdout",
       "register": "fact",
       "control": "sed -i 's/ >&2//' flake.nix",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -485,6 +521,8 @@
       "falsifier": "a child that ends at once is noticed late, or a child that runs long is not waited for",
       "register": "fact",
       "control": "sed -i 's/let pause = ref 0.002/let pause = ref 0.05/' adapter/process.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -507,6 +545,8 @@
       "falsifier": "the queue derives the acceptance of the result or the state of a claim on its own",
       "register": "fact",
       "control": "sed -i 's/snapshot.map.verdict === \"green\"/snapshot.map.states.length > 0 \\&\\& snapshot.map.states.every((state) => state.state === \"holds\")/' plugin/math-coding-console/client/human-queue.ts",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -528,6 +568,8 @@
       "falsifier": "the console reads a file outside the repository",
       "register": "fact",
       "control": "sed -i 's/^  refuseOutside(rootReal, targetReal);$/  void targetReal;/' plugin/math-coding-console/server/workspace-file.ts",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -548,6 +590,8 @@
       "falsifier": "the node of the development shell is compiled from the sources, or the collector of garbage takes the shell away",
       "register": "fact",
       "control": "sed -i '/getOutput \"npm\"/d' flake.nix",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -566,6 +610,8 @@
       "falsifier": "the page carries a second copy of the interface or of the data layer, or the page does not render the queue of the human",
       "register": "fact",
       "control": "sed -i 's/, \"@tanstack\\/react-query\"//' console/vite.config.ts",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -598,6 +644,8 @@
       "falsifier": "the console performs a step the canonical map does not offer, or it performs a decision without the explicit confirmation of the human",
       "register": "fact",
       "control": "sed -i 's/if (input.confirmation !== \"APPLY_HUMAN_DECISION\")/if (false)/' plugin/math-coding-console/server/core/operations.ts",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -619,6 +667,8 @@
       "falsifier": "the sheet of the host draws a view that the host cannot draw, or the surface of the host is missing inside the sheet",
       "register": "fact",
       "control": "sed -i 's|<HostProvider value={host}>||; s|</HostProvider>||' plugin/math-coding-console/client/host/sheet.tsx",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -639,6 +689,8 @@
       "falsifier": "the report states a number of claims, a language or a section the project does not have",
       "register": "fact",
       "control": "sed -i -E 's/[0-9]+ утверждени/0 утверждени/' docs/PLUGIN-I18N-REPORT-AND-PLAN.md",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -660,6 +712,8 @@
       "falsifier": "the console leaves a closed action unexplained, or offers no way to the settings that open it",
       "register": "fact",
       "control": "sed -i 's/switchLabel={t(\"settings.allow_run\")}/switchLabel=\"Run checks\"/' plugin/math-coding-console/client/permissions.tsx",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -687,6 +741,8 @@
       "falsifier": "a canonical document is renumbered wrongly, loses a required document or is missing, or the entry point for agents outgrows its bound or repeats a rule the canon already holds",
       "register": "fact",
       "control": "sed -i 's/^1\\. /2. /' AXIOMS.md && printf '\\n%s\\n' \"$(sed -n '6,20p' skills/math-coding/references/METHODOLOGY.md)\" >> AGENTS.md",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -723,6 +779,8 @@
       "falsifier": "a build moves the verdict or the state of a frozen project, and the corpus does not notice",
       "register": "fact",
       "control": "sed -i 's/\"verdict\": \"green\"/\"verdict\": \"red\"/' test/golden_corpus/p-green/expected.json",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -747,6 +805,8 @@
       "falsifier": "a project of the previous version cannot be moved, or the move loses a record or claims a record it did not read",
       "register": "fact",
       "control": "sed -i \"s/let evidence = Migration.rebind_definitions spec journals.evidence in/let evidence = [] in/\" bin/migrate.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -769,6 +829,8 @@
       "falsifier": "the console reads a generation as another one, or invents what that generation did not write",
       "register": "fact",
       "control": "sed -i 's/fingerprint: \"\" } as const;/fingerprint: \"a\".repeat(64) } as const;/' plugin/math-coding-console/shared/schema.ts",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -792,6 +854,8 @@
       "falsifier": "a part of the console that no claim of an aspect covers fails while every part of it passes alone",
       "register": "fact",
       "control": "printf '\\nconst broken = ;\\n' >> console/src/main.tsx",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -825,6 +889,8 @@
       "falsifier": "the preregistered field pilot does not meet the acceptance criteria",
       "register": "judgment",
       "control": null,
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -846,6 +912,8 @@
       "falsifier": "a control leaves the subject unchanged",
       "register": "fact",
       "control": "sed -i '11s/expected/unchanged/' test/control_library.sh",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -882,6 +950,8 @@
       "falsifier": "the owner rejects risk scaling or the active-claim budget",
       "register": "judgment",
       "control": null,
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -903,6 +973,8 @@
       "falsifier": "the last run of the battery outgrows the declared budget, or the check of the price cannot fail",
       "register": "fact",
       "control": "sed -i 's/^budget_wall=.*/budget_wall=1/; s/^budget_machine=.*/budget_machine=1/' test/battery_budget.sh && mkdir -p .math/v7 && printf '{\"executed\": 1, \"wall_seconds\": 99999, \"machine_seconds\": 99999}\\n' > .math/v7/runs.jsonl",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -928,6 +1000,8 @@
       "falsifier": "the digest of a subject moves when the rights of a file change without the repository declaring it, or the tree and its copy describe different subjects",
       "register": "fact",
       "control": "sed -i 's/| Some mode -> mode/| Some mode -> string_of_int (Unix.stat path).Unix.st_perm/' adapter/git.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -956,6 +1030,8 @@
       "falsifier": "the graph of the panel outgrows the declared budget of edges, or the price cannot be measured",
       "register": "fact",
       "control": "seq 0 59 | sed 's|.*|import * as flood& from \"../shared/domain\";|' > plugin/math-coding-console/client/edge-flood.ts && printf 'import \"./client/edge-flood\";\\n' >> plugin/math-coding-console/index.client.tsx",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -974,6 +1050,8 @@
       "falsifier": "a decision is missing from the record, a record carries the wrong status or title, or the record grows a file the check does not know",
       "register": "fact",
       "control": "sed -i 's/^Accepted by the owner/Proposed by the owner/' docs/decisions/2026-11-26-risk-scaled-method.md",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -994,6 +1072,8 @@
       "falsifier": "the report loses a promised section, or stops declaring that it is a proposal",
       "register": "fact",
       "control": "sed -i 's/^## 4\\./## 4a./' docs/METHOD-QUALITY-REPORT.md",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1017,6 +1097,8 @@
       "falsifier": "a repository with a submodule copies the gitlink as a file and every claim ends infrastructure-error",
       "register": "fact",
       "control": "sed -i \"s/(Unix.lstat path).Unix.st_kind = Unix.S_REG/(Unix.lstat path).Unix.st_kind <> Unix.S_LNK/\" adapter/git.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -1045,6 +1127,8 @@
       "falsifier": "a declared industry failure class has no template, semantic risk, or control",
       "register": "fact",
       "control": "sed -i 's/## Handoff/## Missing/' skills/math-coding/references/AGENT-FAILURE-KIT.md",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -1070,6 +1154,8 @@
       "falsifier": "a missing boundary document, broken guard script, or failing alignment or git-limit test passes",
       "register": "fact",
       "control": ": > README_ru.md",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -1099,6 +1185,8 @@
       "falsifier": "a red, unknown, uncovered, duplicate, or outside-scope result is hidden from the pull request",
       "register": "fact",
       "control": "sed -i 's/mathc-evidence-gate:v1/mathc-evidence-gate:broken/' scripts/pr-evidence.sh",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -1120,6 +1208,8 @@
       "falsifier": "the review loses a promised section or fact, or stops declaring that it is not a decision",
       "register": "fact",
       "control": "sed -i 's/^## 8\\./## 8a./' docs/EASEMENT-VERIFIER-REVIEW.md",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1145,6 +1235,8 @@
       "falsifier": "a claim that holds keeps a waiver and the map stays silent",
       "register": "fact",
       "control": "sed -i '/stale waivers/d' bin/project.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1171,6 +1263,76 @@
       "falsifier": "an amended claim's context output carries no field deltas",
       "register": "fact",
       "control": "sed -i '/definition_changes/d' bin/commands.ml",
+      "catches": null,
+      "control_twin": null,
+      "waiver": null
+    },
+    {
+      "id": "control-twin",
+      "text": "a high-risk verifier proves attribution with a subject control and a passing control twin",
+      "scope": [
+        "format/spec.ml", "format/spec.mli", "format/evidence.ml",
+        "lib/domain.ml", "lib/domain.mli", "lib/subject.ml",
+        "lib/freshness.ml", "bin/execution.ml", "bin/commands.ml",
+        "bin/cli.ml", "bin/amend.ml", "bin/command_help.ml",
+        "adapter/migration.ml", "adapter/trail.ml", "adapter/policy.ml",
+        "adapter/run_log.ml", "test/control_twin.ml", "test/laws.ml",
+        "test/spec_format.ml", "test/migrate.ml", "test/golden_corpus",
+        "docs/decisions/2026-12-03-verifier-strength-and-control-twin.md",
+        "docs/measurements/BENCHMARK-PROTOCOL.md", "bin/version.ml"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "high",
+      "status": "active",
+      "archived": false,
+      "risks": [ "negative-control", "evidence", "method-shape" ],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/control_twin.exe test/laws.exe test/spec_format.exe test/migrate.exe test/golden_corpus.exe"
+        }
+      ],
+      "falsifier": "control sensitivity is accepted without attribution, or a twin that should stay invisible is caught",
+      "register": "fact",
+      "control": "sed -i 's/twin_reach = Some \"neighbour\"/twin_reach = Some \"nothing\"/' lib/freshness.ml",
+      "catches": null,
+      "control_twin": null,
+      "waiver": null,
+      "environment": "nix develop -c"
+    },
+    {
+      "id": "the-copy-excludes-declared-artifacts",
+      "text": "the isolated copies never materialize the paths the specification excludes: a check on such a copy reads no excluded path, a scope that names one is refused with its name, and the codec refuses an entry that is not a relative project path",
+      "scope": [
+        "format/spec.ml", "lib/domain.ml", "adapter/isolated_run.ml",
+        "bin/execution.ml", "test/copy_excludes.ml", "test/style_bounds.sh",
+        "test/decision_records.sh", "AXIOMS.md",
+        "docs/decisions/2026-12-23-copy-excludes.md"
+      ],
+      "source": {
+        "kind": "madr",
+        "path": "docs/decisions/2026-12-23-copy-excludes.md",
+        "section": null,
+        "digest": "67207ae19f0b492f870fa0dda3ee286f68a94b46da687ea60d5dce0870dc7460",
+        "review": null
+      },
+      "owner": "owner",
+      "risk": "high",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/copy_excludes.exe test/spec_format.exe"
+        }
+      ],
+      "falsifier": "a copy carries an excluded path, a scope that names an excluded path runs, or the codec accepts an entry that is not a relative project path",
+      "register": "fact",
+      "control": "sed -i 's/if Sys.file_exists path then Io.remove_tree path/()/' adapter/isolated_run.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1197,6 +1359,8 @@
       "falsifier": "a hint invents a cause, hides unknown work, or does not name a closure",
       "register": "fact",
       "control": "sed -i 's/id = \"freshness.batch\"/id = \"broken.batch\"/' bin/hints.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -1223,6 +1387,8 @@
       "falsifier": "a check runs on a copy that was never built, or a filesystem that cannot lend links makes every claim infrastructure-error",
       "register": "fact",
       "control": "sed -i 's/if fallback.code = 0 then Ok fallback/if true then Ok fallback/' adapter/isolated_run.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1248,6 +1414,8 @@
       "falsifier": "a clean tracked file is rewritten by the copy, a changed or untracked file is missing from the copy, or a git that cannot name the changes silently copies everything",
       "register": "fact",
       "control": "sed -i 's/git diff --name-only -z HEAD/git diff --name-only -z HEAD --broken-flag/' adapter/git.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1275,6 +1443,8 @@
       "falsifier": "the environment of the specification never reaches a claim without its own, a claim with its own inherits the specification instead, or the verb accepts an empty value or a line break",
       "register": "fact",
       "control": "sed -i 's/None -> spec.environment/None -> None/' lib/domain.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1300,6 +1470,8 @@
       "falsifier": "a run spends the whole battery on an ENOSPC that binds no observation, or the reserve the machine names is ignored",
       "register": "fact",
       "control": "sed -i 's/if Int64.compare free_bytes total >= 0 then Ok ()/if true then Ok ()/' bin/workers.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1325,6 +1497,8 @@
       "falsifier": "a not-run claim hides behind a bare could-not-start, or exit 126/127 is reported as a refutation",
       "register": "fact",
       "control": "sed -i 's/declare the environment the check needs (mathc environment ENV)//' bin/next_action.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1351,6 +1525,8 @@
       "falsifier": "a check observes a subject through a copy that lost a file or carries different bytes than the tree",
       "register": "fact",
       "control": "sed -i 's/st_size <> destination_stat.Unix.st_size/false/' adapter/isolated_run.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1379,6 +1555,8 @@
       "falsifier": "the codec accepts a malformed artifact, the run accepts changed bytes, a control that breaks the copy leaves inconclusive reach, or the original artifact is mutated",
       "register": "fact",
       "control": "sed -i 's/Some artifact.digest/None/' bin/evaluation.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1404,6 +1582,8 @@
       "falsifier": "the disk estimate ignores an artifact large enough to make the copies fail, or the reserve is ignored",
       "register": "fact",
       "control": "sed -i 's/let tree = Int64.add tree_bytes artifact_bytes/let tree = tree_bytes/' bin/workers.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     }
   ]

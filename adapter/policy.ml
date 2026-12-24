@@ -18,7 +18,7 @@ let version = 7
 (* The version of the format of the journal of the previous version. The tool
    of the previous version wrote its version into the journal of the
    authorization, so the reader of that journal has to accept that field. *)
-let previous_version = 6
+let previous_version = 7
 
 let path root = Filename.concat root "policy.json"
 
@@ -30,7 +30,7 @@ let authorization_path root = Filename.concat root ".math/v7/authorization.json"
 
 (* The journal of the previous version. It stays where it is - it is the
    evidence of what happened - and the migration reads it. *)
-let previous_authorization_path root = Filename.concat root ".math/v6/authorization.json"
+let previous_authorization_path root = authorization_path root
 
 let load root =
   if not (Sys.file_exists (path root)) then Ok None

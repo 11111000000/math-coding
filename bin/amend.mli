@@ -11,6 +11,8 @@ val run :
   environment:string option ->
   risk:string option ->
   risks:string list option ->
+  catches:string option ->
+  control_twin:string option ->
   by:string ->
   reason:string ->
   int

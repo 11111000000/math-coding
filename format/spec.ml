@@ -145,6 +145,8 @@ let environment_value label = function
         Error (Printf.sprintf "%s must be at most %d characters" label max_environment_length)
       else Ok value
   | _ -> Error (label ^ " must be a string")
+let phrase_value = environment_value
+
 let environment_of_json label pairs =
   match List.assoc_opt "environment" pairs with
   | None | Some `Null -> Ok None
@@ -176,13 +178,15 @@ let claim_to_json claim =
       "falsifier", json_string claim.falsifier;
       "register", json_string (register_to_string claim.register);
       "control", json_string_opt claim.control;
+      "catches", json_string_opt claim.catches;
+      "control_twin", json_string_opt claim.control_twin;
       "waiver", (match claim.waiver with None -> `Null | Some waiver -> waiver_to_json waiver) ]
      @ (match claim.artifact with None -> [] | Some artifact -> [ "artifact", artifact_to_json artifact ])
      @ environment_to_json claim.environment)
 let claim_of_json json =
   let* pairs = object_ "claim" [ "id"; "text"; "scope"; "source"; "owner";
-                                 "risk"; "status"; "archived"; "requirements"; "falsifier"; "register"; "control";
-                                 "risks"; "waiver"; "artifact"; "environment" ] json in
+                                 "risk"; "status"; "archived"; "requirements"; "falsifier"; "register"; "control"; "catches";
+                                 "control_twin"; "risks"; "waiver"; "artifact"; "environment" ] json in
   let* id = string "id" pairs in
   let* text = string "text" pairs in
   let* scope = string_list "scope" pairs in
@@ -244,6 +248,23 @@ let claim_of_json json =
     | Some value -> risks_of_json value
   in
   let* control = string_opt "control" pairs in
+  let* catches =
+    match List.assoc_opt "catches" pairs with
+    | None | Some `Null -> Ok None
+    | Some value -> Result.map (fun text -> Some text) (environment_value "claim.catches" value)
+  in
+  let* control_twin =
+    match List.assoc_opt "control_twin" pairs with
+    | None | Some `Null -> Ok None
+    | Some value -> Result.map (fun text -> Some text) (environment_value "claim.control_twin" value)
+  in
+  let* () =
+    if (catches = None) <> (control_twin = None) then
+      Error "claim.catches and claim.control_twin must be declared together"
+    else if risk = High && catches <> None && control = None then
+      Error "a high-risk attributed claim needs a negative control"
+    else Ok ()
+  in
   let* artifact =
     match List.assoc_opt "artifact" pairs with
     | Some `Null | None -> Ok None
@@ -251,7 +272,8 @@ let claim_of_json json =
   in
   let* environment = environment_of_json "claim.environment" pairs in
   Ok { id; text; scope; source; owner;
-       risk; status; risks; requirements; falsifier; register; control; waiver; artifact; environment }
+       risk; status; risks; requirements; falsifier; register; control;
+       catches; control_twin; waiver; artifact; environment }
 let goal_to_json goal =
   `Assoc [ "text", json_string goal.text;
           "scope", json_strings goal.scope;
@@ -276,7 +298,16 @@ let goal_of_json json =
 
 (* The version of the format of the specification. The dead fields of the
    previous version are gone: the codec does not accept them. *)
-let version = 7
+let version = 8
+
+(* The paths the isolated copies never materialize. The entries are project
+   paths or directory prefixes - relative, no traversal - and the codec
+   refuses anything else: a typo in an exclusion is a hole the copy would
+   carry silently. *)
+let copy_excludes_to_json = function
+  | None -> []
+  | Some excludes ->
+      [ "copy_excludes", `List (List.map (fun value -> `String value) excludes) ]
 
 let to_json spec =
   `Assoc
@@ -284,7 +315,26 @@ let to_json spec =
        "goal", (match spec.goal with None -> `Null | Some goal -> goal_to_json goal);
        "claims", `List (List.map claim_to_json spec.claims) ]
      @ environment_to_json spec.environment
-    @ (match spec.claim_budget with Some budget -> [ "claim_budget", `Int budget ] | None -> []))
+     @ (match spec.claim_budget with Some budget -> [ "claim_budget", `Int budget ] | None -> [])
+     @ copy_excludes_to_json spec.copy_excludes)
+
+let copy_excludes_of_json = function
+  | `Null -> Ok None
+  | `List values -> (
+      let rec collect acc = function
+        | [] -> Ok (List.rev acc)
+        | `String value :: rest ->
+            if valid_path value then collect (value :: acc) rest
+            else
+              Error
+                "copy_excludes entries must be relative project paths without traversal"
+        | _ -> Error "copy_excludes must be a list of paths"
+      in
+      match collect [] values with
+      | Error error -> Error error
+      | Ok [] -> Ok None
+      | Ok excludes -> Ok (Some excludes))
+  | _ -> Error "copy_excludes must be a list of paths"
 
 (* The version of a specification, read without reading the rest of it: the
    tool has to tell a project of the previous version from a broken one. *)
@@ -303,7 +353,7 @@ let version_of_string text =
   | json -> version_of_json json
 
 let parse_json json =
-  let* pairs = object_ "spec" [ "schema_version"; "goal"; "environment"; "claims"; "claim_budget" ] json in
+  let* pairs = object_ "spec" [ "schema_version"; "goal"; "environment"; "claims"; "claim_budget"; "copy_excludes" ] json in
   let* found = int "schema_version" pairs in
   let* () = if found = version then Ok () else Error ("unsupported schema_version " ^ string_of_int found) in
   let* goal =
@@ -319,13 +369,18 @@ let parse_json json =
     | Some (`Int _) -> Error "claim_budget must be between 1 and 1024"
     | Some _ -> Error "claim_budget must be an integer"
   in
+  let* copy_excludes =
+    match List.assoc_opt "copy_excludes" pairs with
+    | None | Some `Null -> Ok None
+    | Some json -> copy_excludes_of_json json
+  in
   let* claims =
     match List.assoc_opt "claims" pairs with
     | Some (`List items) -> collect claim_of_json items
     | Some _ -> Error "claims must be a list"
     | None -> Error "claims is required"
   in
-  Ok { goal; claims; environment; claim_budget }
+  Ok { goal; claims; environment; claim_budget; copy_excludes }
 
 let parse_string text =
   match Yojson.Safe.from_string text with
