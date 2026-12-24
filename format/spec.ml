@@ -1,8 +1,6 @@
 open Domain
 open Json_helpers
-
 let ( let* ) result next = match result with Ok value -> next value | Error error -> Error error
-
 let collect convert items =
   let rec loop acc = function
     | [] -> Ok (List.rev acc)
@@ -12,13 +10,11 @@ let collect convert items =
         | Ok value -> loop (value :: acc) rest)
   in
   loop [] items
-
 let review_to_json (review : source_review) =
   `Assoc [ "by", json_string review.by;
           "reason", json_string review.reason;
           "at", `Int review.at;
           "previous_digest", json_string review.previous_digest ]
-
 let review_of_json json =
   let* pairs = object_ "source_review" [ "by"; "reason"; "at"; "previous_digest" ] json in
   let* by = string "by" pairs in
@@ -26,14 +22,12 @@ let review_of_json json =
   let* at = int "at" pairs in
   let* previous_digest = string "previous_digest" pairs in
   Ok { by; reason; at; previous_digest }
-
 let source_to_json (source : source_ref) =
   `Assoc [ "kind", json_string (source_kind_to_string source.kind);
           "path", json_string source.path;
           "section", json_string_opt source.section;
           "digest", json_string source.digest;
           "review", (match source.review with None -> `Null | Some review -> review_to_json review) ]
-
 let valid_path path =
   if path = "" || not (Filename.is_relative path) then false
   else if path = "." then true
@@ -46,7 +40,24 @@ let valid_path path =
           else components rest
     in
     components (String.split_on_char '/' path)
-
+let valid_digest value =
+  String.length value = 64
+  && String.for_all
+         (fun c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) value
+let artifact_to_json artifact =
+  `Assoc [ "path", json_string artifact.path; "digest", json_string artifact.digest ]
+let artifact_of_json json =
+  let* pairs = object_ "artifact" [ "path"; "digest" ] json in
+  let* path = string "path" pairs in
+  let* digest = string "digest" pairs in
+  let* () =
+    if path = "" || String.contains path '\n' || String.contains path '\r'
+       || String.length path > 4096 then
+      Error "artifact.path must be a non-empty single line of at most 4096 characters"
+    else Ok ()
+  in
+  let* () = if valid_digest digest then Ok () else Error "artifact.digest must be a lowercase sha256 digest" in
+  Ok { path; digest }
 let source_of_json json =
   let* pairs = object_ "source" [ "kind"; "path"; "section"; "digest"; "review" ] json in
   let* kind = string "kind" pairs in
@@ -62,7 +73,6 @@ let source_of_json json =
   match source_kind_of_string kind with
   | Some kind -> Ok { kind; path; section; digest; review }
   | None -> Error ("source.kind: unsupported " ^ kind)
-
 let rec requirement_to_json requirement =
   match requirement with
   | Verifier command -> `Assoc [ "kind", `String "verifier"; "spec", `String command ]
@@ -71,7 +81,6 @@ let rec requirement_to_json requirement =
               "minimum_independence", `String (independence_to_string minimum_independence) ]
   | All requirements -> `Assoc [ "all", `List (List.map requirement_to_json requirements) ]
   | Any requirements -> `Assoc [ "any", `List (List.map requirement_to_json requirements) ]
-
 and requirement_of_json json =
   let* pairs = object_ "requirement" [ "kind"; "spec"; "minimum_independence"; "all"; "any" ] json in
   match List.assoc_opt "kind" pairs, List.assoc_opt "all" pairs, List.assoc_opt "any" pairs with
@@ -101,7 +110,6 @@ and requirement_of_json json =
   | None, None, Some _ -> Error "requirement.any must be a list"
   | None, None, None -> Error "requirement.kind or acceptance all/any is required"
   | None, _, _ -> Error "requirement cannot combine all and any"
-
 let waiver_to_json waiver =
   `Assoc [ "gap", json_string waiver.gap;
           "scope", json_strings waiver.scope;
@@ -111,7 +119,6 @@ let waiver_to_json waiver =
           "reason", json_string waiver.reason;
           "compensating_controls", json_strings waiver.compensating_controls;
           "recovery", json_string waiver.recovery ]
-
 let waiver_of_json json =
   let* pairs = object_ "waiver" [ "gap"; "scope"; "issuer"; "issued_at"; "expires_at"; "reason";
                                   "compensating_controls"; "recovery" ] json in
@@ -125,26 +132,10 @@ let waiver_of_json json =
   let* recovery = string "recovery" pairs in
   Ok { gap; scope; issuer; issued_at; expires_at; reason;
        compensating_controls; recovery }
-
-(* The declared environment is a prefix for the whole command: the command runs
-   as <environment> sh -c <command>. It is optional and additive - without it
-   the checks run exactly as they are declared. The claim and the specification
-   share the rule: a non-empty single line of at most 512 characters. *)
+(* The declared environment prefixes the whole command and is at most 512 bytes. *)
 let max_environment_length = 512
-
 let environment_to_json environment =
   match environment with None -> [] | Some value -> [ "environment", `String value ]
-
-let phrase_value label = function
-  | `String value ->
-      if value = "" then Error (label ^ " must not be empty")
-      else if String.contains value '\n' || String.contains value '\r' then
-        Error (label ^ " must not contain a line break")
-      else if String.length value > max_environment_length then
-        Error (Printf.sprintf "%s must be at most %d characters" label max_environment_length)
-      else Ok value
-  | _ -> Error (label ^ " must be a string")
-
 let environment_value label = function
   | `String value ->
       if value = "" then Error (label ^ " must not be empty")
@@ -154,12 +145,12 @@ let environment_value label = function
         Error (Printf.sprintf "%s must be at most %d characters" label max_environment_length)
       else Ok value
   | _ -> Error (label ^ " must be a string")
+let phrase_value = environment_value
 
 let environment_of_json label pairs =
   match List.assoc_opt "environment" pairs with
   | None | Some `Null -> Ok None
   | Some value -> Result.map (fun text -> Some text) (environment_value label value)
-
 let risks_of_json json =
   let rec collect acc = function
     | [] -> Ok (List.rev acc)
@@ -172,7 +163,6 @@ let risks_of_json json =
   | `Null -> Ok []
   | `List items -> collect [] items
   | _ -> Error "claim.risks must be a list of strings"
-
 let claim_to_json claim =
   `Assoc
     ([ "id", json_string claim.id;
@@ -191,12 +181,12 @@ let claim_to_json claim =
       "catches", json_string_opt claim.catches;
       "control_twin", json_string_opt claim.control_twin;
       "waiver", (match claim.waiver with None -> `Null | Some waiver -> waiver_to_json waiver) ]
+     @ (match claim.artifact with None -> [] | Some artifact -> [ "artifact", artifact_to_json artifact ])
      @ environment_to_json claim.environment)
-
 let claim_of_json json =
   let* pairs = object_ "claim" [ "id"; "text"; "scope"; "source"; "owner";
                                  "risk"; "status"; "archived"; "requirements"; "falsifier"; "register"; "control"; "catches";
-                                 "control_twin"; "risks"; "waiver"; "environment" ] json in
+                                 "control_twin"; "risks"; "waiver"; "artifact"; "environment" ] json in
   let* id = string "id" pairs in
   let* text = string "text" pairs in
   let* scope = string_list "scope" pairs in
@@ -261,12 +251,12 @@ let claim_of_json json =
   let* catches =
     match List.assoc_opt "catches" pairs with
     | None | Some `Null -> Ok None
-    | Some value -> Result.map (fun text -> Some text) (phrase_value "claim.catches" value)
+    | Some value -> Result.map (fun text -> Some text) (environment_value "claim.catches" value)
   in
   let* control_twin =
     match List.assoc_opt "control_twin" pairs with
     | None | Some `Null -> Ok None
-    | Some value -> Result.map (fun text -> Some text) (phrase_value "claim.control_twin" value)
+    | Some value -> Result.map (fun text -> Some text) (environment_value "claim.control_twin" value)
   in
   let* () =
     if (catches = None) <> (control_twin = None) then
@@ -275,11 +265,15 @@ let claim_of_json json =
       Error "a high-risk attributed claim needs a negative control"
     else Ok ()
   in
+  let* artifact =
+    match List.assoc_opt "artifact" pairs with
+    | Some `Null | None -> Ok None
+    | Some json -> (match artifact_of_json json with Ok artifact -> Ok (Some artifact) | Error error -> Error error)
+  in
   let* environment = environment_of_json "claim.environment" pairs in
   Ok { id; text; scope; source; owner;
        risk; status; risks; requirements; falsifier; register; control;
-       catches; control_twin; waiver; environment }
-
+       catches; control_twin; waiver; artifact; environment }
 let goal_to_json goal =
   `Assoc [ "text", json_string goal.text;
           "scope", json_strings goal.scope;
@@ -321,6 +315,7 @@ let to_json spec =
        "goal", (match spec.goal with None -> `Null | Some goal -> goal_to_json goal);
        "claims", `List (List.map claim_to_json spec.claims) ]
      @ environment_to_json spec.environment
+     @ (match spec.claim_budget with Some budget -> [ "claim_budget", `Int budget ] | None -> [])
      @ copy_excludes_to_json spec.copy_excludes)
 
 let copy_excludes_of_json = function
@@ -358,9 +353,7 @@ let version_of_string text =
   | json -> version_of_json json
 
 let parse_json json =
-  let* pairs =
-    object_ "spec" [ "schema_version"; "goal"; "environment"; "claims"; "copy_excludes" ] json
-  in
+  let* pairs = object_ "spec" [ "schema_version"; "goal"; "environment"; "claims"; "claim_budget"; "copy_excludes" ] json in
   let* found = int "schema_version" pairs in
   let* () = if found = version then Ok () else Error ("unsupported schema_version " ^ string_of_int found) in
   let* goal =
@@ -369,6 +362,13 @@ let parse_json json =
     | Some json -> (match goal_of_json json with Ok goal -> Ok (Some goal) | Error error -> Error error)
   in
   let* environment = environment_of_json "environment" pairs in
+  let* claim_budget =
+    match List.assoc_opt "claim_budget" pairs with
+    | None | Some `Null -> Ok None
+    | Some (`Int value) when value >= 1 && value <= 1024 -> Ok (Some value)
+    | Some (`Int _) -> Error "claim_budget must be between 1 and 1024"
+    | Some _ -> Error "claim_budget must be an integer"
+  in
   let* copy_excludes =
     match List.assoc_opt "copy_excludes" pairs with
     | None | Some `Null -> Ok None
@@ -380,7 +380,7 @@ let parse_json json =
     | Some _ -> Error "claims must be a list"
     | None -> Error "claims is required"
   in
-  Ok { goal; claims; environment; copy_excludes }
+  Ok { goal; claims; environment; claim_budget; copy_excludes }
 
 let parse_string text =
   match Yojson.Safe.from_string text with

@@ -68,9 +68,28 @@ expect '2026-12-10-definition-delta.md' \
 expect '2026-12-23-copy-excludes.md' \
   '# ADR: the copy excludes declared artifacts' '^Proposed\.'
 
+expect '2026-12-19-claim-budget-60.md' \
+  '# ADR: the budget of the active map rises to 60' '^Accepted\.'
+expect '2026-12-21-claim-budget-per-project.md' \
+  '# ADR: the claim budget becomes a project setting' '^Accepted\.'
+expect '2026-12-23-copy-verification.md' \
+  '# ADR: the copy is read back before it carries a check' '^Accepted\.'
+expect '2026-12-23-clone-fallback.md' \
+  '# ADR: a linked clone falls back to copied objects' '^Accepted\.'
+expect '2026-12-23-copy-skips-clean-checkout.md' \
+  '# ADR: the copy skips what the checkout already wrote' '^Accepted\.'
+expect '2026-12-23-environment-verb.md' \
+  '# ADR: the specification names its environment through a verb' '^Accepted\.'
+expect '2026-12-23-disk-budget.md' \
+  '# ADR: the run names its disk before it spends it' '^Accepted\.'
+expect '2026-12-23-not-run-hints.md' \
+  '# ADR: a not-run check names the declaration that closes it' '^Accepted\.'
+expect '2026-12-23-typed-artifact-subject.md' \
+  '# ADR: Typed artifact subject' '^Accepted on this branch'
+
 # The record grows only through a decision: a file the check does not know is
 # a decision nobody declared, and the fixture follows the rule it proves.
-expected=' 2026-11-26-risk-scaled-method.md 2026-11-28-console-aspect-verifiers.md 2026-11-28-killed-step-is-not-a-broken-subject.md 2026-11-28-parallel-claims.md 2026-12-02-claim-budget.md 2026-12-03-v730-release-scope.md 2026-12-03-verifier-strength-and-control-twin.md 2026-12-07-claim-budget-50.md 2026-12-08-dormant-claims.md 2026-12-08-evidence-merge.md 2026-12-10-waiver-liveness.md 2026-12-10-definition-delta.md 2026-12-23-copy-excludes.md '
+expected=' 2026-11-26-risk-scaled-method.md 2026-11-28-console-aspect-verifiers.md 2026-11-28-killed-step-is-not-a-broken-subject.md 2026-11-28-parallel-claims.md 2026-12-02-claim-budget.md 2026-12-03-v730-release-scope.md 2026-12-03-verifier-strength-and-control-twin.md 2026-12-07-claim-budget-50.md 2026-12-08-dormant-claims.md 2026-12-08-evidence-merge.md 2026-12-10-waiver-liveness.md 2026-12-10-definition-delta.md 2026-12-23-copy-excludes.md 2026-12-19-claim-budget-60.md 2026-12-21-claim-budget-per-project.md 2026-12-23-copy-verification.md 2026-12-23-clone-fallback.md 2026-12-23-copy-skips-clean-checkout.md 2026-12-23-environment-verb.md 2026-12-23-disk-budget.md 2026-12-23-not-run-hints.md 2026-12-23-typed-artifact-subject.md '
 known=0
 for path in "$RECORDS"/*.md; do
   [ -f "$path" ] || continue
@@ -82,8 +101,8 @@ for path in "$RECORDS"/*.md; do
       fail "the record grew a file the check does not know: $name" ;;
   esac
 done
-[ "$known" -eq 13 ] ||
-  fail "the record holds $known known decisions, not the thirteen it promised"
+[ "$known" -eq 22 ] ||
+  fail "the record holds $known known decisions, not the twenty-two promised"
 
 if [ "$failures" -ne 0 ]; then
   printf 'decision-records: %d failure(s)\n' "$failures" >&2

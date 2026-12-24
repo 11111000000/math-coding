@@ -1,5 +1,4 @@
 open Domain
-
 type options = {
   mutable root : string;
   mutable json : bool;
@@ -32,12 +31,13 @@ type options = {
   mutable risk_given : bool;
   mutable risks : string list;
   mutable risks_given : bool;
+  mutable artifact : string;
+  mutable artifact_given : bool;
   mutable catches : string;
   mutable catches_given : bool;
   mutable control_twin : string;
   mutable control_twin_given : bool;
 }
-
 let options () =
   { root = "."; json = false; reason = ""; by = ""; outcome = "pass";
     valid_for = None; recovery = ""; control = ""; requirements = []; commands = [];
@@ -49,12 +49,11 @@ let options () =
     amend_text = None; amend_scope = None;
     requirements_given = false; control_given = false; environment_given = false; risk_given = false;
     risks = []; risks_given = false;
+    artifact = ""; artifact_given = false;
     catches = ""; catches_given = false;
     control_twin = ""; control_twin_given = false }
-
 let split_scope text =
   String.split_on_char ',' text |> List.map String.trim |> List.filter (fun part -> part <> "")
-
 let parse_requirement text = Requirements.parse text
 
 let parse_flags o arguments =
@@ -85,6 +84,10 @@ let parse_flags o arguments =
     | "--risks" :: value :: rest ->
         o.risks <- o.risks @ split_scope value;
         o.risks_given <- true;
+        loop acc rest
+    | "--artifact" :: value :: rest ->
+        o.artifact <- value;
+        o.artifact_given <- true;
         loop acc rest
     | "--archive" :: rest -> o.archive <- true; loop acc rest
     | "--all" :: rest -> o.all <- true; loop acc rest
@@ -148,12 +151,14 @@ let main () =
         | [ "help" ] -> Command_help.help None
         | [ "init" ] -> Commands.init o.root
         | "goal" :: text :: scope :: by :: _ -> Commands.goal o.root text (split_scope scope) by o.reason
+        | [ "environment" ] -> fail Exit_code.usage "environment needs ENV"
+        | "environment" :: value :: _ -> Environment.run ~root:o.root ~value ~reason:o.reason
         | "add" :: id :: text :: scope :: falsifier :: register :: _ -> (
             match parse_all o.requirements with
             | Error error -> fail Exit_code.usage error
             | Ok requirements ->
                 Commands.add o.root id text (split_scope scope) falsifier register requirements o.control
-                  o.source o.environment o.risk o.risks o.catches o.control_twin)
+                  o.source o.environment o.risk o.risks o.artifact o.catches o.control_twin)
         | "archive" :: id :: _ -> Commands.archive o.root id o.by o.reason
       | "dormant" :: id :: _ -> Commands.dormant o.root id o.by o.reason
       | "activate" :: id :: _ -> Commands.activate o.root id o.by o.reason
@@ -176,6 +181,7 @@ let main () =
           Amend.run ~root:o.root ~id ~text:o.amend_text ~scope:o.amend_scope
             ~requirements:(if o.requirements_given then Some o.requirements else None)
             ~control:(if o.control_given then Some o.control else None)
+            ~artifact:(if o.artifact_given then Some o.artifact else None)
             ~environment:(if o.environment_given then Some o.environment else None)
             ~risk:(if o.risk_given then Some o.risk else None)
             ~risks:(if o.risks_given then Some o.risks else None)

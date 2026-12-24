@@ -4,25 +4,21 @@ type outcome =
   | Inconclusive
   | Infrastructure_error
   | Not_run
-
 type verdict = Green | Red | Unknown | Vacant
 type independence = Self_attested | Fresh_context | External
 type risk = Low | Medium | High
-
 type source_kind =
   | Madr
   | Adr_tools
   | Arc42
   | Task
   | Specification
-
 type source_review = {
   by : string;
   reason : string;
   at : int;
   previous_digest : string;
 }
-
 type source_ref = {
   kind : source_kind;
   path : string;
@@ -32,6 +28,8 @@ type source_ref = {
 }
 
 type register = Fact | Hypothesis | Judgment | Undeclared
+
+type artifact = { path : string; digest : string }
 
 type lifecycle = Active | Dormant | Archived
 
@@ -60,27 +58,25 @@ type claim = {
   owner : string option;
   risk : risk;
   status : lifecycle;
-  (* Empty means "unclassified"; claim_risks always returns a semantic label. *)
+  (* Empty means unclassified; claim_risks fills it. *)
   risks : string list;
   requirements : requirement list;
   falsifier : string;
   register : register;
   control : string option;
-  (* Declared attribution: the class the verifier must catch and a twin that
-     breaks a neighbouring class but must stay invisible to the verifier. *)
+  (* Catch class and its invisible neighbouring-class twin. *)
   catches : string option;
   control_twin : string option;
   waiver : waiver option;
-  (* Its own environment when it declares one, else the one of the spec. *)
+  (* The run mounts a digest-bound artifact at MATHC_ARTIFACT. *)
+  artifact : artifact option;
+  (* Own environment wins; otherwise the specification's environment runs. *)
   environment : string option;
 }
 type environment = { class_ : string; fingerprint : string }
 type producer = { class_ : string; identity : string; run : string option }
 
-(* The tool that produced a record: the binary that wrote it. It is not a
-   freshness binding - the evidence stays applicable when the tool changes -
-   but the map names the difference, so the reader knows that the observer of
-   the evidence is not the observer of the map. *)
+(* The observer binary is not a freshness binding; the map names its change. *)
 type tool = { class_ : string; fingerprint : string }
 
 type evidence = {
@@ -112,7 +108,9 @@ type execution_log = {
 
 type state = Holds | Refuted | Inconclusive | Outdated | NeverChecked | Waived | Observed
 type goal = { text : string; scope : string list; by : string; at : int; reason : string option }
-type spec = { goal : goal option; claims : claim list; environment : string option; copy_excludes : string list option }
+(* The budget of the active map is the project's own line: the spec names
+   it when the project wants another line than the tool's default. *)
+type spec = { goal : goal option; claims : claim list; environment : string option; claim_budget : int option; copy_excludes : string list option }
 
 (* The effective environment of a claim: its own, else the one of the spec. *)
 let effective_environment (spec : spec) (claim : claim) =

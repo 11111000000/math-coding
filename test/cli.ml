@@ -143,29 +143,41 @@ let () =
   with_repo (fun root ->
       expect root "init" 0;
       let goal = Some { text = "claim budget is visible"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None } in
-      let claims =
-        List.init 51 (fun index ->
+      let claims count =
+        List.init count (fun index ->
           { claim with
             id = "claim-" ^ string_of_int index;
             risk = Low;
             control = None;
             requirements = [ Verifier "grep -q expected subject.txt" ] })
       in
+      let budget_of (map : Process.result) =
+        let json = Yojson.Safe.from_string map.stdout in
+        let coverage = match field "coverage" json with Some value -> value | None -> `Null in
+        let int_field name value =
+          match field name value with Some (`Int value) -> value | _ -> -1
+        in
+        int_field "claim_budget" coverage, int_field "claim_excess" coverage
+      in
       write root "subject.txt" "expected\n";
       write root "spec.json"
-        (Yojson.Safe.pretty_to_string (Spec.to_json { goal; claims; environment = None; copy_excludes = None }));
-      let map = run root "map --json" in
-      let json = Yojson.Safe.from_string map.stdout in
-      let coverage = match field "coverage" json with Some value -> value | None -> `Null in
-      let int_field name value =
-        match field name value with Some (`Int value) -> value | _ -> -1
-      in
-      check "map exposes the claim budget and excess"
-        (int_field "claim_budget" coverage = 50 && int_field "claim_excess" coverage = 1);
-      check "next action names claim-budget cleanup"
-        (contains map.stdout "active claims exceed the budget of 50");
+        (Yojson.Safe.pretty_to_string
+           (Spec.to_json { goal; claims = claims 61; environment = None; claim_budget = None; copy_excludes = None }));
+      let default_map = run root "map --json" in
+      check "the tool carries the default budget"
+        (budget_of default_map = (60, 1));
+      check "the default budget speaks through the next action"
+        (contains default_map.stdout "active claims exceed the budget of 60");
+      write root "spec.json"
+        (Yojson.Safe.pretty_to_string
+           (Spec.to_json { goal; claims = claims 81; environment = None; claim_budget = Some 80; copy_excludes = None }));
+      let own_map = run root "map --json" in
+      check "the project names its own budget"
+        (budget_of own_map = (80, 1));
+      check "the project budget speaks through the next action"
+        (contains own_map.stdout "active claims exceed the budget of 80");
       check "next action names the freeze before the archive"
-        (contains map.stdout "mathc dormant");
+        (contains own_map.stdout "mathc dormant");
       print_endline "claim-budget: PASS")
 
 let () =
@@ -254,7 +266,7 @@ let () =
 let () =
   let write_project root record =
     let spec = { goal = Some { text = "the journal decides"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None };
-                 claims = [ Helpers.claim ]; environment = None; copy_excludes = None } in
+                 claims = [ Helpers.claim ]; environment = None; claim_budget = None; copy_excludes = None } in
     write root "spec.json" (Yojson.Safe.pretty_to_string (Spec.to_json spec));
     Io.mkdir_p (Filename.concat root ".math/v7");
     write root ".math/v7/evidence.jsonl"
@@ -262,7 +274,7 @@ let () =
   in
   let write_bundle root record =
     let spec = { goal = Some { text = "the journal decides"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None };
-                 claims = [ Helpers.claim ]; environment = None; copy_excludes = None } in
+                 claims = [ Helpers.claim ]; environment = None; claim_budget = None; copy_excludes = None } in
     write root "bundle.json"
       (Yojson.Safe.pretty_to_string
          (`Assoc
@@ -567,7 +579,7 @@ let () =
       (* Without an aim there is no area: the map says so instead of reporting
          an empty coverage as if it were a covered project. *)
       write root "spec.json"
-        (Yojson.Safe.pretty_to_string (Spec.to_json { goal = None; claims = [ claim ]; environment = None; copy_excludes = None }));
+        (Yojson.Safe.pretty_to_string (Spec.to_json { goal = None; claims = [ claim ]; environment = None; claim_budget = None; copy_excludes = None }));
       let without = run root "map" in
       check "a map without an aim names no area"
         (contains without.stdout "goal scope: none");
@@ -768,7 +780,7 @@ let () =
                                     Review { authority = "owner"; minimum_independence = External } ];
                    control = Some "printf broken > subject.txt" } in
       write root "spec.json"
-        (Yojson.Safe.pretty_to_string (Spec.to_json { goal; claims = [ both ]; environment = None; copy_excludes = None }));
+        (Yojson.Safe.pretty_to_string (Spec.to_json { goal; claims = [ both ]; environment = None; claim_budget = None; copy_excludes = None }));
       (* The run settles the machine branch. The review stays open, so the
          verdict is unknown and the map names the record. *)
       expect root "run" 3;
@@ -795,7 +807,7 @@ let () =
       let nested = { claim with id = "nested"; register = Judgment; control = None;
                      requirements = [ All [ Review { authority = "owner"; minimum_independence = External } ] ] } in
       write root "spec.json"
-        (Yojson.Safe.pretty_to_string (Spec.to_json { goal; claims = [ judged; nested ]; environment = None; copy_excludes = None }));
+        (Yojson.Safe.pretty_to_string (Spec.to_json { goal; claims = [ judged; nested ]; environment = None; claim_budget = None; copy_excludes = None }));
       expect root "record absent owner --by owner --outcome pass" 2;
       expect root "record judged owner --by owner --outcome pass" 0;
       expect root "record nested owner --by owner --outcome pass" 0;
@@ -812,7 +824,7 @@ let () =
       expect root "goal \"one passing alternative is enough\" subject.txt owner" 0;
       write root "subject.txt" "expected\n";
       let alternative = { claim with requirements = [ Any [ Verifier "grep -q expected subject.txt"; Verifier "printf second > second.txt && false" ] ] } in
-      let spec = { goal = Some { text = "one passing alternative is enough"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None }; claims = [ alternative ]; environment = None; copy_excludes = None } in
+      let spec = { goal = Some { text = "one passing alternative is enough"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None }; claims = [ alternative ]; environment = None; claim_budget = None; copy_excludes = None } in
       write root "spec.json" (Yojson.Safe.pretty_to_string (Spec.to_json spec));
       expect root "run" 0;
       check "Any stops after the first passing alternative" (not (Sys.file_exists (Filename.concat root "second.txt")));
@@ -827,7 +839,7 @@ let () =
         Verifier "grep -q expected subject.txt";
         Verifier "test \"$(cat subject.txt)\" = expected";
       ] ] } in
-      let spec = { goal = Some { text = "every required branch must pass"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None }; claims = [ required ]; environment = None; copy_excludes = None } in
+      let spec = { goal = Some { text = "every required branch must pass"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None }; claims = [ required ]; environment = None; claim_budget = None; copy_excludes = None } in
       write root "spec.json" (Yojson.Safe.pretty_to_string (Spec.to_json spec));
       expect root "run" 0;
       check "All accepts fresh passing branches" (contains (run root "map").stdout "holds");
@@ -842,7 +854,7 @@ let () =
         Verifier "exit 2";
         Verifier "printf second > second.txt && false";
       ] ] } in
-      let spec = { goal = Some { text = "a later refutation must be observed"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None }; claims = [ required ]; environment = None; copy_excludes = None } in
+      let spec = { goal = Some { text = "a later refutation must be observed"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None }; claims = [ required ]; environment = None; claim_budget = None; copy_excludes = None } in
       write root "spec.json" (Yojson.Safe.pretty_to_string (Spec.to_json spec));
       let refused = run root "run" in
       check "All preserves a refutation after an inconclusive branch"
@@ -878,7 +890,7 @@ let () =
         Verifier "false";
         Verifier "printf second > second.txt && true";
       ] ] } in
-      let spec = { goal = Some { text = "a refutation ends required evaluation"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None }; claims = [ required ]; environment = None; copy_excludes = None } in
+      let spec = { goal = Some { text = "a refutation ends required evaluation"; scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None }; claims = [ required ]; environment = None; claim_budget = None; copy_excludes = None } in
       write root "spec.json" (Yojson.Safe.pretty_to_string (Spec.to_json spec));
       expect root "run" 1;
       check "All stops after a refutation" (not (Sys.file_exists (Filename.concat root "second.txt")));
@@ -968,7 +980,7 @@ let () =
         control = Some (inside ^ " && printf broken > subject.txt") } in
       let goal = Some { text = "the checks run inside the declared environment";
                         scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None } in
-      let spec = { goal; claims = [ verifier; control ]; environment = Some "env MATHC_TEST_ENV=inside"; copy_excludes = None } in
+      let spec = { goal; claims = [ verifier; control ]; environment = Some "env MATHC_TEST_ENV=inside"; claim_budget = None; copy_excludes = None } in
       write root "spec.json" (Yojson.Safe.pretty_to_string (Spec.to_json spec));
       expect root "run" 0;
       let map = Yojson.Safe.from_string (run root "map --json").stdout in
@@ -1010,7 +1022,7 @@ let () =
         control = Some "test \"$MATHC_TEST_ENV\" = outside && printf broken > subject.txt" } in
       let goal = Some { text = "the checks run inside their declared environment";
                         scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None } in
-      let spec = { goal; claims = [ own; inherited ]; environment = Some "env MATHC_TEST_ENV=outside"; copy_excludes = None } in
+      let spec = { goal; claims = [ own; inherited ]; environment = Some "env MATHC_TEST_ENV=outside"; claim_budget = None; copy_excludes = None } in
       write root "spec.json" (Yojson.Safe.pretty_to_string (Spec.to_json spec));
       expect root "run" 0;
       let map = Yojson.Safe.from_string (run root "map --json").stdout in
@@ -1116,7 +1128,7 @@ let () =
       let goal = Some { text = "the journal grows while the run works";
                         scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None } in
       write root "spec.json"
-        (Yojson.Safe.pretty_to_string (Spec.to_json { goal; claims = [ first; second ]; environment = None; copy_excludes = None }));
+        (Yojson.Safe.pretty_to_string (Spec.to_json { goal; claims = [ first; second ]; environment = None; claim_budget = None; copy_excludes = None }));
       expect root "run" 0;
       let map = Yojson.Safe.from_string (run root "map --json").stdout in
       check "the first claim is proven" (state_of_map map "first" = "holds");
@@ -1166,7 +1178,7 @@ let () =
       let goal = Some { text = "an interrupted run keeps its evidence";
                         scope = [ "subject.txt" ]; by = "owner"; at = 1; reason = None } in
       write root "spec.json"
-        (Yojson.Safe.pretty_to_string (Spec.to_json { goal; claims = [ first; second ]; environment = None; copy_excludes = None }));
+        (Yojson.Safe.pretty_to_string (Spec.to_json { goal; claims = [ first; second ]; environment = None; claim_budget = None; copy_excludes = None }));
       let silent = Unix.openfile "/dev/null" [ Unix.O_WRONLY ] 0o666 in
       let pid = Unix.create_process (binary ()) [| binary (); "--root"; root; "run" |]
           Unix.stdin silent silent in
@@ -1391,7 +1403,7 @@ let () =
                       requirements = [ Review { authority = "owner"; minimum_independence = External } ];
                       falsifier = "the order is not the owner's"; control = None } in
       write root "spec.json"
-        (Yojson.Safe.pretty_to_string (Spec.to_json { goal; claims = [ decided ]; environment = None; copy_excludes = None }));
+        (Yojson.Safe.pretty_to_string (Spec.to_json { goal; claims = [ decided ]; environment = None; claim_budget = None; copy_excludes = None }));
       let redefined = run root "map" in
       check "a decision does not apply to a claim that says something else"
         (redefined.code = 3 && contains redefined.stdout "definition-changed");

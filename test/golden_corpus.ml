@@ -31,6 +31,47 @@ let copy_fixture name work =
     ignore
       (Process.run ~root:dir
          (Printf.sprintf "mv %s .math/v7/evidence.jsonl" (Filename.quote frozen))));
+  (* A waiver lives in a window of the wall clock, and a frozen window
+     expires with it - the corpus of 2026-11-21 turned red two days later
+     without any change of the tool. The setup moves the window of every
+     waiver around the clock of the machine, so the expectation holds on
+     any day the corpus runs and the frozen files stay frozen. *)
+  let spec = Filename.concat dir "spec.json" in
+  (match Yojson.Safe.from_string (Io.read_file spec) with
+  | `Assoc fields -> (
+      match List.assoc_opt "claims" fields with
+      | Some (`List claims) ->
+          let now = int_of_float (Unix.gettimeofday ()) in
+          let pinned =
+            List.map
+              (fun claim ->
+                match claim with
+                | `Assoc claim_fields -> (
+                    match List.assoc_opt "waiver" claim_fields with
+                    | Some (`Assoc waiver) ->
+                        let window =
+                          [ "issued_at", `Int (now - 3600);
+                            "expires_at", `Int (now + 86400) ]
+                        in
+                        let rest =
+                          List.filter
+                            (fun (name, _) ->
+                              name <> "issued_at" && name <> "expires_at")
+                            waiver
+                        in
+                        `Assoc
+                          (("waiver", `Assoc (window @ rest))
+                           :: List.remove_assoc "waiver" claim_fields)
+                    | _ -> claim)
+                | _ -> claim)
+              claims
+          in
+          Io.write_atomic spec
+            (Yojson.Safe.pretty_to_string
+               (`Assoc (("claims", `List pinned) :: List.remove_assoc "claims" fields))
+            ^ "\n")
+      | _ -> failwith "the corpus spec carries no claims")
+  | _ -> failwith "the corpus spec is not an object");
   ignore (Process.run ~root:dir "git init -q");
   ignore (Process.run ~root:dir "git add -A -- .");
   ignore

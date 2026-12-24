@@ -1,7 +1,8 @@
 let command_help = function
   | "init" -> "init: create an empty spec.json; refuses to overwrite an existing specification."
   | "goal" -> "goal AIM SCOPE OWNER [--reason WHY]; SCOPE is comma-separated. Replacing an existing goal requires --reason."
-  | "add" -> "add ID TEXT SCOPE FALSIFIER REGISTER --requirement verifier:CMD|review:WHO [--control CMD] [--source PATH] [--environment ENV] [--risk low|medium|high] [--risks LABELS] [--catches CLASS] [--control-twin CMD]; REGISTER is fact, hypothesis, judgment or unknown; SCOPE is comma-separated. Judgment requires review:WHO and cannot use machine verifiers. ENVIRONMENT is the prefix the verifier runs under, e.g. nix develop -c; it is the rule of the format, so an empty line or a line break is refused. RISK selects the protocol: low and medium may omit --control and stay observed; high requires --control. RISKS is comma-separated semantic labels. CATCHES names the violation class; CONTROL-TWIN breaks a neighbouring class and must stay invisible to the verifier."
+  | "environment" -> "environment ENV [--reason WHY]: set the environment prefix every verifier and control of the project runs under unless a claim names its own. ENV is a non-empty single line of at most 512 characters; replacing an environment requires --reason."
+  | "add" -> "add ID TEXT SCOPE FALSIFIER REGISTER --requirement verifier:CMD|review:WHO [--control CMD] [--source PATH] [--artifact FILE] [--environment ENV] [--risk low|medium|high] [--risks LABELS] [--catches CLASS] [--control-twin CMD]; REGISTER is fact, hypothesis, judgment or unknown; SCOPE is comma-separated. Judgment requires review:WHO and cannot use machine verifiers. ENVIRONMENT is the prefix the verifier runs under, e.g. nix develop -c; it is the rule of the format, so an empty line or a line break is refused. RISK selects the protocol: low and medium may omit --control and stay observed; high requires --control. RISKS is comma-separated semantic labels. ARTIFACT records the sha256 of a regular file; its verifier and control both read $MATHC_ARTIFACT. CATCHES names the violation class; CONTROL-TWIN breaks a neighbouring class and must stay invisible to the verifier."
   | "run" -> "run [--changed] [--all] [--limit SECONDS] [--json]: execute declared verifiers and negative controls, bind evidence, then show the current verdict, claim states, uncovered files and next action. --changed executes only the claims whose evidence is no longer current and leaves the rest as they are; --all includes dormant claims in the run; the claims it cannot see are executed anyway. --limit is the time the run may take (3600 s by default); a run that reaches it or is stopped by a signal says that it was stopped and hands over the map over what was observed. Exit 0 green, 1 refuted/protected, 3 unknown, 4 stopped, 5 the tool could not answer."
   | "map" -> "map [--json] [--all]: show the verdict, claim states, uncovered files, stale waivers and next action. --all includes dormant claims in the reported states. Exit 0 green, 1 red, 3 unknown/vacant, 5 the tool could not answer."
   | "next" -> "next: print exactly one next action. Exit 0 when an action can be printed, 5 when the tool could not answer."
@@ -19,7 +20,7 @@ let command_help = function
   | "approve" -> "approve --by WHO --reason WHY [--command CMD]: approve the commands the agent surface (MCP) may execute in this project. Without --command the approval covers the commands the specification declares now; with it, the named command. The agent surface refuses to declare or run a command nobody approved."
   | "re-evaluate" -> "re-evaluate: list claims whose source, definition or evidence requires review."
   | "review-source" -> "review-source ID --by OWNER --reason WHY: bind a changed source after human review; records the previous digest, clears waiver and still requires a fresh run."
-  | "amend" -> "amend ID [--text TEXT] [--scope PATHS] [--requirement verifier:CMD|review:WHO] [--control CMD] [--environment ENV] [--risk low|medium|high] [--risks LABELS] [--catches CLASS] [--control-twin CMD] --by WHO --reason WHY: edit the named fields of a claim with an owner and a reason, instead of editing spec.json by hand. The definition digest moves, so the evidence of the claim is stale and a run has to answer again. An archived claim is not amended: a new claim carries the change."
+  | "amend" -> "amend ID [--text TEXT] [--scope PATHS] [--requirement verifier:CMD|review:WHO] [--control CMD] [--artifact FILE] [--environment ENV] [--risk low|medium|high] [--risks LABELS] [--catches CLASS] [--control-twin CMD] --by WHO --reason WHY: edit the named fields of a claim with an owner and a reason, instead of editing spec.json by hand. ARTIFACT records the sha256 of a regular file; an empty value removes it. The definition digest moves, so the evidence of the claim is stale and a run has to answer again. An archived claim is not amended: a new claim carries the change."
   | "mcp" -> "mcp: serve the JSON-RPC tool surface over stdio."
   | "archive" -> "archive ID --by WHO --reason WHY: move a claim out of the active map and run. The claim stays in spec.json as history."
   | "dormant" -> "dormant ID --by WHO --reason WHY: move a claim out of the ordinary map without declaring it history. The claim stays available to mathc run --all and mathc map --all."
@@ -45,7 +46,8 @@ Essential path:
   mathc init
   mathc goal "AIM" "SCOPE[,SCOPE]" "OWNER"
   mathc add ID "TEXT" "SCOPE" "FALSIFIER" fact \
-    --requirement "verifier:CMD" --control "BREAK_SUBJECT" [--source ADR]
+    --requirement "verifier:CMD" --control "BREAK_SUBJECT" [--source ADR] \
+    [--artifact FILE]
   mathc run
   mathc map | mathc next | mathc context
 
@@ -59,6 +61,11 @@ The budget of reading the subject:
   how long git ls-files may run (a number of seconds from 1 to 3600; 60
   by default). A name that names neither is refused, not silently
   ignored.
+
+The road of an external artifact:
+  --artifact FILE records the sha256 of a regular file. Its verifier and
+  control both read $MATHC_ARTIFACT inside the isolated copy; the original
+  file is never the control's victim.
 
 Lifecycle:
   mathc dormant ID --by WHO --reason WHY

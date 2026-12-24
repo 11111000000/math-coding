@@ -21,12 +21,12 @@
         "kind": "madr",
         "path": "AXIOMS.md",
         "section": null,
-        "digest": "3ff821890f4f9f90331e949d08eaab6b711ab67e9fcf8d1e8fca1808505f5191",
+        "digest": "6564f4472fdfe1832ee6a3b508de25c1f5759bc9fd196cec0487ebc5942f6c7a",
         "review": {
           "by": "owner",
-          "reason": "AXIOMS gained observations 46 and 47 with the release; laws verifier and negative control rechecked",
-          "at": 1796907505,
-          "previous_digest": "84da305b6ee6ed8606240058a350b6cbbeca44448ed98c5f549236e57d4cc481"
+          "reason": "AXIOMS gained the typed-artifact rules; verdict and freshness laws rechecked on the branch",
+          "at": 1798065245,
+          "previous_digest": "3ff821890f4f9f90331e949d08eaab6b711ab67e9fcf8d1e8fca1808505f5191"
         }
       },
       "owner": "owner",
@@ -1333,6 +1333,239 @@
       "control": "sed -i 's/if Sys.file_exists path then Io.remove_tree path/()/' adapter/isolated_run.ml",
       "catches": null,
       "control_twin": null,
+      "waiver": null
+    },
+    {
+      "id": "evidence-hints",
+      "text": "the map turns evidence causes into deterministic hints",
+      "scope": [
+        "bin/hints.ml", "bin/hints.mli", "bin/next_action.mli",
+        "bin/project.ml", "scripts/pr-evidence.sh",
+        "skills/math-coding/references/PROJECT-SETUP.md", "test/hints.ml",
+        "test/pr_gate.sh", "test/dune"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "high",
+      "status": "active",
+      "archived": false,
+      "risks": [ "evidence", "agent-boundary", "adoption" ],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/hints.exe test/pr_gate.exe"
+        }
+      ],
+      "falsifier": "a hint invents a cause, hides unknown work, or does not name a closure",
+      "register": "fact",
+      "control": "sed -i 's/id = \"freshness.batch\"/id = \"broken.batch\"/' bin/hints.ml",
+      "waiver": null,
+      "environment": "nix develop -c"
+    },
+    {
+      "id": "the-clone-falls-back-to-a-copy",
+      "text": "a tree whose objects cannot be lent as links still gets its isolated copy: the failed linked clone is swept away and retried with copied objects, and a tree no clone can build is an infrastructure error that never runs a check",
+      "scope": [
+        "adapter/isolated_run.ml", "test/copy_clone_fallback.ml",
+        "test/dune", "AXIOMS.md",
+        "docs/decisions/2026-12-23-clone-fallback.md"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/copy_clone_fallback.exe test/copy_env.exe test/subject_digest.exe"
+        }
+      ],
+      "falsifier": "a check runs on a copy that was never built, or a filesystem that cannot lend links makes every claim infrastructure-error",
+      "register": "fact",
+      "control": "sed -i 's/if fallback.code = 0 then Ok fallback/if true then Ok fallback/' adapter/isolated_run.ml",
+      "waiver": null
+    },
+    {
+      "id": "the-copy-materializes-only-what-checkout-missed",
+      "text": "the isolated copy materializes only the files the checkout of HEAD did not write - the changed and the untracked files - and a tree whose changes cannot be read is refused rather than copied by guess",
+      "scope": [
+        "adapter/git.ml", "adapter/git.mli", "adapter/isolated_run.ml",
+        "test/copy_skip.ml", "test/dune", "AXIOMS.md",
+        "docs/decisions/2026-12-23-copy-skips-clean-checkout.md"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/copy_skip.exe test/copy_clone_fallback.exe test/copy_env.exe test/subject_digest.exe"
+        }
+      ],
+      "falsifier": "a clean tracked file is rewritten by the copy, a changed or untracked file is missing from the copy, or a git that cannot name the changes silently copies everything",
+      "register": "fact",
+      "control": "sed -i 's/git diff --name-only -z HEAD/git diff --name-only -z HEAD --broken-flag/' adapter/git.ml",
+      "waiver": null
+    },
+    {
+      "id": "the-environment-has-a-verb",
+      "text": "the specification names its environment through a verb: mathc environment ENV sets the prefix every verifier and control of the project runs under unless a claim names its own, replacing it needs a reason, and the empty value and the line break are refused",
+      "scope": [
+        "bin/cli.ml", "bin/environment.ml", "bin/environment.mli",
+        "bin/command_help.ml", "bin/agent_page.ml", "bin/dune",
+        "lib/domain.ml", "AXIOMS.md",
+        "docs/decisions/2026-12-23-environment-verb.md",
+        "test/agents_entry.ml", "test/environment.ml", "test/dune"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/environment.exe test/cli.exe test/agents_entry.exe"
+        }
+      ],
+      "falsifier": "the environment of the specification never reaches a claim without its own, a claim with its own inherits the specification instead, or the verb accepts an empty value or a line break",
+      "register": "fact",
+      "control": "sed -i 's/None -> spec.environment/None -> None/' lib/domain.ml",
+      "waiver": null
+    },
+    {
+      "id": "the-run-refuses-a-starved-disk",
+      "text": "run reads the weight of the tree and the free space of the disk of its copies before the first claim executes, and refuses at the door with named numbers when the space is below the copies plus the reserve the machine names through MATHC_MIN_FREE_MB",
+      "scope": [
+        "bin/workers.ml", "bin/workers.mli", "bin/commands.ml", "AXIOMS.md",
+        "docs/decisions/2026-12-23-disk-budget.md", "test/disk_budget.ml",
+        "test/dune"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c sh -c 'dune build --root . && dune runtest --root . --force test/disk_budget.exe test/environment.exe test/cli.exe'"
+        }
+      ],
+      "falsifier": "a run spends the whole battery on an ENOSPC that binds no observation, or the reserve the machine names is ignored",
+      "register": "fact",
+      "control": "sed -i 's/if Int64.compare free_bytes total >= 0 then Ok ()/if true then Ok ()/' bin/workers.ml",
+      "waiver": null
+    },
+    {
+      "id": "not-run-names-the-environment-declaration",
+      "text": "a check whose tool is missing answers not-run, and the map and the run name the declaration that closes it: declare the environment the check needs (mathc environment ENV); the classification of exit codes does not move",
+      "scope": [
+        "bin/hints.ml", "bin/next_action.ml", "bin/execution.ml",
+        "test/hints.ml", "test/environment.ml",
+        "docs/decisions/2026-12-23-not-run-hints.md"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/hints.exe test/environment.exe test/cli.exe"
+        }
+      ],
+      "falsifier": "a not-run claim hides behind a bare could-not-start, or exit 126/127 is reported as a refutation",
+      "register": "fact",
+      "control": "sed -i 's/declare the environment the check needs (mathc environment ENV)//' bin/next_action.ml",
+      "waiver": null
+    },
+    {
+      "id": "the-copy-matches-its-subject",
+      "text": "the isolated copy is read back before a check runs: the size of every repository file matches the tree, and a copy whose scope digest differs from the subject is refused as an infrastructure error that never executes the check",
+      "scope": [
+        "adapter/isolated_run.ml", "adapter/isolated_run.mli",
+        "bin/execution.ml", "AXIOMS.md",
+        "docs/decisions/2026-12-23-copy-verification.md",
+        "test/copy_verification.ml", "test/dune"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/copy_verification.exe test/copy_env.exe test/subject_digest.exe"
+        }
+      ],
+      "falsifier": "a check observes a subject through a copy that lost a file or carries different bytes than the tree",
+      "register": "fact",
+      "control": "sed -i 's/st_size <> destination_stat.Unix.st_size/false/' adapter/isolated_run.ml",
+      "waiver": null
+    },
+    {
+      "id": "the-artifact-is-a-typed-subject",
+      "text": "A claim can name one external regular file as a typed subject: the specification records its sha256, the definition and materials digests bind it, and run validates the bytes before the first observation. The isolated copy mounts those bytes at MATHC_ARTIFACT for the verifier and control, so a control breaks the copy and never the original.",
+      "scope": [
+        "lib/domain.ml", "lib/subject.ml", "format/spec.ml",
+        "adapter/artifact.ml", "adapter/isolated_run.ml", "bin/execution.ml",
+        "bin/evaluation.ml", "bin/commands.ml", "bin/amend.ml", "bin/cli.ml",
+        "bin/command_help.ml", "test/artifact.ml",
+        "docs/decisions/2026-12-23-typed-artifact-subject.md", "AXIOMS.md",
+        "skills/math-coding/references/METHODOLOGY.md"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "high",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/artifact.exe test/spec_format.exe"
+        }
+      ],
+      "falsifier": "the codec accepts a malformed artifact, the run accepts changed bytes, a control that breaks the copy leaves inconclusive reach, or the original artifact is mutated",
+      "register": "fact",
+      "control": "sed -i 's/Some artifact.digest/None/' bin/evaluation.ml",
+      "waiver": null
+    },
+    {
+      "id": "the-run-weighs-declared-artifacts",
+      "text": "Before the first copy, a run reads the largest declared artifact and adds it to the per-worker tree estimate; the disk refusal names tree plus artifact bytes and the declared MATHC_MIN_FREE_MB reserve instead of spending a battery on ENOSPC.",
+      "scope": [
+        "bin/workers.ml", "bin/workers.mli", "bin/commands.ml",
+        "test/disk_budget.ml",
+        "docs/decisions/2026-12-23-typed-artifact-subject.md"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "high",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c sh -c 'dune build --root . && dune runtest --root . --force test/disk_budget.exe'"
+        }
+      ],
+      "falsifier": "the disk estimate ignores an artifact large enough to make the copies fail, or the reserve is ignored",
+      "register": "fact",
+      "control": "sed -i 's/let tree = Int64.add tree_bytes artifact_bytes/let tree = tree_bytes/' bin/workers.ml",
       "waiver": null
     }
   ]

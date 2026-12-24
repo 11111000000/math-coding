@@ -5,6 +5,11 @@
  (libraries mathcoding mathcoding_adapter yojson))
 
 (test
+ (name hints)
+ (modules hints)
+ (libraries mathc_protocol mathcoding))
+
+(test
  (name laws)
  (modules laws)
  (libraries mathc_test_helpers mathcoding))
@@ -107,6 +112,11 @@
 (test
  (name subject_digest)
  (modules subject_digest)
+ (libraries mathc_test_helpers mathcoding_adapter))
+
+(test
+ (name copy_verification)
+ (modules copy_verification)
  (libraries mathc_test_helpers mathcoding_adapter))
 
 (test
@@ -220,3 +230,30 @@
  (modules copy_excludes)
  (libraries mathc_test_helpers mathcoding_adapter yojson)
  (deps %{exe:../bin/mathc.exe}))
+
+(test
+ (name copy_clone_fallback)
+ (modules copy_clone_fallback)
+ (libraries mathc_test_helpers mathcoding_adapter))
+
+(test
+ (name copy_skip)
+ (modules copy_skip)
+ (libraries mathc_test_helpers mathcoding_adapter))
+
+(test
+ (name artifact)
+ (modules artifact)
+ (libraries mathc_test_helpers mathcoding_adapter)
+ (deps %{exe:../bin/mathc.exe}))
+
+(test
+ (name environment)
+ (modules environment)
+ (libraries mathc_test_helpers mathcoding_adapter)
+ (deps %{exe:../bin/mathc.exe}))
+
+(test
+ (name disk_budget)
+ (modules disk_budget)
+ (libraries mathc_test_helpers mathc_protocol mathcoding_adapter))

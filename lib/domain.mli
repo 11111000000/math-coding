@@ -33,6 +33,8 @@ type source_ref = {
 
 type register = Fact | Hypothesis | Judgment | Undeclared
 
+type artifact = { path : string; digest : string }
+
 type lifecycle = Active | Dormant | Archived
 
 type requirement =
@@ -68,6 +70,7 @@ type claim = {
   catches : string option;
   control_twin : string option;
   waiver : waiver option;
+  artifact : artifact option;
   environment : string option;
 }
 
@@ -107,7 +110,7 @@ type execution_log = {
 
 type state = Holds | Refuted | Inconclusive | Outdated | NeverChecked | Waived | Observed
 type goal = { text : string; scope : string list; by : string; at : int; reason : string option }
-type spec = { goal : goal option; claims : claim list; environment : string option; copy_excludes : string list option }
+type spec = { goal : goal option; claims : claim list; environment : string option; claim_budget : int option; copy_excludes : string list option }
 
 val effective_environment : spec -> claim -> string option
 val lifecycle_to_string : lifecycle -> string

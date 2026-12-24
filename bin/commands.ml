@@ -3,11 +3,7 @@ open Run_log
 
 let fail code message = Printf.eprintf "mathc: %s\n" message; exit code
 
-(* The specification of the project. Two failures look alike and are not the
-   same: an absent specification is a vacant project - the tool answered that
-   there is nothing here, and that is an answer - while a specification that
-   cannot be read is an internal failure: the tool cannot answer the question
-   it was asked. The vocabulary of the codes lives in Exit_code. *)
+(* An absent specification is vacant; an unreadable one is a tool failure. *)
 let load root =
   match Project.load_spec root with
   | Ok spec -> spec
@@ -19,7 +15,7 @@ let load root =
 let init root =
   if Sys.file_exists (Project.spec_path root) then fail Exit_code.usage "there is already a standing specification"
   else (
-    Project.save_spec root { goal = None; claims = []; environment = None; copy_excludes = None };
+    Project.save_spec root { goal = None; claims = []; environment = None; claim_budget = None; copy_excludes = None };
     print_endline "the standing specification is created\nnext: state the aim (mathc goal TEXT SCOPE BY)";
     0)
 
@@ -32,17 +28,12 @@ let goal root text scope by reason =
     print_endline "the aim is set";
     0)
 
-let rec has_verifier = function
-  | Verifier _ -> true
-  | Review _ -> false
+let rec has_verifier = function Verifier _ -> true | Review _ -> false
   | All requirements | Any requirements -> List.exists has_verifier requirements
-
-let rec has_review = function
-  | Verifier _ -> false
-  | Review _ -> true
+let rec has_review = function Verifier _ -> false | Review _ -> true
   | All requirements | Any requirements -> List.exists has_review requirements
 
-let add root id text scope falsifier register requirements control source_path environment risk risks catches control_twin =
+let add root id text scope falsifier register requirements control source_path environment risk risks artifact catches control_twin =
   let spec = load root in
   let inside_aim goal_scope prefix =
     List.exists (fun allowed -> Git.path_contains ~dir:allowed ~path:prefix) goal_scope
@@ -101,17 +92,22 @@ let add root id text scope falsifier register requirements control source_path e
         | Ok value -> value
         | Error error -> fail Exit_code.usage error
       in
+      let artifact =
+        match Artifact_gate.of_road artifact with
+        | Error error -> fail Exit_code.usage error
+        | Ok artifact -> artifact
+      in
       let catches =
         if catches = "" then None
         else
-          match Spec.phrase_value "claim.catches" (`String catches) with
+          match Spec.environment_value "claim.catches" (`String catches) with
           | Ok value -> Some value
           | Error error -> fail Exit_code.usage error
       in
       let control_twin =
         if control_twin = "" then None
         else
-          match Spec.phrase_value "claim.control_twin" (`String control_twin) with
+          match Spec.environment_value "claim.control_twin" (`String control_twin) with
           | Ok value -> Some value
           | Error error -> fail Exit_code.usage error
       in
@@ -122,8 +118,11 @@ let add root id text scope falsifier register requirements control source_path e
         status = Active;
         risks;
         requirements; falsifier; register; control = (if control = "" then None else Some control);
-        catches; control_twin; waiver = None; environment;
+        catches; control_twin; waiver = None; artifact; environment;
       } in
+      (match Artifact_gate.problem claim with
+       | Some error -> fail Exit_code.usage error
+       | None -> ());
       Project.save_spec root { spec with claims = spec.claims @ [ claim ] };
       Printf.printf "claim %s declared\n" id;
       0
@@ -241,6 +240,19 @@ let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
        in
        if json then prerr_endline ("mathc: " ^ message) else print_endline ("mathc: " ^ message));
   let files = match Git.repository_files root with Error error -> fail Exit_code.internal_failure error | Ok files -> files in
+  let runnable = Lifecycle.runnable_claims spec in
+  (* The artifact gate is at the door: bytes, digest and both roads. *)
+  (match Artifact_gate.validate_claims runnable with
+   | Ok () -> ()
+   | Error message -> fail Exit_code.usage message);
+  let artifact_bytes = Artifact_gate.bytes_of_claims runnable in
+  (* The copies of the claims are written before the first check observes
+     anything, and the disk of those copies is the machine's: a run that
+     does not fit is refused with the named numbers at the door, instead of
+     spending the whole battery on an ENOSPC that binds no observation. *)
+  (match Workers.check_disk_room ~artifact_bytes ~workers ~root with
+   | Ok () -> ()
+   | Error message -> fail Exit_code.usage message);
   (* A partial run takes the claims whose evidence no longer holds. The
      selection is made before the run: the state of a claim is the state of
      the evidence that is in the journal now. *)

@@ -1,9 +1,11 @@
-(* [copy_excludes] names paths the copy never materializes: the checkout of
-   HEAD writes them and the sweep takes them out before the copy loop runs.
-   A check that reads one fails on the copy, and the original answers
-   copy-failed - honestly, never as a verdict about the subject. *)
+(* [copy_excludes] never reaches the copy; [subject] and [artifact] are read
+   back before a check runs. A copy that disagrees never executes the check. *)
 val with_copy :
   ?copy_excludes:string list ->
+  ?scope:string list ->
+  ?scope_subject:string option ->
+  ?subject:string option ->
+  ?artifact:Domain.artifact option ->
   string ->
   (env:(string * string) list -> string -> 'a) ->
   ('a, string) result

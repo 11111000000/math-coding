@@ -56,6 +56,9 @@ jq -rn \
   | ($m.uncovered // []) as $uncovered
   | (($uncovered | length) == 0) as $covered
   | ($m.next // "no next action") as $next
+  | ($m.hints // []) as $hints
+  | ($hints | length) as $hint_count
+  | ($hints | .[0:10] | map("- `\(.id)` — \(.severity): \(.closure)") | join("\n")) as $hint_lines
   | "<!-- mathc-evidence-gate:v1 -->",
     "## Math Coding evidence gate",
     "",
@@ -65,6 +68,7 @@ jq -rn \
     "- **Active claims:** \($m.active_claims // 0)",
     "- **Uncovered files:** \($uncovered | length)",
     "- **Next:** \($next)",
+    (if $hint_count == 0 then "- **Hints:** none" else "- **Hints:** \($hint_count)\n\n\($hint_lines)" end),
     "- **Tool:** \($m.tool.class // "mathc") `\($m.tool.fingerprint // "unknown")`",
     "",
     "Unknown and outdated states are not green. Read them before accepting the change.",

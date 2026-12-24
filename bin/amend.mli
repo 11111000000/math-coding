@@ -7,6 +7,7 @@ val run :
   scope:string list option ->
   requirements:string list option ->
   control:string option ->
+  artifact:string option ->
   environment:string option ->
   risk:string option ->
   risks:string list option ->
