@@ -21,12 +21,12 @@
         "kind": "madr",
         "path": "AXIOMS.md",
         "section": null,
-        "digest": "6564f4472fdfe1832ee6a3b508de25c1f5759bc9fd196cec0487ebc5942f6c7a",
+        "digest": "7ab7fe5104716ed89dbbe01402039b2f6df60e6ffa165c9ce78f8cf22a56340d",
         "review": {
           "by": "owner",
-          "reason": "AXIOMS gained the typed-artifact rules; verdict and freshness laws rechecked on the branch",
-          "at": 1798065245,
-          "previous_digest": "3ff821890f4f9f90331e949d08eaab6b711ab67e9fcf8d1e8fca1808505f5191"
+          "reason": "AXIOMS now combines the typed artifact and copy-exclude rules; verdict and freshness laws were rechecked by the full test suite",
+          "at": 1798090392,
+          "previous_digest": "6564f4472fdfe1832ee6a3b508de25c1f5759bc9fd196cec0487ebc5942f6c7a"
         }
       },
       "owner": "owner",
@@ -1359,6 +1359,8 @@
       "falsifier": "a hint invents a cause, hides unknown work, or does not name a closure",
       "register": "fact",
       "control": "sed -i 's/id = \"freshness.batch\"/id = \"broken.batch\"/' bin/hints.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null,
       "environment": "nix develop -c"
     },
@@ -1385,6 +1387,8 @@
       "falsifier": "a check runs on a copy that was never built, or a filesystem that cannot lend links makes every claim infrastructure-error",
       "register": "fact",
       "control": "sed -i 's/if fallback.code = 0 then Ok fallback/if true then Ok fallback/' adapter/isolated_run.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1410,6 +1414,8 @@
       "falsifier": "a clean tracked file is rewritten by the copy, a changed or untracked file is missing from the copy, or a git that cannot name the changes silently copies everything",
       "register": "fact",
       "control": "sed -i 's/git diff --name-only -z HEAD/git diff --name-only -z HEAD --broken-flag/' adapter/git.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1437,6 +1443,8 @@
       "falsifier": "the environment of the specification never reaches a claim without its own, a claim with its own inherits the specification instead, or the verb accepts an empty value or a line break",
       "register": "fact",
       "control": "sed -i 's/None -> spec.environment/None -> None/' lib/domain.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1462,6 +1470,8 @@
       "falsifier": "a run spends the whole battery on an ENOSPC that binds no observation, or the reserve the machine names is ignored",
       "register": "fact",
       "control": "sed -i 's/if Int64.compare free_bytes total >= 0 then Ok ()/if true then Ok ()/' bin/workers.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1487,6 +1497,8 @@
       "falsifier": "a not-run claim hides behind a bare could-not-start, or exit 126/127 is reported as a refutation",
       "register": "fact",
       "control": "sed -i 's/declare the environment the check needs (mathc environment ENV)//' bin/next_action.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1513,6 +1525,8 @@
       "falsifier": "a check observes a subject through a copy that lost a file or carries different bytes than the tree",
       "register": "fact",
       "control": "sed -i 's/st_size <> destination_stat.Unix.st_size/false/' adapter/isolated_run.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1541,6 +1555,8 @@
       "falsifier": "the codec accepts a malformed artifact, the run accepts changed bytes, a control that breaks the copy leaves inconclusive reach, or the original artifact is mutated",
       "register": "fact",
       "control": "sed -i 's/Some artifact.digest/None/' bin/evaluation.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     },
     {
@@ -1566,6 +1582,8 @@
       "falsifier": "the disk estimate ignores an artifact large enough to make the copies fail, or the reserve is ignored",
       "register": "fact",
       "control": "sed -i 's/let tree = Int64.add tree_bytes artifact_bytes/let tree = tree_bytes/' bin/workers.ml",
+      "catches": null,
+      "control_twin": null,
       "waiver": null
     }
   ]
