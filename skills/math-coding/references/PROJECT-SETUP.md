@@ -227,8 +227,9 @@ symlink. `Any` прекращает исполнение после первог
 на `fail`, но после inconclusive/infrastructure/not-run выполняет остальные
 ветви, чтобы сохранить возможное позднее опровержение.
 
-Verifier без control получает `not-run` контроля и `inconclusive`, не `refuted`.
-`mathc add` создаёт `acceptance/pre-merge` с пустым `review_on`. Стандартный
+Verifier без control даёт `Observed` — не `Holds`, не `Refuted`; машинный
+`Holds` требует отрицательного контроля. `mathc add` создаёт активный claim
+с риском `medium`; `high` требует `--control`. Стандартный
 `waive` принимает автора, причину, срок и recovery; compensating controls и
 review triggers остаются пустыми. Эти ограничения не нужно обходить ручным
 редактированием ради зелёного результата.
