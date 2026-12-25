@@ -50,6 +50,12 @@
  (deps %{exe:../bin/mathc.exe}))
 
 (test
+ (name run_hint)
+ (modules run_hint)
+ (libraries mathc_test_helpers mathcoding_adapter)
+ (deps %{exe:../bin/mathc.exe}))
+
+(test
  (name submodule_copy)
  (modules submodule_copy)
  (libraries mathc_test_helpers mathcoding_adapter)
