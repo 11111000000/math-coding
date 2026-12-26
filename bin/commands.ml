@@ -267,27 +267,6 @@ let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
       | Ok selection -> Some selection
     else None
   in
-  (* A fresh tree carries no evidence: run --changed then executes every
-     active claim, which is the full battery wearing a partial name. The run
-     names that and the merge that would have started the tree from
-     observations instead of from zero; a tree with evidence stays silent. *)
-  (match selection with
-   | Some selection when selection.to_execute <> [] ->
-       let total =
-         if all then List.length (Lifecycle.runnable_claims spec)
-         else List.length (Lifecycle.active_claims spec)
-       in
-       let empty =
-         match Trail.read root with Ok journal -> journal.records = [] | Error _ -> false
-       in
-       if empty && total > 0 && List.length selection.to_execute = total then
-         let words =
-           Printf.sprintf
-             "the tree carries no evidence: all %d claim(s) run in full; to start from another tree's observations, mathc bundle FILE --merge first"
-             total
-         in
-         if json then prerr_endline ("mathc: " ^ words) else print_endline words
-   | _ -> ());
   let claims =
     match selection with None -> if all then Lifecycle.runnable_claims spec else Lifecycle.active_claims spec | Some selection -> selection.to_execute
   in

@@ -24,6 +24,9 @@ type selection = {
   settled : claim list;
   human : claim list;
   blind : claim list;
+  (* The journal of this tree carries no record: a partial run here is the
+     full battery wearing a partial name, and the words say so. *)
+  empty_journal : bool;
 }
 
 (* The environment of the project: the operating system and the lock file of
@@ -176,8 +179,14 @@ let selection ?(all = false) root spec =
                 | Outdated | Inconclusive | NeverChecked ->
                     to_execute := claim :: !to_execute)
         (if all then Lifecycle.runnable_claims spec else Lifecycle.active_claims spec);
+      let empty_journal =
+        match Trail.read_latest root with
+        | Ok journal -> journal.records = []
+        | Error _ -> true
+      in
       Ok { to_execute = List.rev !to_execute; current = List.rev !current;
-           settled = List.rev !settled; human = List.rev !human; blind = List.rev !blind }
+           settled = List.rev !settled; human = List.rev !human; blind = List.rev !blind;
+           empty_journal }
 
 (* What a partial run did, in words a reader can act on: how many claims it
    executed and how many it left alone, and why. *)
@@ -187,9 +196,15 @@ let selection_words (selection : selection) =
     executed + List.length selection.current + List.length selection.settled
     + List.length selection.human
   in
-  Printf.sprintf "partial run: %d of %d claim(s) executed; %d left current; %d left refuted or waived; %d waiting for a human"
-    executed total (List.length selection.current) (List.length selection.settled)
-    (List.length selection.human)
+  let words =
+    Printf.sprintf "partial run: %d of %d claim(s) executed; %d left current; %d left refuted or waived; %d waiting for a human"
+      executed total (List.length selection.current) (List.length selection.settled)
+      (List.length selection.human)
+  in
+  if selection.empty_journal && total > 0 && executed = total then
+    words
+    ^ "; the tree carries no evidence: all claim(s) run in full, to start from another tree's observations mathc bundle FILE --merge first"
+  else words
 
 (* The claims the run cannot see. They are executed anyway, and the run says
    so: a map that cannot see a change is not a reason to skip the claim. *)
