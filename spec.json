@@ -56,12 +56,12 @@
         "kind": "madr",
         "path": "docs/ENGINEERING-PRACTICES.md",
         "section": null,
-        "digest": "7e5b8447f5254d666ae517d3a7c4a1f9f2645a982010ddb198ddeb6f40587f02",
+        "digest": "1ccae7850928b3b119b2c1c3ea200bc693829135421bbf4beb1f67dd83c30604",
         "review": {
           "by": "owner",
-          "reason": "The shared-host rituals were reviewed; they document measured worker, disk, worktree and segmented-gate practice",
-          "at": 1798138575,
-          "previous_digest": "4dfac15de438612dcbd8e0976e8a7b46198f3850870a0366f94b66befe102ca7"
+          "reason": "Каденция гейта в практиках изменилась осознанно: повседневный гейт — run --changed, полный — по расписанию и перед релизом; решение о кодеках остаётся в силе",
+          "at": 1798402103,
+          "previous_digest": "7e5b8447f5254d666ae517d3a7c4a1f9f2645a982010ddb198ddeb6f40587f02"
         }
       },
       "owner": "owner",
