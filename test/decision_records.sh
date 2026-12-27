@@ -66,7 +66,7 @@ expect '2026-12-10-waiver-liveness.md' \
 expect '2026-12-10-definition-delta.md' \
   '# ADR: the context names what changed in a definition' '^Accepted\.'
 expect '2026-12-23-copy-excludes.md' \
-  '# ADR: the copy excludes declared artifacts' '^Proposed\.'
+  '# ADR: the copy excludes declared artifacts' '^Accepted by the owner on this branch\.'
 
 expect '2026-12-19-claim-budget-60.md' \
   '# ADR: the budget of the active map rises to 60' '^Accepted\.'

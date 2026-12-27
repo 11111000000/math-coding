@@ -101,4 +101,61 @@ let () =
         0;
       expect root "run" 1;
       check "a subject that fails where it stands is refuted" (contains (run root "map").stdout "refuted"));
+  (* The evaluation cache of the runner travels into the private cache of the
+     copy as copies, not links: a warm evaluation instead of a cold one, and
+     the writes of the copy stay its own. A source the copy cannot read costs
+     the cold path, not the copy. *)
+  Io.with_temp_dir (fun directory ->
+      let fake_home = Filename.concat directory "fake-home" in
+      let cache = Filename.concat fake_home ".cache/nix" in
+      let eval = Filename.concat cache "eval-cache-v6" in
+      Io.mkdir_p eval;
+      let entry = Filename.concat eval "0123abcd.sqlite" in
+      Out_channel.with_open_bin entry (fun channel -> output_string channel "cache-entry-bytes");
+      Out_channel.with_open_bin
+        (Filename.concat cache "fetcher-cache-v4.sqlite")
+        (fun channel -> output_string channel "fetcher-bytes");
+      let unreadable = Filename.concat cache "eval-cache-v9" in
+      Io.mkdir_p unreadable;
+      Out_channel.with_open_bin (Filename.concat unreadable "x.sqlite") (fun channel ->
+          output_string channel "unreadable-entry");
+      Unix.chmod unreadable 0o000;
+      let original_home = Unix.getenv "HOME" in
+      let original_xdg = Sys.getenv_opt "XDG_CACHE_HOME" in
+      let restore () =
+        Unix.putenv "HOME" original_home;
+        (match original_xdg with
+         | Some value -> Unix.putenv "XDG_CACHE_HOME" value
+         | None -> Unix.putenv "XDG_CACHE_HOME" "")
+      in
+      let unlock () =
+        restore ();
+        (* The fixture unlocks what it locked before anything walks the tree:
+           a directory left at 000 breaks the removal of the sandbox itself,
+           and that error is not a finding. *)
+        try Unix.chmod unreadable 0o755 with _ -> ()
+      in
+      Fun.protect ~finally:unlock (fun () ->
+          Unix.putenv "HOME" fake_home;
+          Unix.putenv "XDG_CACHE_HOME" (Filename.concat fake_home ".cache");
+          with_repo (fun root ->
+              expect_ok
+                (Isolated_run.with_copy root (fun ~env _copy ->
+                     let copy_cache = List.assoc "XDG_CACHE_HOME" env in
+                     let copied =
+                       Filename.concat (Filename.concat copy_cache "eval-cache-v6") "0123abcd.sqlite"
+                     in
+                     check "the evaluation cache travels into the copy" (Sys.file_exists copied);
+                     let source_stat = Unix.stat entry in
+                     let copy_stat = Unix.stat copied in
+                     check "the seeded cache is a copy, not a link"
+                       (source_stat.Unix.st_dev <> copy_stat.Unix.st_dev
+                        || source_stat.Unix.st_ino <> copy_stat.Unix.st_ino);
+                     Out_channel.with_open_bin copied (fun channel -> output_string channel "appended");
+                     check "the writes of the copy stay in the copy"
+                       ((Unix.stat entry).Unix.st_size = source_stat.Unix.st_size);
+                     check "a source the copy cannot read costs the cold path"
+                       (let outside = Filename.concat copy_cache "eval-cache-v9" in
+                        not (Sys.file_exists (Filename.concat outside "x.sqlite")));
+                     (()))))));
   print_endline "copy-env: PASS"

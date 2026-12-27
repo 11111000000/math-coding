@@ -2,10 +2,8 @@
 
 ## Status
 
-Proposed. The owner ordered the preparation on 2026-12-23: «Готовь S1b в
-next через §7.12». The ritual's deployment steps - the candidate into the
-channel, the consumers' field trial - wait for the owner's decision; this
-candidate is the first step of that ritual.
+Accepted by the owner on this branch. The first candidate was proposed on
+2026-12-23; Revision 2 was approved for implementation on 2026-12-24.
 
 ## Context
 
@@ -45,6 +43,12 @@ pretends the copy still carries the subject.
   refused with the path's name.
 - The invalid-entry fixture proves the codec refuses what is not a relative
   project path.
-- The checkout of HEAD still writes the excluded bytes once; skipping that
-  write is the follow-up that reconciles with the materialization redesign
-  of the main line.
+## Revision 2 - the checkout also skips the road
+
+The first implementation paid the excluded checkout price and swept it away.
+That was honest, but it contradicted the reason for the decision. The copy
+now configures a non-cone sparse checkout before `git checkout --detach
+HEAD`: `/*` includes the top level and each declared road is negated. The
+readback skips excluded roads because their absence is the contract, not a
+lost write. `mathc copy-excludes` declares the same boundary through a verb
+instead of a hidden JSON edit.

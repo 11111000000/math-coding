@@ -24,6 +24,9 @@ type selection = {
   settled : claim list;
   human : claim list;
   blind : claim list;
+  (* The journal of this tree carries no record: a partial run here is the
+     full battery wearing a partial name, and the words say so. *)
+  empty_journal : bool;
 }
 
 (* The environment of the project: the operating system and the lock file of

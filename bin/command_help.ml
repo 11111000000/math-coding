@@ -2,6 +2,7 @@ let command_help = function
   | "init" -> "init: create an empty spec.json; refuses to overwrite an existing specification."
   | "goal" -> "goal AIM SCOPE OWNER [--reason WHY]; SCOPE is comma-separated. Replacing an existing goal requires --reason."
   | "environment" -> "environment ENV [--reason WHY]: set the environment prefix every verifier and control of the project runs under unless a claim names its own. ENV is a non-empty single line of at most 512 characters; replacing an environment requires --reason."
+  | "copy-excludes" -> "copy-excludes add|remove|replace PATHS | clear --reason WHY: name the project paths that isolated copies never write. PATHS is comma-separated; entries are relative project paths without traversal. The checkout itself skips them, a claim whose scope names one refuses before it runs, and replacing with nothing clears the list."
   | "add" -> "add ID TEXT SCOPE FALSIFIER REGISTER --requirement verifier:CMD|review:WHO [--control CMD] [--source PATH] [--artifact FILE] [--environment ENV] [--risk low|medium|high] [--risks LABELS] [--catches CLASS] [--control-twin CMD]; REGISTER is fact, hypothesis, judgment or unknown; SCOPE is comma-separated. Judgment requires review:WHO and cannot use machine verifiers. ENVIRONMENT is the prefix the verifier runs under, e.g. nix develop -c; it is the rule of the format, so an empty line or a line break is refused. RISK selects the protocol: low and medium may omit --control and stay observed; high requires --control. RISKS is comma-separated semantic labels. ARTIFACT records the sha256 of a regular file; its verifier and control both read $MATHC_ARTIFACT. CATCHES names the violation class; CONTROL-TWIN breaks a neighbouring class and must stay invisible to the verifier."
   | "run" -> "run [--changed] [--all] [--limit SECONDS] [--json]: execute declared verifiers and negative controls, bind evidence, then show the current verdict, claim states, uncovered files and next action. --changed executes only the claims whose evidence is no longer current and leaves the rest as they are; --all includes dormant claims in the run; the claims it cannot see are executed anyway. --limit is the time the run may take (3600 s by default); a run that reaches it or is stopped by a signal says that it was stopped and hands over the map over what was observed. Exit 0 green, 1 refuted/protected, 3 unknown, 4 stopped, 5 the tool could not answer."
   | "map" -> "map [--json] [--all]: show the verdict, claim states, uncovered files, stale waivers and next action. --all includes dormant claims in the reported states. Exit 0 green, 1 red, 3 unknown/vacant, 5 the tool could not answer."
@@ -61,6 +62,11 @@ The budget of reading the subject:
   how long git ls-files may run (a number of seconds from 1 to 3600; 60
   by default). A name that names neither is refused, not silently
   ignored.
+
+The roads isolated copies never write:
+  mathc copy-excludes add|remove|replace PATHS | clear --reason WHY
+  names heavy roads before the checkout. A claim whose scope names an
+  excluded road is refused instead of observing absence.
 
 The road of an external artifact:
   --artifact FILE records the sha256 of a regular file. Its verifier and

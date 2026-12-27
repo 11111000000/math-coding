@@ -4,6 +4,11 @@ let with_copy ?(copy_excludes = []) ?(scope = []) ?(scope_subject = None) ?(subj
       (fun prefix ->
         prefix = file
         || (String.length file > String.length prefix
+            && String.sub file 0 (String.length prefix) = prefix
+            && prefix.[String.length prefix - 1] = '/')
+        || (String.length prefix > 0
+            && String.length file > String.length prefix
+            && file.[String.length prefix] = '/'
             && String.sub file 0 (String.length prefix) = prefix))
       copy_excludes
   in
@@ -55,6 +60,55 @@ let with_copy ?(copy_excludes = []) ?(scope = []) ?(scope_subject = None) ?(subj
              Io.mkdir_p (under ".config/nix");
              Io.copy_file source (under ".config/nix/nix.conf")
          | None -> ());
+        (* The evaluation cache of nix is the price of every copy: the copy
+           owns its HOME, its cache starts cold, and a cold evaluation of the
+           same flake costs tens of seconds for every claim whose environment
+           is `nix develop` - measured on 2026-12-24: 40-66 s cold against
+           2.8 s with the cache carried over. The runner's nix cache travels
+           into the private cache of the copy as copies, never links: the
+           writes of the copy stay its own, a torn file costs the cold path,
+           and a runner without a cache costs nothing. *)
+        let nix_cache_source () =
+          let cache =
+            match Sys.getenv_opt "XDG_CACHE_HOME" with
+            | Some directory when directory <> "" -> directory
+            | _ ->
+                Filename.concat
+                  (Option.value ~default:"" (Sys.getenv_opt "HOME"))
+                  ".cache"
+          in
+          let nix = Filename.concat cache "nix" in
+          if Sys.file_exists nix then Some nix else None
+        in
+        let seed_nix_cache ~source target =
+          Io.mkdir_p target;
+          let prefix = "eval-cache-v" in
+          Sys.readdir source
+          |> Array.to_list
+          |> List.iter
+               (fun name ->
+                 if
+                   String.length name > String.length prefix
+                   && String.sub name 0 (String.length prefix) = prefix
+                 then
+                   try
+                     Io.copy_tree
+                       (Filename.concat source name)
+                       (Filename.concat target name)
+                   with _ -> ());
+          (* The write-ahead files of a live database are not copied: the
+             database alone carries the entries, and a torn tail costs
+             nothing. *)
+          let database = Filename.concat source "fetcher-cache-v4.sqlite" in
+          if Sys.file_exists database then
+            try
+              Io.copy_file database
+                (Filename.concat target "fetcher-cache-v4.sqlite")
+            with _ -> ()
+        in
+        (match nix_cache_source () with
+         | Some source -> seed_nix_cache ~source (under ".cache")
+         | None -> ());
         let copy_env =
           [ "HOME", home;
             "XDG_CACHE_HOME", under ".cache";
@@ -101,6 +155,35 @@ let with_copy ?(copy_excludes = []) ?(scope = []) ?(scope_subject = None) ?(subj
                       (Printf.sprintf
                         "cannot clone the control tree: %s (a linked clone failed first: %s)"
                         fallback.stderr clone.stderr))
+              in
+              (* copy_excludes is a checkout rule, not only a sweep rule. The
+                 non-cone patterns include every top-level road and negate the
+                 declared paths before the first working-tree byte is written.
+                 A full checkout would make the sweep pay the excluded price
+                 even though the final copy no longer carries it. *)
+              let* () =
+                if copy_excludes = [] then Ok ()
+                else (
+                  let patterns =
+                    "/*\n"
+                    ^ String.concat ""
+                        (List.map
+                           (fun prefix ->
+                             "!"
+                             ^ (if String.contains prefix '/' then prefix else prefix ^ "/")
+                             ^ "\n")
+                           copy_excludes)
+                  in
+                  Io.mkdir_p (Filename.concat checkout ".git/info");
+                  Io.write_atomic
+                    (Filename.concat checkout ".git/info/sparse-checkout")
+                    patterns;
+                  let config =
+                    Process.run ~timeout:10.0 ~root:checkout
+                      "git config core.sparseCheckout true && git config core.sparseCheckoutCone false"
+                  in
+                  if config.code = 0 then Ok ()
+                  else Error ("cannot configure the sparse control tree: " ^ config.stderr))
               in
               let checkout_result = Process.run ~timeout:30.0 ~root:checkout "git checkout --detach HEAD" in
                   if checkout_result.code <> 0 then Error ("cannot check out the control tree: " ^ checkout_result.stderr)

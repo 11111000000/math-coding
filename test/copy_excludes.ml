@@ -57,3 +57,87 @@ let () =
       check "an absolute exclusion is refused" (map.code <> 0);
       check "the refusal names the rule" (contains map.stderr "relative project paths"));
   print_endline "copy-excludes-invalid: PASS"
+
+(* The exclusion is a checkout rule, not merely cleanup after a full
+   checkout. The git shim observes the working tree immediately after the
+   real checkout: if the excluded road was ever written, the marker names
+   that failure even though the final callback would not see it. *)
+let () =
+  with_repo (fun root ->
+      write root "clean.txt" "expected\n";
+      write root "heavy/secret" "heavy bytes\n";
+      write root "heavy/other" "other bytes\n";
+      ignore
+        (Process.run ~root
+           "git add clean.txt heavy/secret heavy/other && git -c user.email=test@local -c user.name=test commit -qm subject");
+      let marker = Filename.concat root "heavy-was-checked-out" in
+      let wrapper = Filename.concat root "git-sparse-shim" in
+      let git =
+        match Process.run ~root "command -v git" with
+        | result when result.code = 0 -> String.trim result.stdout
+        | _ -> failwith "git is unavailable"
+      in
+      let output = open_out_bin wrapper in
+      output_string output
+        (Printf.sprintf
+          {|#!/bin/sh
+real=%s
+if [ "$1" = checkout ]; then
+  "$real" "$@"
+  status=$?
+  if [ -e heavy/secret ]; then printf seen > %s; fi
+  exit $status
+fi
+exec "$real" "$@"
+|}
+           (Filename.quote git) (Filename.quote marker));
+      close_out output;
+      Unix.chmod wrapper 0o755;
+      let previous_path = Unix.getenv "PATH" in
+      let restore () =
+        Unix.putenv "PATH" previous_path;
+      in
+      Fun.protect ~finally:restore (fun () ->
+          Unix.putenv "PATH" (wrapper ^ ":" ^ previous_path);
+          match
+            Isolated_run.with_copy ~copy_excludes:[ "heavy/secret" ] root (fun ~env:_ copy ->
+                check "the excluded road is absent, negated, sibling present and clean present"
+                  ((not (Sys.file_exists (Filename.concat copy "heavy/secret")))
+                  && contains
+                       (Io.read_file (Filename.concat copy ".git/info/sparse-checkout"))
+                       "!"
+                  && contains
+                       (Io.read_file (Filename.concat copy ".git/info/sparse-checkout"))
+                       "heavy"
+                  && Sys.file_exists (Filename.concat copy "heavy/other")
+                  && Sys.file_exists (Filename.concat copy "clean.txt")))
+          with
+          | Ok () ->
+              check "checkout never wrote the excluded path" (not (Sys.file_exists marker))
+          | Error error -> failwith error));
+  print_endline "copy-excludes-checkout-skip: PASS"
+
+(* The verb replaces hidden JSON edits: paths are validated, add/remove are
+   exact, clear removes the optional field, and every change names a reason. *)
+let () =
+  with_repo (fun root ->
+      expect root "init" 0;
+      expect root {|goal "the exclusion is a declared gate decision" subject.txt owner|} 0;
+      expect root "copy-excludes add heavy/,other --reason 'the build weight is not the subject'" 0;
+      let read_excludes () =
+        match Spec.parse_string (Io.read_file (Filename.concat root "spec.json")) with
+        | Ok spec -> spec.copy_excludes
+        | Error error -> failwith error
+      in
+      check "the verb adds the declared paths"
+        (read_excludes () = Some [ "heavy/"; "other" ]);
+      expect root "copy-excludes add heavy/ --reason 'a duplicate is not a change'" 2;
+      expect root "copy-excludes remove other --reason 'the weight returned to the copy'" 0;
+      check "the verb removes one declared path" (read_excludes () = Some [ "heavy/" ]);
+      expect root "copy-excludes replace other --reason 'the exclusion boundary moves'" 0;
+      check "the verb replaces the whole list" (read_excludes () = Some [ "other" ]);
+      expect root "copy-excludes clear --reason 'no path is heavy today'" 0;
+      check "clear removes the optional field" (read_excludes () = None);
+      expect root "copy-excludes add /etc/passwd --reason 'an absolute road is invalid'" 2;
+      expect root "copy-excludes add heavy/ --reason ''" 2);
+  print_endline "copy-excludes-verb: PASS"
