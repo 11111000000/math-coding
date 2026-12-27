@@ -38,10 +38,6 @@ jobs:
           extra-conf: |
             accept-flake-config = true
             experimental-features = nix-command flakes
-      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569
-        with:
-          primary-key: nix-${{ runner.os }}-verify-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-
       - run: nix develop -c dune build --root .
       - run: nix develop -c dune runtest --root . --force
       - name: Check the style bounds of the code
@@ -148,14 +144,14 @@ jobs:
           systemctl show nix-daemon.service -p LimitSTACK -p LimitSTACKSoft
           pid=$(systemctl show -p MainPID --value nix-daemon.service)
           grep 'Max stack size' "/proc/$pid/limits" || true
-      # The static toolchain is not in the public binary cache: it is built
-      # from source and it is the whole cost of this job. Its closure is
-      # therefore cached under a key that the pages job restores as well,
-      # so the package is built once and not once per job and per run.
-      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569
-        with:
-          primary-key: nix-${{ runner.os }}-portable-${{ hashFiles('flake.lock') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-
+      # The store cache is disabled for now: the cache action's database
+      # merge is incompatible with the runner's nix schema ("table ValidPaths
+      # has 9 columns but 10 values were supplied") and has failed every run
+      # since 2026-12-21. Upstream (nix-community/cache-nix-action) is 132
+      # commits ahead of the pinned commit with a database fix; re-add the
+      # step pinned to a release that carries it. Until then the toolchain
+      # closure is rebuilt per run and the portable package is built once
+      # here and once in the pages job.
       # The static toolchain is not in the public binary cache, so a cold
       # build compiles it inside the sandbox. That compilation intermittently
       # fails with "Failed to allocate signal stack for domain 0" from the
