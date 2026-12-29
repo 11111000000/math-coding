@@ -249,7 +249,33 @@ jobs:
       # project answers in a minute now that the portable package builds, and
       # one worker keeps every check of the run out of the reach of the
       # heavy one.
-      - run: nix develop -c ./_build/default/bin/mathc.exe --root . run
+      # On a pull request the battery starts from the base branch's evidence
+      # instead of from zero: only the claims whose binding the PR broke are
+      # re-run. The base evidence is adopted only when its schema matches this
+      # tree; otherwise (no successful base run, artifact expired, schema
+      # mismatch) the partial run falls back to the full battery, so the worst
+      # case is today's behaviour. A push to the release line keeps the full
+      # re-observation the release ritual asks for.
+      - name: Restore the base evidence (PR only)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base="${{ github.base_ref }}"
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --branch "$base" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$run_id" ]; then echo "no successful base run; full battery"; exit 0; fi
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name mathc-evidence --dir .math-base || { echo "base artifact unavailable; full battery"; exit 0; }
+          want=$(python3 -c "import json;print(json.load(open('spec.json'))['schema_version'])")
+          ev=$(find .math-base -name evidence.jsonl | head -1)
+          got=$(head -1 "$ev" | python3 -c "import json,sys;print(json.load(sys.stdin).get('schema_version',''))")
+          if [ "$want" = "$got" ]; then
+            mkdir -p .math && cp -r .math-base/. .math/
+            echo "base evidence restored (schema $got)"
+          else
+            echo "base evidence schema $got != $want; full battery"
+          fi
+      - run: nix develop -c ./_build/default/bin/mathc.exe --root . run ${{ github.event_name == 'pull_request' && '--changed' || '' }}
         env:
           MATHC_WORKERS: "1"
       - run: ./_build/default/bin/mathc.exe --root . doctor
@@ -281,7 +307,8 @@ jobs:
         run: sudo find /nix/store -maxdepth 1 -name '*.lock' -delete 2>/dev/null || true
 
   evidence-gate:
-    # The portable job already produced a full battery on this exact commit.
+    # The portable job already produced the battery on this exact commit (a
+    # partial run from the base evidence on a PR, a full one on a push).
     # This job does not run that battery again: it turns the evidence into the
     # one thing a reviewer should not have to reconstruct - a PR report that
     # names verdict, unknown work, uncovered scope and the next action.
