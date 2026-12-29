@@ -1616,6 +1616,29 @@
       "catches": null,
       "control_twin": null,
       "waiver": null
+    },
+    {
+      "id": "empty-journal-named",
+      "text": "a partial run in a tree without evidence names the full battery and the bundle merge",
+      "scope": [ "bin/evaluation.ml", "test/run_hint.ml" ],
+      "source": null,
+      "owner": "owner",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [ "handoff", "coordination" ],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/run_hint.exe"
+        }
+      ],
+      "falsifier": "the empty-journal hint is missing, or a tree with evidence is told to merge",
+      "register": "fact",
+      "control": "sed -i 's/carries no evidence/has evidence/' bin/evaluation.ml",
+      "catches": null,
+      "control_twin": null,
+      "waiver": null
     }
   ]
 }
