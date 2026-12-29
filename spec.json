@@ -675,7 +675,8 @@
       "id": "i18n-report",
       "text": "the report of the bilingual console is in step with the work it describes: it keeps the sections it promises, names the catalogue of every language the console ships, and states the number of claims the project has",
       "scope": [
-        "docs/PLUGIN-I18N-REPORT-AND-PLAN.md", "test/i18n_report.sh"
+        "docs/PLUGIN-I18N-REPORT-AND-PLAN.md", "test/i18n_report.sh",
+        "spec.json"
       ],
       "source": null,
       "owner": "owner",
