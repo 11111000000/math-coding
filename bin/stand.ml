@@ -158,7 +158,11 @@ let measure ?limit root =
         | Error _ -> 0
         | Ok journal -> List.length journal.Trail.records
       in
-      ignore (Process.run ~timeout:limit ~root (Printf.sprintf "%s --root %s run" (Filename.quote binary) (Filename.quote project_root)));
+      (* The protocol arm is the full battery over the active claims: since
+         2026-12-30 the default run is partial, while the price arm below runs
+         every active claim. The two arms must do the same work, or the
+         comparison is between different things (ADR 2026-12-29-default-changed-run). *)
+      ignore (Process.run ~timeout:limit ~root (Printf.sprintf "%s --root %s run --full" (Filename.quote binary) (Filename.quote project_root)));
       let protocol_seconds = Unix.gettimeofday () -. started in
       let cut = ref (cut_off protocol_seconds limit) in
       let mapped = Process.run ~timeout:30.0 ~root (Printf.sprintf "%s --root %s map --json" (Filename.quote binary) (Filename.quote project_root)) in
