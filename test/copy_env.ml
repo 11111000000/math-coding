@@ -159,3 +159,44 @@ let () =
                         not (Sys.file_exists (Filename.concat outside "x.sqlite")));
                      (()))))));
   print_endline "copy-env: PASS"
+
+(* The dune cache of the runner travels into the private cache of the copy
+   when the project opts in (MATHC_DUNE_CACHE=1): a copy, not a link, and the
+   copy enables its own dune cache. *)
+let () =
+  Io.with_temp_dir (fun directory ->
+      let fake_home = Filename.concat directory "fake-home" in
+      let dune_cache = Filename.concat fake_home ".cache/dune" in
+      Io.mkdir_p dune_cache;
+      let marker = Filename.concat dune_cache "marker" in
+      Out_channel.with_open_bin marker (fun channel -> output_string channel "dune-cache-bytes");
+      let original_home = Unix.getenv "HOME" in
+      let original_xdg = Sys.getenv_opt "XDG_CACHE_HOME" in
+      let original_opt = Sys.getenv_opt "MATHC_DUNE_CACHE" in
+      let restore () =
+        Unix.putenv "HOME" original_home;
+        (match original_xdg with
+         | Some value -> Unix.putenv "XDG_CACHE_HOME" value
+         | None -> Unix.putenv "XDG_CACHE_HOME" "");
+        (match original_opt with
+         | Some value -> Unix.putenv "MATHC_DUNE_CACHE" value
+         | None -> Unix.putenv "MATHC_DUNE_CACHE" "")
+      in
+      Fun.protect ~finally:restore (fun () ->
+          Unix.putenv "HOME" fake_home;
+          Unix.putenv "XDG_CACHE_HOME" (Filename.concat fake_home ".cache");
+          Unix.putenv "MATHC_DUNE_CACHE" "1";
+          with_repo (fun root ->
+              expect_ok
+                (Isolated_run.with_copy root (fun ~env _copy ->
+                     let copy_cache = List.assoc "XDG_CACHE_HOME" env in
+                     let copied = Filename.concat (Filename.concat copy_cache "dune") "marker" in
+                     check "the dune cache travels into the copy" (Sys.file_exists copied);
+                     let source_stat = Unix.stat marker in
+                     let copy_stat = Unix.stat copied in
+                     check "the dune seed is a copy, not a link"
+                       (source_stat.Unix.st_dev <> copy_stat.Unix.st_dev
+                        || source_stat.Unix.st_ino <> copy_stat.Unix.st_ino);
+                     check "the copy enables the dune cache"
+                       (List.assoc "DUNE_CACHE" env = "enabled")))));
+      print_endline "dune-cache: PASS")

@@ -30,9 +30,17 @@ val evidence_for :
    know which check to look at. *)
 val cost_words : at_a_time:int -> Run_log.priced_claim list -> string
 
+(* A resolved environment profile: the run resolved the environment prefix once
+   into a sourceable script; a copy whose flake inputs still match the profile
+   sources it, any other tree runs the prefix per command. *)
+type profile = { path : string; flake_digest : string }
+
+(* The digest of the flake inputs of a tree: flake.nix and flake.lock. *)
+val flake_digest : string -> string
+
 (* The execution of one branch of a claim. The flag tells the execution that
    the run may be asked to stop: the check in flight is stopped with it. *)
 val execute_requirement :
-  ?files:string list -> ?quiet:bool -> environment:string option -> cancel:bool ref ->
+  ?files:string list -> ?quiet:bool -> ?profile:profile -> environment:string option -> cancel:bool ref ->
   ?copy_excludes:string list option ->
   string -> claim -> (evidence -> unit) -> requirement -> outcome

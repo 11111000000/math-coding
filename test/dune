@@ -62,6 +62,12 @@
  (deps %{exe:../bin/mathc.exe}))
 
 (test
+ (name env_resolve)
+ (modules env_resolve)
+ (libraries mathc_test_helpers mathcoding_adapter yojson)
+ (deps %{exe:../bin/mathc.exe}))
+
+(test
  (name submodule_copy)
  (modules submodule_copy)
  (libraries mathc_test_helpers mathcoding_adapter)
