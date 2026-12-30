@@ -11,13 +11,14 @@ import { Body, Button, Note } from "./parts";
  * The body is a component of its own, so the checks can draw it without the
  * modal around it: the host draws a closed modal as nothing at all.
  */
-export function RunConfirmation({ theme, scale, running, error, onCancel, onRun }: {
+export function RunConfirmation({ theme, scale, running, error, onCancel, onRun, onRunFull }: {
   theme: ConsoleTheme;
   scale: RunScale | undefined;
   running: boolean;
   error: unknown;
   onCancel: () => void;
   onRun: () => void;
+  onRunFull: () => void;
 }) {
   const t = useT();
   return (
@@ -29,6 +30,7 @@ export function RunConfirmation({ theme, scale, running, error, onCancel, onRun 
         {error !== null && error !== undefined && <Note theme={theme} tone="bad">{t("run.failed", { error: String(error) })}</Note>}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "flex-end" }}>
           <Button theme={theme} label={t("common.cancel")} onPress={onCancel} disabled={running} />
+          <Button theme={theme} label={t("run.full")} onPress={onRunFull} disabled={running} />
           <Button theme={theme} label={running ? t("common.running_checks") : t("run.run")} icon="Play" variant="danger" onPress={onRun} disabled={running} />
         </View>
       </View>

@@ -147,7 +147,7 @@ let definition_hints changes =
                   trigger = List.map (fun name -> "field:" ^ name) names;
                   cause = "the claim definition changed without fresh evidence";
                   consequence = "the old record is bound to the old definition";
-                  closure = "inspect the delta, re-decide the claim, then run --changed";
+                  closure = "inspect the delta, re-decide the claim, then run mathc run (the partial default)";
                   command = Some "mathc context";
                   claims = [ id ];
                   needs_human = true }
@@ -171,7 +171,7 @@ let refresh_hints states =
         cause = "evidence bindings stopped matching the current subject or environment";
         consequence = "the verdict remains unknown while stale claims cannot authorize work";
         closure = "run the changed claims only; full battery stays before merge/release";
-        command = Some "mathc run --changed";
+        command = Some "mathc run";
         claims = claim_ids refreshable;
         needs_human = false } ]
   else

@@ -110,7 +110,7 @@ function sameGoal(map: MathMap, spec: Spec): boolean {
 async function attempt(
   root: string,
   binary: string,
-  operation: "map" | "run",
+  operation: "map" | "run" | "run_full",
   includeTrail: boolean,
   runTimeoutMs = RUN_TIMEOUT_MS,
 ): Promise<ProjectSnapshot> {
@@ -156,9 +156,15 @@ async function attempt(
    * version the program never said.
    */
   const programVersion = reportsCurrentLine ? versionLine : "";
-  const result = await runProcess(binary, ["--root", root, operation, "--json"], {
+  /* The ordinary run is the partial selection (the tool's default); the full
+     gate is the explicit flag of the named action. */
+  const args =
+    operation === "run_full"
+      ? ["--root", root, "run", "--full", "--json"]
+      : ["--root", root, operation, "--json"];
+  const result = await runProcess(binary, args, {
     cwd: root,
-    timeoutMs: operation === "run" ? runTimeoutMs : MAP_TIMEOUT_MS,
+    timeoutMs: operation === "map" ? MAP_TIMEOUT_MS : runTimeoutMs,
     maxBuffer: MAX_MAP_BYTES,
   });
   const map = parseMap(result, operation, generation);
@@ -196,7 +202,7 @@ async function attempt(
 export async function loadProject(
   root: string,
   binary: string,
-  operation: "map" | "run" = "map",
+  operation: "map" | "run" | "run_full" = "map",
   includeTrail = false,
   runTimeoutMs = RUN_TIMEOUT_MS,
 ): Promise<ProjectSnapshot> {

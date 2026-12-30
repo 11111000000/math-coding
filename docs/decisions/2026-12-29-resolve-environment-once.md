@@ -2,9 +2,9 @@
 
 ## Status
 
-Proposed. Prepared 2026-12-29 from a fresh probe; the owner has not
-decided it. It changes how the environment is resolved, so it belongs to
-`next` and ships through the build-change ritual (§7.12).
+Accepted by the owner on 2026-12-30. Prepared 2026-12-29 from a fresh probe.
+It changes how the environment is resolved, so it belongs to `next` and
+ships through the build-change ritual (§7.12).
 
 ## Context
 

@@ -68,7 +68,7 @@ mathc add ci-survives "the project still passes its declared CI gate" \
 В CI запускайте только изменившиеся связи:
 
 ```sh
-mathc run --changed
+mathc run
 mathc map --json
 ```
 
@@ -137,7 +137,7 @@ mathc bundle mathc-evidence.json
 В ветке используйте `bundle --merge`, а не замену всей спецификации.
 После слияния ветки верните её evidence в дерево линии: `mathc bundle FILE
 --merge` в checkout линии. Без этого карта линии читает `unknown`, а её
-`mathc run --changed` вырождается в полный прогон.
+`mathc run` вырождается в полный прогон.
 
 ## Что метод не делает
 

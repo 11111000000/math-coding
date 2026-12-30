@@ -123,8 +123,9 @@ let check_canon root =
 
   check "the block for agents states the number of claims"
     (stated_claims (read root "AGENTS.md") = Some (claims_of_spec root));
-  check "the block for agents names the everyday changed gate"
-    (contains (read root "AGENTS.md") "mathc run --changed");
+  check "the block for agents names the everyday gate and the full gate"
+    (contains (read root "AGENTS.md") "mathc run # daily (partial)"
+     && contains (read root "AGENTS.md") "mathc run --full # full gate");
   ()
 
 (* The check refuses a tree: it answers with a failure, and the failure is the
@@ -172,7 +173,7 @@ let lose_changed_gate target =
   let path = Filename.concat target "AGENTS.md" in
   let lines = String.split_on_char '\n' (Io.read_file path) in
   let lines = List.map (fun line ->
-    if contains line "mathc run --changed" then "mathc run" else line) lines in
+    if contains line "mathc run # daily (partial)" then "mathc run --full" else line) lines in
   Io.write_atomic path (String.concat "\n" lines)
 
 (* The method text is the subject of the claim that reads it: a change of the

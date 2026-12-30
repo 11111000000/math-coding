@@ -31,7 +31,7 @@ let () =
    | Some hint ->
        check "the batch hint names stale claims" (hint.claims = [ "one"; "two" ]);
        check "the batch hint needs no human" (not hint.needs_human);
-       check "the batch hint closes with changed run" (hint.command = Some "mathc run --changed")
+       check "the batch hint closes with the partial run" (hint.command = Some "mathc run")
    | None -> failwith "the batch hint is missing");
   (match find hints "definition-delta.one" with
    | Some hint -> check "the delta hint names the moved field" (hint.trigger = [ "field:requirements" ])

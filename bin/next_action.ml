@@ -178,7 +178,7 @@ let next_of_states (states : Evaluation.evaluated_state list) uncovered damaged
         excess claim_budget
   | [], [], [], [], _, pending, _, _, _ when List.length (List.filter refreshable pending) >= 2 ->
       Printf.sprintf
-        "next: %d claim(s) need a fresh check: mathc run --changed re-runs exactly the claims whose binding stopped holding"
+        "next: %d claim(s) need a fresh check: mathc run (the partial default) re-runs exactly the claims whose binding stopped holding"
         (List.length (List.filter refreshable pending))
   | [], [], [], [], _, [], stale, _, _ when stale > 0 ->
       Printf.sprintf

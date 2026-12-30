@@ -91,8 +91,8 @@ mathc add ID "REQUIREMENT" "src/file.ml,test/file.ml" "FALSIFIER" fact \
   --requirement "verifier:PROJECT_COMMAND" \
   --control "BREAKS_THE_SUBJECT" \
   --risk high
-mathc run                     # the first run executes every active claim
-mathc run --changed           # the everyday gate: only claims with stale evidence
+mathc run                     # the everyday gate (partial by default): stale claims only
+mathc run --full              # the full battery: every active claim
 mathc map                     # the current map
 mathc next                    # one next action
 mathc install
@@ -105,10 +105,11 @@ subject and the files of the check.
 
 `run` executes the verifier on the candidate and the negative control in an
 isolated copy, then shows the current verdict, states, `uncovered` and one
-next action; `run --json` returns the same map as JSON. `run --changed`
-executes only the claims whose evidence is no longer current and leaves the
-rest as they are — it is the everyday gate; a full `mathc run` is the gate
-before a merge. A machine `holds` requires a fresh `pass`, sufficient
+next action; `run --json` returns the same map as JSON. `run` is the everyday
+gate: it executes only the claims whose evidence is no longer current and
+leaves the rest as they are; the full battery is explicit — `run --full` for
+active claims, `run --all` for active and dormant — and is the gate before a
+release and on the schedule. A machine `holds` requires a fresh `pass`, sufficient
 independence and a control that changed the subject and made the verifier
 reject the change.
 

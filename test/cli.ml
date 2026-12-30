@@ -320,13 +320,13 @@ let () =
       add_and_run root;
       let map = run root "map" in
       check "valid evidence is green" (map.code = 0 && contains map.stdout "green" && contains map.stdout "holds");
-      let proof = run root "run" in
+      let proof = run root "run --full" in
       check "run states that the negative control was proven"
         (proof.code = 0 && contains proof.stdout "negative control proven");
       let map_text = run root "map" in
       check "run shows the same map as the map command"
         (map_text.code = 0 && contains proof.stdout map_text.stdout);
-      let proof_json = run root "run --json" in
+      let proof_json = run root "run --full --json" in
       let proof_map = Yojson.Safe.from_string proof_json.stdout in
       check "structured run output is actionable"
         (proof_json.code = 0
@@ -991,7 +991,10 @@ let () =
          | Ok parsed -> parsed.environment = Some "env MATHC_TEST_ENV=inside"
          | Error error -> failwith error);
       write root "spec.json" (Yojson.Safe.pretty_to_string (Spec.to_json { spec with environment = None; copy_excludes = None }));
-      expect root "run" 1;
+      (* The claims still hold: removing the spec environment does not move
+         their definition digest, so only the explicit full battery observes
+         the subject under the changed environment. *)
+      expect root "run --full" 1;
       let plain = Yojson.Safe.from_string (run root "map --json").stdout in
       let state_of id =
         List.map (fun item -> (text_field "id" item, text_field "state" item)) (states_of plain)
@@ -1574,7 +1577,7 @@ let () =
       write root "subject.txt" "reworded but still expected\n";
       let action = run root "next" in
       check "several stale claims ask for the partial run"
-        (contains action.stdout "mathc run --changed");
+        (contains action.stdout "mathc run (the partial default)");
       check "the hint names the count"
         (contains action.stdout "2 claim(s) need a fresh check");
       print_endline "partial-run-hint: PASS")

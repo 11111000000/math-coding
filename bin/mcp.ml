@@ -133,7 +133,9 @@ let tools =
   [ tool "map" "The current obligations, evidence, uncovered files and next action." (schema []);
     tool "next" "One read-only next action." (schema []);
     tool "context" "The bounded context for continuing the current task." (schema []);
-    tool "run" "Execute project checks, bind evidence and return the current map. May have side effects." (schema []);
+    tool "run" "Execute the project checks the scope selects, bind evidence and return the current map. scope: changed (default, the partial run), full (every active claim), all (active and dormant). May have side effects."
+      (schema
+         [ "scope", `Assoc [ "type", `String "string"; "enum", `List [ `String "changed"; `String "full"; `String "all" ] ] ]);
     tool "adopt" "Detect ADR and specification sources without changing them." (schema []);
     tool "import-adr" "Read an ADR into a source-linked draft, never active."
       (schema ~required:[ "path" ] [ "path", `Assoc [ "type", `String "string" ] ]);
@@ -163,7 +165,8 @@ let argument_rules = function
         "register", false; "requirement", true; "control", false; "source", false;
         "environment", false; "risk", false ]
   | "import-adr" -> [ "path", true ]
-  | "map" | "next" | "context" | "run" | "adopt" | "doctor" -> []
+  | "run" -> [ "scope", false ]
+  | "map" | "next" | "context" | "adopt" | "doctor" -> []
   | _ -> []
 
 let validate_arguments name args =
@@ -202,13 +205,37 @@ let call ~root name args =
       `Assoc [ "ok", `Bool (result.code = 0); "text", `String result.stdout;
                "next", next_step ~root ])
   | "run" -> (
-      match Project.load_spec (project_root root) with
+      let root = project_root root in
+      match Project.load_spec root with
       | Error error -> refused error
       | Ok spec -> (
-          let commands = Approval.commands_of_spec spec in
-          match approved_or_error ~root ~commands with
-          | Error message -> approval_refusal ~root ~commands message
-          | Ok () -> with_approval ~root ~commands (parsed ~verdict:true ~root [ "run"; "--json" ])))
+          let scope = match string_arg "scope" args with "" -> "changed" | value -> value in
+          if scope <> "changed" && scope <> "full" && scope <> "all" then
+            refused "scope must be changed, full or all"
+          else
+            let chosen =
+              if scope = "full" then Ok (Lifecycle.active_claims spec)
+              else if scope = "all" then Ok (Lifecycle.runnable_claims spec)
+              else
+                match Evaluation.selection ~all:false root spec with
+                | Error error -> Error error
+                | Ok selection -> Ok selection.to_execute
+            in
+            match chosen with
+            | Error error -> refused error
+            | Ok claims -> (
+                (* The human approves the commands the run is about to
+                   execute, not every command the specification declares
+                   (ADR 2026-12-29-default-changed-run). *)
+                let commands = Approval.commands_of_claims spec claims in
+                match approved_or_error ~root ~commands with
+                | Error message -> approval_refusal ~root ~commands message
+                | Ok () ->
+                    let flags =
+                      match scope with "full" -> [ "--full" ] | "all" -> [ "--all" ] | _ -> []
+                    in
+                    with_approval ~root ~commands
+                      (parsed ~verdict:true ~root ([ "run" ] @ flags @ [ "--json" ])))))
   | "adopt" -> parsed ~root [ "adopt" ]
   | "import-adr" -> parsed ~root [ "import-adr"; string_arg "path" args ]
   | "doctor" -> (
