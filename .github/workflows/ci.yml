@@ -275,7 +275,7 @@ jobs:
           else
             echo "base evidence schema $got != $want; full battery"
           fi
-      - run: nix develop -c ./_build/default/bin/mathc.exe --root . run ${{ github.event_name == 'pull_request' && '--changed' || '' }}
+      - run: nix develop -c ./_build/default/bin/mathc.exe --root . run ${{ github.event_name == 'pull_request' && '--changed' || '--full' }}
         env:
           MATHC_WORKERS: "1"
       - run: ./_build/default/bin/mathc.exe --root . doctor

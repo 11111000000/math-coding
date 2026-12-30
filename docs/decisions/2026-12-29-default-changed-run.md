@@ -2,9 +2,9 @@
 
 ## Status
 
-Proposed. Prepared 2026-12-29 from the measured cycle-speed analysis; the
-owner has not decided it. It changes the contract of `run`, so it belongs
-to `next` and ships through the build-change ritual (§7.12), not to `main`.
+Accepted by the owner on 2026-12-30. Prepared 2026-12-29 from the measured
+cycle-speed analysis. It changes the contract of `run`, so it belongs to
+`next` and ships through the build-change ritual (§7.12), not to `main`.
 
 ## Context
 
