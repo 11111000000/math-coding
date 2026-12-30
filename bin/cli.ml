@@ -18,8 +18,7 @@ type options = {
   mutable risk : string;
   mutable archive : bool;
   mutable all : bool;
-  mutable changed : bool;
-  mutable full : bool;
+  mutable changed : bool; mutable full : bool;
   mutable dry_run : bool;
   mutable import_bundle : bool;
   mutable merge_bundle : bool;
@@ -42,8 +41,7 @@ let options () =
     write = false; version = false; help = false; source = ""; environment = "";
     risk = "medium"; archive = false;
     all = false;
-    changed = false;
-    full = false;
+    changed = false; full = false;
     dry_run = false; import_bundle = false; merge_bundle = false; limit = Commands.default_limit;
     amend_text = None; amend_scope = None;
     requirements_given = false; control_given = false; environment_given = false; risk_given = false;
@@ -92,8 +90,7 @@ let parse_flags o arguments =
     | "--scope" :: value :: rest -> o.amend_scope <- Some (split_scope value); loop acc rest
     | "--command" :: value :: rest -> o.commands <- o.commands @ [ value ]; loop acc rest
     | "--write" :: rest -> o.write <- true; loop acc rest
-    | "--changed" :: rest -> o.changed <- true; loop acc rest
-    | "--full" :: rest -> o.full <- true; loop acc rest
+    | "--changed" :: rest -> o.changed <- true; loop acc rest | "--full" :: rest -> o.full <- true; loop acc rest
     | "--dry-run" :: rest -> o.dry_run <- true; loop acc rest
     | "--import" :: rest -> o.import_bundle <- true; loop acc rest
     | "--merge" :: rest ->
