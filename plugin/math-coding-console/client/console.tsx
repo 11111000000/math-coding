@@ -84,7 +84,8 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
   const autoRefreshSeconds = settings.status === "ready" ? settings.values?.autoRefreshSeconds ?? 0 : 0;
   const decisionsEnabled = settings.status === "ready" ? settings.values?.allowHumanDecisions ?? null : null;
   const run = useMutation({
-    mutationFn: () => runChecks({ workspaceId, confirmation: "RUN_CHECKS" }),
+    mutationFn: (vars: { full?: boolean }) =>
+      runChecks({ workspaceId, confirmation: "RUN_CHECKS", full: vars.full }),
     onSuccess: ({ snapshot }) => {
       queryClient.setQueryData(["mathcoding-snapshot", workspaceId], snapshot);
       setConfirmRun(false);
@@ -400,7 +401,8 @@ export function ConsolePanel({ theme, layout, workspaceId }: ConsolePanelProps) 
           running={run.isPending}
           error={run.isError ? run.error : null}
           onCancel={() => setConfirmRun(false)}
-          onRun={() => run.mutate()}
+          onRun={() => run.mutate({})}
+          onRunFull={() => run.mutate({ full: true })}
         />
       </Modal>
       {decision && (

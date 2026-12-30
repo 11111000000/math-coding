@@ -124,7 +124,7 @@ let report_evaluated root spec (evaluation : Evaluation.evaluation) report note 
     add
       "refresh-evidence"
       "run exactly the claims whose evidence stopped holding"
-      (Some "mathc run --changed")
+      (Some "mathc run")
       true;
   (match Evaluation.uncovered root spec with
    | Error error -> report false ("the coverage of the aim can be read: " ^ error)

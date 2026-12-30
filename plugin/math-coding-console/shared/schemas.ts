@@ -103,6 +103,9 @@ export const runOutputSchema = z.strictObject({
 export const runInputSchema = z.strictObject({
   workspaceId: z.string().min(1),
   confirmation: z.literal("RUN_CHECKS"),
+  /* The ordinary run is the partial selection; the explicit full gate is a
+     separate named action (ADR 2026-12-29-default-changed-run). */
+  full: z.boolean().optional(),
 });
 
 /**

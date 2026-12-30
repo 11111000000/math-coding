@@ -19,6 +19,7 @@ type options = {
   mutable archive : bool;
   mutable all : bool;
   mutable changed : bool;
+  mutable full : bool;
   mutable dry_run : bool;
   mutable import_bundle : bool;
   mutable merge_bundle : bool;
@@ -42,6 +43,7 @@ let options () =
     risk = "medium"; archive = false;
     all = false;
     changed = false;
+    full = false;
     dry_run = false; import_bundle = false; merge_bundle = false; limit = Commands.default_limit;
     amend_text = None; amend_scope = None;
     requirements_given = false; control_given = false; environment_given = false; risk_given = false;
@@ -91,6 +93,7 @@ let parse_flags o arguments =
     | "--command" :: value :: rest -> o.commands <- o.commands @ [ value ]; loop acc rest
     | "--write" :: rest -> o.write <- true; loop acc rest
     | "--changed" :: rest -> o.changed <- true; loop acc rest
+    | "--full" :: rest -> o.full <- true; loop acc rest
     | "--dry-run" :: rest -> o.dry_run <- true; loop acc rest
     | "--import" :: rest -> o.import_bundle <- true; loop acc rest
     | "--merge" :: rest ->
@@ -162,7 +165,7 @@ let main () =
         | "archive" :: id :: _ -> Commands.archive o.root id o.by o.reason
       | "dormant" :: id :: _ -> Commands.dormant o.root id o.by o.reason
       | "activate" :: id :: _ -> Commands.activate o.root id o.by o.reason
-      | [ "run" ] -> Commands.run o.root o.json ~changed:o.changed ~all:o.all ~limit:o.limit
+      | [ "run" ] -> Commands.run o.root o.json ~changed:o.changed ~full:o.full ~all:o.all ~limit:o.limit
       | [ "map" ] -> Commands.map o.root o.json ~all:o.all
       | [ "next" ] -> Commands.next o.root
       | [ "context" ] -> Commands.context o.root

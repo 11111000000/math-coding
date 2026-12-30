@@ -698,7 +698,8 @@ export const en = {
     scale: "Scale: {{claims}} claim(s) and {{commands}} check command(s) will run for this workspace.",
     never_automatic: "Refresh, graph navigation and automatic polling never perform this action. The server also requires Run checks to be enabled in plugin settings.",
     failed: "Run failed: {{error}}",
-    run: "Run checks",
+    run: "Run checks (partial)",
+    full: "Run full gate",
   },
 
   settings: {

@@ -56,6 +56,12 @@
  (deps %{exe:../bin/mathc.exe}))
 
 (test
+ (name run_default)
+ (modules run_default)
+ (libraries mathc_test_helpers mathcoding_adapter)
+ (deps %{exe:../bin/mathc.exe}))
+
+(test
  (name submodule_copy)
  (modules submodule_copy)
  (libraries mathc_test_helpers mathcoding_adapter)

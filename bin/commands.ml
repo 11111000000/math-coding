@@ -218,7 +218,15 @@ let install_stop_handler stop reason =
   (Sys.signal Sys.sigterm (Sys.Signal_handle handler),
    Sys.signal Sys.sigint (Sys.Signal_handle handler))
 
-let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
+let run ?(changed = false) ?(full = false) ?(all = false) ?(limit = default_limit) root json =
+  (* The daily gate is the partial run: the freshness rule of the map selects
+     the claims whose binding stopped holding, so nothing stale is skipped.
+     The full battery is explicit - --full for active claims, --all for active
+     and dormant; --changed stays as a compatible alias of the default
+     (ADR 2026-12-29-default-changed-run, accepted 2026-12-30). *)
+  if full && changed then
+    fail Exit_code.usage "--full and --changed contradict each other: the default is the partial run";
+  let changed = (not full) && (changed || not all) in
   (* The budget of the workers is read before anything else: a machine that
      names no count has named a lie, and the run refuses it with the words
      of the interface instead of answering a lie with a default. *)

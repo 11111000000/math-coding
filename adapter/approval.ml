@@ -42,11 +42,16 @@ let commands_of_claim ~environment (claim : Domain.claim) =
   @ Option.to_list claim.control
   |> List.map command
 
-let commands_of_spec (spec : Domain.spec) =
+let commands_of_claims (spec : Domain.spec) (claims : Domain.claim list) =
   List.concat_map
     (fun claim -> commands_of_claim ~environment:(Domain.effective_environment spec claim) claim)
-    (Lifecycle.active_claims spec)
+    claims
   |> List.sort_uniq String.compare
+
+(* Every command the ordinary gate may execute: the agent surface approves the
+   commands of the selection, not of every claim the project holds
+   (ADR 2026-12-29-default-changed-run). *)
+let commands_of_spec (spec : Domain.spec) = commands_of_claims spec (Lifecycle.active_claims spec)
 
 let record_to_json record =
   `Assoc
