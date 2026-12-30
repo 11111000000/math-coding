@@ -34,6 +34,29 @@ let command_in_environment environment command =
   | None -> command
   | Some prefix -> prefix ^ " sh -c " ^ Filename.quote command
 
+(* A resolved environment profile: the run resolved the environment prefix once
+   into a sourceable script and every copy command sources it instead of
+   re-invoking the prefix. When the copy's flake inputs changed - a control may
+   mutate flake.nix or flake.lock - the profile no longer describes the copy
+   and the plain prefix runs instead (ADR 2026-12-29-resolve-environment-once). *)
+type profile = { path : string; flake_digest : string }
+
+let flake_digest root =
+  let read file = match Git.digest_of_repo_file root file with Some digest -> digest | None -> "" in
+  Subject.digest_string (read "flake.nix" ^ ":" ^ read "flake.lock")
+
+let profile_command profile command =
+  "bash -c "
+  ^ Filename.quote
+      (". " ^ Filename.quote profile.path ^ " && exec sh -c " ^ Filename.quote command)
+
+(* The tree decides: a copy whose flake inputs still match the profile sources
+   it; any other tree runs the prefix per command. *)
+let command_in_tree ?profile root environment command =
+  match profile with
+  | Some profile when profile.flake_digest = flake_digest root -> profile_command profile command
+  | _ -> command_in_environment environment command
+
 let evidence_for ?files ?twin_reach root (claim : claim) requirement command outcome control_reach =
   let binding =
     Artifact.composite
@@ -94,7 +117,7 @@ let interrupted_result : Domain.outcome * string option = (Inconclusive, None)
 
    A check that was stopped is not an observation: the claim keeps the
    observation it had, and the run says that it was stopped. *)
-let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel ?(copy_excludes = None) root (claim : Domain.claim) emit requirement : Domain.outcome =
+let rec execute_leaf ?files ?(quiet = false) ?profile ~environment ~cancel ?(copy_excludes = None) root (claim : Domain.claim) emit requirement : Domain.outcome =
   (* An excluded path inside a scope is a subject the copy will never carry.
      Name the road and refuse the claim before it can observe absence. *)
   let excluded_scope_file =
@@ -156,7 +179,7 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel ?(copy_exclude
                 (fun ~env copy ->
                   let run_in_copy ~timeout command' =
                     Process.run ~timeout ~cancel ~env ~root:copy
-                      (command_in_environment environment command')
+                      (command_in_tree ?profile copy environment command')
                   in
                   let artifact_road = List.assoc_opt "MATHC_ARTIFACT" env in
                   let artifact_digest road =
@@ -183,7 +206,7 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel ?(copy_exclude
                         in
                         let original =
                           Process.run ~timeout:verifier_timeout ~cancel ~env:root_env ~root
-                            (command_in_environment environment command)
+                            (command_in_tree ?profile root environment command)
                         in
                         if original.interrupted then None
                         else (
@@ -272,5 +295,5 @@ let rec execute_leaf ?files ?(quiet = false) ~environment ~cancel ?(copy_exclude
    at a certain point: the alternatives of a claim stop at the first confirmed
    one, the conjunction stops at the first rejected one and goes on after an
    inconclusive or a failed start, so that a later rejection is not lost. *)
-let execute_requirement ?files ?(quiet = false) ~environment ~cancel ?(copy_excludes = None) root claim emit requirement : Domain.outcome =
-  Requirements.run ~leaf:(execute_leaf ?files ~quiet ~environment ~cancel ~copy_excludes root claim emit) requirement
+let execute_requirement ?files ?(quiet = false) ?profile ~environment ~cancel ?(copy_excludes = None) root claim emit requirement : Domain.outcome =
+  Requirements.run ~leaf:(execute_leaf ?files ~quiet ?profile ~environment ~cancel ~copy_excludes root claim emit) requirement

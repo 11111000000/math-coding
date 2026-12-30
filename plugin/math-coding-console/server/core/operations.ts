@@ -155,7 +155,7 @@ export class ConsoleOperations {
 
   async run(
     host: OperationsHost,
-    input: { workspaceId: string; confirmation: "RUN_CHECKS" },
+    input: { workspaceId: string; confirmation: "RUN_CHECKS"; full?: boolean },
   ): Promise<{ snapshot: SnapshotReady; durationMs: number }> {
     if (input.confirmation !== "RUN_CHECKS") throw new CodedError("run_checks_needs_confirmation");
     const workspace = await host.resolveWorkspace(input.workspaceId);
@@ -164,7 +164,13 @@ export class ConsoleOperations {
       if (!runtime.allowRunChecks) {
         throw new CodedError("run_checks_disabled");
       }
-      const project = await loadProject(workspace.directory, runtime.binary, "run");
+      /* The ordinary run is the partial selection; the full gate is a named
+         action of its own (ADR 2026-12-29-default-changed-run). */
+      const project = await loadProject(
+        workspace.directory,
+        runtime.binary,
+        input.full === true ? "run_full" : "run",
+      );
       return { snapshot: readySnapshot(workspace, project), durationMs: project.durationMs };
     });
   }

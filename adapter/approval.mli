@@ -19,6 +19,8 @@ val digest_of_command : string -> string
 val commands_of_claim : environment:string option -> Domain.claim -> string list
 
 (* The commands a specification declares: the commands of every claim. *)
+val commands_of_claims : Domain.spec -> Domain.claim list -> string list
+
 val commands_of_spec : Domain.spec -> string list
 
 val load : string -> (record list, string) result

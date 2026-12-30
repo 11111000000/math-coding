@@ -133,6 +133,6 @@ let run ~root ~id ~text ~scope ~requirements ~control ~artifact ~environment ~ri
         List.map (fun current -> if current.id = id then amended else current) spec.claims
       in
       Project.save_spec root { spec with claims };
-      Printf.printf "claim %s amended by %s: %s\nthe definition changed, so its evidence is stale: next: mathc run --changed\n"
+      Printf.printf "claim %s amended by %s: %s\nthe definition changed, so its evidence is stale: next: mathc run\n"
         id by reason;
       Exit_code.ok

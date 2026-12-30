@@ -109,12 +109,45 @@ let with_copy ?(copy_excludes = []) ?(scope = []) ?(scope_subject = None) ?(subj
         (match nix_cache_source () with
          | Some source -> seed_nix_cache ~source (under ".cache")
          | None -> ());
+        (* The dune cache of the runner travels into the private cache of the
+           copy when the project opts in (MATHC_DUNE_CACHE=1): a copy, not a
+           link - the copy writes its own entries, and a wrong artifact cannot
+           match a different input (ADR 2026-12-29-resolve-environment-once). *)
+        let dune_cache_opt_in () =
+          match Sys.getenv_opt "MATHC_DUNE_CACHE" with
+          | Some value -> (
+              match String.trim value with
+              | "1" | "true" | "shared" | "enabled" -> true
+              | _ -> false)
+          | None -> false
+        in
+        let dune_cache_source () =
+          let cache =
+            match Sys.getenv_opt "XDG_CACHE_HOME" with
+            | Some directory when directory <> "" -> directory
+            | _ ->
+                Filename.concat
+                  (Option.value ~default:"" (Sys.getenv_opt "HOME"))
+                  ".cache"
+          in
+          let dune = Filename.concat cache "dune" in
+          if Sys.file_exists dune then Some dune else None
+        in
+        let dune_cache =
+          if dune_cache_opt_in () then (
+            (match dune_cache_source () with
+             | Some source -> (try Io.copy_tree source (under ".cache/dune") with _ -> ())
+             | None -> ());
+            true)
+          else false
+        in
         let copy_env =
           [ "HOME", home;
             "XDG_CACHE_HOME", under ".cache";
             "XDG_CONFIG_HOME", under ".config";
             "XDG_DATA_HOME", under ".local/share";
             "XDG_STATE_HOME", under ".local/state" ]
+          @ if dune_cache then [ "DUNE_CACHE", "enabled" ] else []
         in
         let* has_head =
           match Git.head_commit root with

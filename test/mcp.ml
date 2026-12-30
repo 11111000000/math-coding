@@ -187,3 +187,45 @@ let () =
         (contains (Io.read_file (Filename.concat root ".math/v7/approval.json")) "touch marker && sh -c true");
       ignore answer;
       print_endline "mcp-environment-approval: PASS")
+
+(* The agent surface names the scope of a run: the partial default, the full
+   battery of active claims, or the full battery with dormant claims; an
+   unknown scope is refused before anything executes
+   (ADR 2026-12-29-default-changed-run). *)
+let () =
+  with_repo (fun root ->
+      ignore (run root "init");
+      ignore (run root "goal \"the scope selects the battery\" subject.txt owner");
+      let requests =
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2026-07-28\"}}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"run\",\"arguments\":{\"scope\":\"bogus\"}}}\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"run\",\"arguments\":{\"scope\":\"full\"}}}\n{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"run\",\"arguments\":{\"scope\":\"all\"}}}\n"
+      in
+      let command = Printf.sprintf "%s --root %s mcp" (Filename.quote (binary ())) (Filename.quote root) in
+      let channel = Unix.open_process_in (Printf.sprintf "%s <<'EOF'\n%sEOF" command requests) in
+      let output = In_channel.input_all channel in
+      ignore (Unix.close_process_in channel);
+      let responses =
+        String.split_on_char '\n' output
+        |> List.filter (fun line -> String.trim line <> "")
+        |> List.map Yojson.Safe.from_string
+      in
+      let refused = List.find_opt (fun response -> field "id" response = Some (`Int 2)) responses in
+      (match refused with
+       | Some response -> (
+           match field "result" response with
+           | Some result ->
+               check "an unknown scope is refused" (contains output "scope must be changed, full or all");
+               check "an unknown scope is a tool error" (field "isError" result = Some (`Bool true))
+           | None -> failwith "scope refusal has no result")
+       | None -> failwith "scope refusal has no response");
+      let accepted id =
+        match List.find_opt (fun response -> field "id" response = Some (`Int id)) responses with
+        | Some response -> (
+            match field "result" response with
+            | Some result ->
+                check "a scoped run is not a tool error" (field "isError" result = Some (`Bool false))
+            | None -> failwith "scoped run has no result")
+        | None -> failwith "scoped run has no response"
+      in
+      accepted 3;
+      accepted 4;
+      print_endline "mcp-scope: PASS")

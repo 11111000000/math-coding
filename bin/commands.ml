@@ -218,7 +218,15 @@ let install_stop_handler stop reason =
   (Sys.signal Sys.sigterm (Sys.Signal_handle handler),
    Sys.signal Sys.sigint (Sys.Signal_handle handler))
 
-let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
+let run ?(changed = false) ?(full = false) ?(all = false) ?(limit = default_limit) root json =
+  (* The daily gate is the partial run: the freshness rule of the map selects
+     the claims whose binding stopped holding, so nothing stale is skipped.
+     The full battery is explicit - --full for active claims, --all for active
+     and dormant; --changed stays as a compatible alias of the default
+     (ADR 2026-12-29-default-changed-run, accepted 2026-12-30). *)
+  if full && changed then
+    fail Exit_code.usage "--full and --changed contradict each other: the default is the partial run";
+  let changed = (not full) && (changed || not all) in
   (* The budget of the workers is read before anything else: a machine that
      names no count has named a lie, and the run refuses it with the words
      of the interface instead of answering a lie with a default. *)
@@ -270,6 +278,7 @@ let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
   let claims =
     match selection with None -> if all then Lifecycle.runnable_claims spec else Lifecycle.active_claims spec | Some selection -> selection.to_execute
   in
+  let profiles, profile_dir = Env_profile.resolve ~root ~spec claims in
   let emit = Trail.append root in
   let started_at = Execution.now () in
   let started = Unix.gettimeofday () in
@@ -284,11 +293,12 @@ let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
        environment of the specification otherwise. It covers the check and
        its negative control alike. *)
     let environment = effective_environment spec claim in
+    let profile = match environment with Some prefix -> List.assoc_opt prefix profiles | None -> None in
     let claim_started = Unix.gettimeofday () in
     List.iter
       (fun requirement ->
         ignore
-          (Execution.execute_requirement ~files ~quiet:json ~environment ~cancel:stop
+          (Execution.execute_requirement ~files ~quiet:json ?profile ~environment ~cancel:stop
              ~copy_excludes:spec.copy_excludes root claim emit_synced requirement))
       claim.requirements;
     (* The price of the claim is measured around all of its work: the check,
@@ -299,6 +309,7 @@ let run ?(changed = false) ?(all = false) ?(limit = default_limit) root json =
     { claim_id = claim.id; cost }
   in
   let durations = Workers.run ~workers ~stop ~limit ~started claims work_one in
+  (match profile_dir with Some directory -> Io.remove_tree directory | None -> ());
   (* The run names a limit it reached: a signal names itself in the handler,
      and the pool has no words of its own. *)
   if !stop && !stop_reason = None then

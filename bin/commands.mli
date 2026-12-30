@@ -5,7 +5,7 @@ val add : string -> string -> string -> string list -> string -> string -> Domai
 val archive : string -> string -> string -> string -> int
 val dormant : string -> string -> string -> string -> int
 val activate : string -> string -> string -> string -> int
-val run : ?changed:bool -> ?all:bool -> ?limit:float -> string -> bool -> int
+val run : ?changed:bool -> ?full:bool -> ?all:bool -> ?limit:float -> string -> bool -> int
 val map : ?all:bool -> string -> bool -> int
 val next : string -> int
 val context : string -> int
