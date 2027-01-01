@@ -87,9 +87,9 @@ expect '2026-12-23-not-run-hints.md' \
 expect '2026-12-23-typed-artifact-subject.md' \
   '# ADR: Typed artifact subject' '^Accepted on this branch'
 expect '2026-12-29-default-changed-run.md' \
-  '# ADR: the daily gate defaults to the partial run' '^Proposed\.'
+  '# ADR: the daily gate defaults to the partial run' '^Accepted by the owner on 2026-12-30\.'
 expect '2026-12-29-resolve-environment-once.md' \
-  '# ADR: resolve the check environment once per run, and share the dune cache' '^Proposed\.'
+  '# ADR: resolve the check environment once per run, and share the dune cache' '^Accepted by the owner on 2026-12-30\.'
 
 # The record grows only through a decision: a file the check does not know is
 # a decision nobody declared, and the fixture follows the rule it proves.
