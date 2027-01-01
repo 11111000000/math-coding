@@ -56,12 +56,12 @@
         "kind": "madr",
         "path": "docs/ENGINEERING-PRACTICES.md",
         "section": null,
-        "digest": "1ccae7850928b3b119b2c1c3ea200bc693829135421bbf4beb1f67dd83c30604",
+        "digest": "f6b25599662259e653733cafb6139a40eb5cdabe1c21205f08750669cff88bfe",
         "review": {
           "by": "owner",
-          "reason": "Каденция гейта в практиках изменилась осознанно: повседневный гейт — run --changed, полный — по расписанию и перед релизом; решение о кодеках остаётся в силе",
-          "at": 1798402103,
-          "previous_digest": "7e5b8447f5254d666ae517d3a7c4a1f9f2645a982010ddb198ddeb6f40587f02"
+          "reason": "Каденция гейта в практиках изменилась осознанно: повседневный гейт — mathc run (частичный), полный — по расписанию и перед релизом; решение о кодеках остаётся в силе",
+          "at": 1798823333,
+          "previous_digest": "1ccae7850928b3b119b2c1c3ea200bc693829135421bbf4beb1f67dd83c30604"
         }
       },
       "owner": "owner",
