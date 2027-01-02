@@ -23,6 +23,7 @@ let command_help = function
   | "review-source" -> "review-source ID --by OWNER --reason WHY: bind a changed source after human review; records the previous digest, clears waiver and still requires a fresh run."
   | "amend" -> "amend ID [--text TEXT] [--scope PATHS] [--requirement verifier:CMD|review:WHO] [--control CMD] [--artifact FILE] [--environment ENV] [--risk low|medium|high] [--risks LABELS] [--catches CLASS] [--control-twin CMD] --by WHO --reason WHY: edit the named fields of a claim with an owner and a reason, instead of editing spec.json by hand. ARTIFACT records the sha256 of a regular file; an empty value removes it. The definition digest moves, so the evidence of the claim is stale and a run has to answer again. An archived claim is not amended: a new claim carries the change."
   | "mcp" -> "mcp: serve the JSON-RPC tool surface over stdio."
+  | "help" -> "help [COMMAND]: print the summary of the tool, or the page of one command. Exit 0 when the page exists, 2 when the command has none."
   | "archive" -> "archive ID --by WHO --reason WHY: move a claim out of the active map and run. The claim stays in spec.json as history."
   | "dormant" -> "dormant ID --by WHO --reason WHY: move a claim out of the ordinary map without declaring it history. The claim stays available to mathc run --all and mathc map --all."
   | "activate" -> "activate ID --by WHO --reason WHY: move a dormant claim back into the ordinary map. The definition digest moves, so the evidence of the claim is stale and a run has to answer again."
@@ -73,16 +74,23 @@ The road of an external artifact:
   control both read $MATHC_ARTIFACT inside the isolated copy; the original
   file is never the control's victim.
 
+The environment of the project:
+  mathc environment ENV [--reason WHY]
+  names the prefix every verifier and control runs under unless a claim
+  names its own; replacing it requires a reason.
+
 Lifecycle:
   mathc dormant ID --by WHO --reason WHY
   mathc activate ID --by WHO --reason WHY
   mathc archive ID --by WHO --reason WHY
+  mathc amend ID [fields] --by WHO --reason WHY
   mathc bundle FILE [--import | --merge]
 
 Sources and evidence:
   mathc import-adr PATH | mathc import-junit PATH
   mathc re-evaluate
   mathc review-source ID --by OWNER --reason "WHY"
+  mathc compact             turn the page of the evidence journal
 
 Human decisions (record only what a person actually decided):
   mathc record ID AUTHORITY --by WHO --outcome OUTCOME
