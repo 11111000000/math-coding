@@ -24,6 +24,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
+<a class="skip-link" href="#main">к содержанию</a>
 <nav class="site-nav">
 <a class="brand" href="index.ru.html"><img class="brand-logo" src="assets/logo.svg" alt="" aria-hidden="true"><span class="brand-text">math-coding</span></a>
 <div class="nav-inner">
@@ -36,7 +37,7 @@
 </div>
 <a class="lang-toggle" href="interfaces.html">en</a>
 </nav>
-<main>
+<main id="main">
 
 <h1>Интерфейсы</h1>
 <p class="lede">У карты инструмента один источник истины &mdash; вывод
@@ -48,7 +49,7 @@
 <section>
 <h2>Два хоста, один интерфейс</h2>
 <table>
-<thead><tr><th>слой</th><th>что это</th></tr></thead>
+<thead><tr><th scope="col">слой</th><th scope="col">что это</th></tr></thead>
 <tbody>
 <tr><td><code>shared/</code></td><td>контракты без хоста: схемы снимка, карточки утверждения, журнала, запуска, файла и настроек</td></tr>
 <tr><td><code>client/</code></td><td>сам интерфейс: очередь человека, утверждения, граф доказательств, область, журнал наблюдений, карточка утверждения, экран настроек</td></tr>

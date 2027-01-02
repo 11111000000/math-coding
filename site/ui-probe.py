@@ -204,6 +204,19 @@ PROBE = r"""
         return reading;
       }),
     };
+    /* A link in the text is told apart from the text by more than its
+       colour: it is underlined, whatever its colour. */
+    const isButton = (el) => el.classList.contains('cta-primary') ||
+      el.classList.contains('cta-secondary');
+    out.plainLinks = Array.from(doc.querySelectorAll('main a')).filter((el) => {
+      if (!el.textContent.trim().length || isButton(el)) return false;
+      return win.getComputedStyle(el).textDecorationLine.indexOf('underline') === -1;
+    }).map((el) => el.textContent.trim().slice(0, 30));
+    /* The way past the navigation: the first link of the page leads to the
+       content, and the content is there to be led to. */
+    const first = doc.body.querySelector('a');
+    out.skipLink = !!first && first.getAttribute('href') === '#main' &&
+      !!doc.getElementById('main');
     out.page = page;
     log('PROBE:' + JSON.stringify(out));
   };
@@ -323,6 +336,22 @@ def problems_of(data, page, min_contrast, min_pill_contrast):
                 "%s: the pill %s is %s on %s (%.2f:1, the minimum is %.1f:1)"
                 % (page, pill["text"], pill["color"], pill["background"],
                    pill["ratio"], min_pill_contrast))
+    # The faintest text of the page is held to the least contrast of the
+    # text: a label that cannot be read is a label that says nothing, and
+    # the body text passing says nothing about it.
+    weakest = contrast.get("weakest")
+    if weakest and weakest["ratio"] < min_contrast:
+        problems.append(
+            "%s: the %s %r is %s on %s (%.2f:1, the minimum is %.1f:1)"
+            % (page, weakest.get("tag", "text"), weakest.get("text", ""),
+               weakest["color"], weakest["background"], weakest["ratio"],
+               min_contrast))
+    for text in data.get("plainLinks", []):
+        problems.append(
+            "%s: the link %r is told apart from the text by its colour alone"
+            % (page, text))
+    if data.get("skipLink") is False:
+        problems.append("%s: the page offers no way past its navigation" % page)
     return problems
 
 

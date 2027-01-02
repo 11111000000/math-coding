@@ -153,12 +153,13 @@ PAGES="index.html,index.ru.html,methodology.html,methodology.ru.html,\
 workflow.html,workflow.ru.html,interfaces.html,interfaces.ru.html,\
 measurements.html,measurements.ru.html,claims/core-laws.html"
 
-# The published theme is read as it is: its text must read as the normal
-# text reads, and its pills are held to the threshold of the large text,
-# because the amber pill of the published palette reads 3.7:1.
+# The published theme is read as it is, and held to AA in both themes: the
+# text, the faintest label and every pill read at 4.5:1 or more. A palette
+# that cannot reach the threshold is darkened; the threshold is not lowered
+# to the palette.
 set +e
 python3 "$ROOT/site/ui-probe.py" --dist "$DIST" --pages "$PAGES" \
-  --width 360 --scheme light --min-contrast 4.5 --min-pill-contrast 3.0 \
+  --width 360 --scheme light --min-contrast 4.5 --min-pill-contrast 4.5 \
   --verify
 measured=$?
 set -e
@@ -180,6 +181,10 @@ set -e
 if [ "$measured" -ne 0 ]; then
   exit "$measured"
 fi
+
+# Every check of the probe is proved by a control that breaks one thing in a
+# copy of the built site and must be rejected for that reason.
+sh "$ROOT/site/negative-controls-ui.sh"
 
 if [ "$failures" -gt 0 ]; then
   printf 'check-ui: %d defect(s) in the published site\n' "$failures" >&2

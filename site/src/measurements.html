@@ -20,6 +20,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
+<a class="skip-link" href="#main">skip to the content</a>
 <nav class="site-nav">
 <a class="brand" href="index.html"><img class="brand-logo" src="assets/logo.svg" alt="" aria-hidden="true"><span class="brand-text">math-coding</span></a>
 <div class="nav-inner">
@@ -32,7 +33,7 @@
 </div>
 <a class="lang-toggle" href="measurements.ru.html">ru</a>
 </nav>
-<main>
+<main id="main">
 
 <h1>Measurements</h1>
 <p class="lede">A method is judged by the result it produces, not by the number
@@ -42,7 +43,7 @@ is still only a criterion.</p>
 <section>
 <h2>What has been observed</h2>
 <table class="status-table">
-<thead><tr><th>Observation</th><th>Result</th><th>Where</th></tr></thead>
+<thead><tr><th scope="col">Observation</th><th scope="col">Result</th><th scope="col">Where</th></tr></thead>
 <tbody>
 <tr><td>Independent onboarding: an agent given only the binary, the skill and an empty repository</td><td><span class="done">done</span> &mdash; first pass green; five gaps found and fixed; a second agent confirmed</td><td><a href="https://github.com/11111000000/math-coding/blob/main/docs/measurements/v5-agent-onboarding.md">report</a></td></tr>
 <tr><td>Every claim of this repository, with a negative control that must break the subject</td><td><span class="done">done</span> &mdash; the live map on the home page is the current result</td><td><a href="index.html">live map</a></td></tr>
@@ -64,7 +65,7 @@ decision without an ADR in <code>agents-writing-skills</code>. Three arms
 each, one model. The observer was blind to the arm, but came from the same
 culture.</p>
 <table>
-<thead><tr><th>Measurement</th><th>Plain work</th><th>Short checklist</th><th>Full protocol</th></tr></thead>
+<thead><tr><th scope="col">Measurement</th><th scope="col">Plain work</th><th scope="col">Short checklist</th><th scope="col">Full protocol</th></tr></thead>
 <tbody>
 <tr><td>Accepted</td><td>2 of 3</td><td>3 of 3</td><td>3 of 3</td></tr>
 <tr><td>Executor time</td><td>4380 s</td><td>6360 s</td><td>4840 s</td></tr>
@@ -110,7 +111,7 @@ accepted by the owner yet, and this page says so instead of waiting.</p>
 <section>
 <h2>What has not been measured</h2>
 <table class="status-table">
-<thead><tr><th>Claim under test</th><th>State</th><th>Why it matters</th></tr></thead>
+<thead><tr><th scope="col">Claim under test</th><th scope="col">State</th><th scope="col">Why it matters</th></tr></thead>
 <tbody>
 <tr><td>Escaped defects and returns reduced by at least 30%</td><td><span class="pending">the repeat comparison ran; the final report is not accepted</span></td><td>the acceptance target of the project, not a result</td></tr>
 <tr><td>Total cost growth within 10&ndash;15%</td><td><span class="pending">criterion</span></td><td>the method must pay for itself</td></tr>
