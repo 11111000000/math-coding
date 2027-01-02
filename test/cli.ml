@@ -314,6 +314,23 @@ let () =
       check "command help names valid registers"
         (add_help.code = 0 && contains add_help.stdout "fact, hypothesis, judgment or unknown");
       expect root "help unknown-command" 2;
+      (* The summary names every verb that has a page of its own. A verb the
+         summary does not name is a verb nobody discovers, and environment,
+         compact and amend were such verbs until this check held the summary
+         to the verbs. *)
+      let verbs =
+        [ "adopt"; "init"; "goal"; "environment"; "copy-excludes"; "add"; "run"; "map";
+          "next"; "context"; "dormant"; "activate"; "archive"; "amend"; "bundle";
+          "import-adr"; "import-junit"; "re-evaluate"; "review-source"; "record";
+          "review-decision"; "waive"; "authorize"; "approve"; "install"; "doctor";
+          "compact"; "migrate"; "mcp"; "help" ]
+      in
+      List.iter
+        (fun verb ->
+          let page = run root ("help " ^ verb) in
+          check (Printf.sprintf "the summary names %s and the verb has a page" verb)
+            (contains help.stdout ("mathc " ^ verb) && page.code = 0))
+        verbs;
       let empty = run root "map" in
       check "empty project is vacant" (empty.code = 3 && contains empty.stderr "project root");
       expect root "init" 0;
