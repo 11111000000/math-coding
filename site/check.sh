@@ -4,15 +4,42 @@
 # claim of spec.json is present with its state, that the canonical
 # methodology is delivered, that every local link resolves, that the two
 # languages carry the same shape, and that the site names its own pages.
+# It also holds what the pages cannot be trusted to keep by hand: every page
+# names the version of the tool that built it, every page points at its own
+# alternate in each language, and no source of the site carries a version
+# written by hand.
 #
-# The check has two modes:
+# The check has three modes:
 #   sh site/check.sh             build the site, check it, run the controls
 #   sh site/check.sh --pages DIR check only the pages of DIR, without a build
-# The second mode is what the negative controls use: they copy the built
-# site, break one page of the copy, and require this check to reject it.
+#   sh site/check.sh --sources DIR check only the sources in DIR
+# The second and the third modes are what the negative controls use: they
+# copy the built site or the sources, break one thing of the copy, and
+# require this check to reject it.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+
+# The version of the tool is read from the tool, the way the build reads it.
+tool_version () {
+  "$ROOT/_build/default/bin/mathc.exe" --version | head -n 1
+}
+
+# The states and the verdicts the legend must name are the ones the domain
+# defines. The lists are read from lib/domain.ml: a state the tool gains is
+# a state the legend of the methodology page has to name and explain.
+names_of_type () {
+  file=$1
+  kind=$2
+  sed -n "s/^type $kind = //p" "$file" \
+    | tr '|' '\n' \
+    | tr -d ' \t' \
+    | sed 's/\([a-z0-9]\)\([A-Z]\)/\1-\2/g; y/ABCDEFGHIJKLMNOPQRSTUVWXYZ/abcdefghijklmnopqrstuvwxyz/' \
+    | grep -v '^$'
+}
+DOMAIN="$ROOT/lib/domain.ml"
+STATES=$(names_of_type "$DOMAIN" state)
+VERDICTS=$(names_of_type "$DOMAIN" verdict)
 
 # The shape of the published pages.
 #
@@ -22,7 +49,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 # not the words: the same headings in the same order, the same number of
 # table rows, the same number of list items.
 pages_check () {
-  python3 - "$1" <<'PY'
+  python3 - "$1" "$2" "$3" "$4" <<'PY'
 import json
 import os
 import re
@@ -39,13 +66,6 @@ PAIRS = [
     ("interfaces", "interfaces.html", "interfaces.ru.html"),
     ("measurements", "measurements.html", "measurements.ru.html"),
 ]
-
-# The states and the verdicts the tool can report (lib/domain.ml). The
-# legend of the methodology page must name every one of them and must say
-# why each of them means what it means.
-STATES = ["holds", "refuted", "inconclusive", "outdated", "never-checked",
-          "waived"]
-VERDICTS = ["green", "red", "unknown", "vacant"]
 
 HEADINGS = ("h1", "h2", "h3", "h4", "h5", "h6")
 
@@ -208,7 +228,7 @@ def tool_problems(dist, map_document):
     return problems
 
 
-def legend_problems(dist):
+def legend_problems(dist, states, verdicts):
     """The legend must name every state of the tool and say why."""
     problems = []
     for name in ("methodology.html", "methodology.ru.html"):
@@ -220,7 +240,7 @@ def legend_problems(dist):
             problems.append("the page %s has no legend of the states" % name)
             continue
         named = [state for state, _, _ in rows]
-        for state in STATES + VERDICTS:
+        for state in states + verdicts:
             if state not in named:
                 problems.append(
                     "the legend of %s does not name the state %s" % (name, state))
@@ -264,8 +284,76 @@ def metadata_problems(dist):
                 problems.append("the page %s has %s" % (path, what))
     return problems
 
+def published(dist, prefix=""):
+    """Every page of the site, as a path relative to the built site. The
+    error page stays out: it answers an address that is not there."""
+    pages = []
+    for name in sorted(os.listdir(os.path.join(dist, prefix) if prefix else dist)):
+        relative = prefix + "/" + name if prefix else name
+        path = os.path.join(dist, relative)
+        if os.path.isdir(path):
+            pages.extend(published(dist, relative))
+        elif name.endswith(".html") and relative != "404.html":
+            pages.append(relative)
+    return pages
+
+
+def version_problems(dist, tool_version):
+    """Every published page names the version of the tool that built it.
+
+    The version is not written into a page: the build replaces a marker
+    with the line the tool prints. A page that does not carry the line of
+    this build carries either nothing or a version of another day.
+    """
+    problems = []
+    for relative in published(dist):
+        text = read(dist, relative)
+        if tool_version not in text:
+            problems.append(
+                "the page %s does not name the tool of the build (%s)"
+                % (relative, tool_version))
+    return problems
+
+
+ALTERNATE = re.compile(
+    r'<link rel="alternate" hreflang="([a-z-]+)" href="([^"]+)">')
+CANONICAL = re.compile(r'<link rel="canonical" href="([^"]+)">')
+
+
+def alternates_problems(dist):
+    """Every page points at its own alternate in each language.
+
+    The English alternate is the page without the Russian suffix, the
+    Russian alternate is the page with it, and the default is the English
+    one. A page that names itself as its own alternate tells a search
+    engine that the two languages are one.
+    """
+    problems = []
+    for relative in published(dist):
+        text = read(dist, relative)
+        canonical = CANONICAL.search(text)
+        if not canonical:
+            continue  # the metadata check names the page without an address
+        address = canonical.group(1)
+        if address.endswith(".ru.html"):
+            english, russian = address[:-len(".ru.html")] + ".html", address
+        else:
+            english, russian = address, address[:-len(".html")] + ".ru.html"
+        expected = {"en": english, "ru": russian, "x-default": english}
+        found = dict(ALTERNATE.findall(text))
+        for language, target in sorted(expected.items()):
+            if found.get(language) != target:
+                problems.append(
+                    "the page %s names %s as its %s alternate, not %s"
+                    % (relative, found.get(language, "nothing"), language, target))
+    return problems
+
+
 def main():
     dist = sys.argv[1]
+    tool_version = sys.argv[2] if len(sys.argv) > 2 else ""
+    states = sys.argv[3].split() if len(sys.argv) > 3 else []
+    verdicts = sys.argv[4].split() if len(sys.argv) > 4 else []
     problems = []
     for pair, en_name, ru_name in PAIRS:
         if not os.path.isfile(os.path.join(dist, en_name)) or \
@@ -281,14 +369,22 @@ def main():
             problems.extend(tool_problems(dist, json.load(handle)))
     else:
         problems.append("the site has no map to show")
-    problems.extend(legend_problems(dist))
+    problems.extend(legend_problems(dist, states, verdicts))
+    if not states or not verdicts:
+        problems.append("the states of the domain were not given to the check")
     problems.extend(metadata_problems(dist))
+    problems.extend(alternates_problems(dist))
+    if tool_version:
+        problems.extend(version_problems(dist, tool_version))
+    else:
+        problems.append("the version of the tool was not given to the check")
     for problem in problems:
         print("check: %s" % problem)
     if problems:
         return 1
     print("check: the two languages carry the same shape, the site names its "
-          "own pages, and the legend names every state")
+          "own pages, every page names the tool of the build, and the legend "
+          "names every state")
     return 0
 
 
@@ -296,13 +392,153 @@ sys.exit(main())
 PY
 }
 
+# The sources of the site carry no version written by hand. The versions a
+# reader sees are the versions of the build: the renderer replaces the
+# markers of a page with the format of the specification and the line the
+# tool prints. A version typed into a page is a version of the day it was
+# typed, and the history of this site is a list of such days.
+#
+# One escape stands: an element that carries data-version-note="..." may
+# name a version, because some true sentences are about a version - the
+# generations the console of this tree reads, for example. The note is the
+# reason, and a note without a reason is not an escape.
+sources_check () {
+  python3 - "$1" <<'PY'
+import os
+import re
+import sys
+
+VERSION = re.compile(
+    r"(?:\bversion\s+\d"
+    r"|\bformat\s+(?:version\s+)?\d"
+    r"|\bформата\s+\d"
+    r"|\bверси\w*\s+(?:схемы\s+)?\d"
+    r"|\bсхем\w*\s+\d"
+    r"|\bmathc\s+\d"
+    r"|\bschema(?:_version)?\s+\d"
+    r"|\.math/v\d)", re.I)
+NOTE = re.compile(
+    r'<(p|li|td|th|span|small|div)\b[^>]*\bdata-version-note="[^"]+"[^>]*>.*?</\1>',
+    re.S)
+SOURCES = ("src", "templates", "preview")
+
+root = sys.argv[1]
+problems = []
+for part in SOURCES:
+    for directory, _, names in os.walk(os.path.join(root, part)):
+        for name in sorted(names):
+            if not name.endswith((".html", ".svg", ".css")):
+                continue
+            path = os.path.join(directory, name)
+            with open(path, encoding="utf-8") as handle:
+                text = NOTE.sub("", handle.read())
+            for match in VERSION.finditer(text):
+                line = text.count("\n", 0, match.start()) + 1
+                problems.append("%s:%d names %r by hand" % (
+                    os.path.relpath(path, root), line, match.group(0)))
+for problem in problems:
+    print("check: %s" % problem)
+if problems:
+    sys.exit(1)
+print("check: no source of the site names a version by hand")
+PY
+}
+
+# The verbs of the workflow pages are the verbs of the tool, in both
+# directions: a verb the tables name is a verb the tool answers for, and a
+# verb the tool names in its summary is a verb the pages name. A page that
+# teaches one verb less than the tool has teaches a project to miss it.
+verbs_check () {
+  python3 - "$1" "$2" <<'PY'
+import re
+import subprocess
+import sys
+
+dist, mathc = sys.argv[1], sys.argv[2]
+problems = []
+texts = {}
+verbs_of = {}
+for name in ("workflow.html", "workflow.ru.html"):
+    with open(dist + "/" + name, encoding="utf-8") as handle:
+        texts[name] = handle.read()
+    named = set()
+    # A verb is documented where the page gives it a cell or a bullet of its
+    # own: a word inside the sentence of another verb is not a verb the page
+    # teaches. help is the verb that describes verbs; the pages name it in
+    # prose, and the tool answers for it without a row.
+    for cell in re.finditer(r"<td>((?:<code>[^<]*</code>(?: / )?)+)</td>", texts[name]):
+        for span in re.findall(r"<code>([^<]*)</code>", cell.group(1)):
+            words = span.split()
+            token = words[0] if words else ""
+            # A verb is the first word of a cell of its own: numbers name
+            # exit codes, and words inside the sentence of another verb are
+            # not verbs the page teaches.
+            if re.fullmatch(r"[a-z][a-z-]*", token) and token != "help":
+                named.add(token)
+    for bullet in re.findall(r"<li><code>mathc ([a-z-]+)", texts[name]):
+        if bullet != "help":
+            named.add(bullet)
+    verbs_of[name] = named
+
+summary = subprocess.run([mathc, "--help"], capture_output=True, text=True).stdout
+known = set()
+for line in summary.splitlines():
+    if not line.startswith("  mathc "):
+        continue
+    # The first alternative of a line is the command itself; a later
+    # alternative is a verb only when it names its tool again - "add|remove"
+    # are arguments of copy-excludes, not verbs.
+    for index, alternative in enumerate(line[len("  mathc "):].split("|")):
+        words = alternative.strip().split()
+        if not words:
+            continue
+        if index > 0 and words[0].startswith("mathc "):
+            words[0] = words[0][len("mathc "):]
+        elif index > 0:
+            continue
+        verb = words[0]
+        if re.fullmatch(r"[a-z][a-z-]*", verb) and verb != "help":
+            known.add(verb)
+
+for verb in sorted(named):
+    answer = subprocess.run([mathc, "help", verb], capture_output=True, text=True)
+    if answer.returncode != 0:
+        problems.append("the workflow pages name %s, the tool does not answer for it" % verb)
+for verb in sorted(known):
+    for name in sorted(verbs_of):
+        if verb not in verbs_of[name]:
+            problems.append("the tool names %s, %s does not" % (verb, name))
+for problem in problems:
+    print("check: %s" % problem)
+if problems:
+    sys.exit(1)
+print("check: the verbs of the workflow pages are the verbs of the tool")
+PY
+}
+
+if [ "${1:-}" = "--verbs" ]; then
+  verbs_check "$2" "$ROOT/_build/default/bin/mathc.exe"
+  exit 0
+fi
+
 if [ "${1:-}" = "--pages" ]; then
-  pages_check "$2"
+  if [ -z "${5:-}" ]; then
+    printf 'check: --pages needs the tool version and the states of the domain: --pages DIR TOOL_VERSION STATES VERDICTS\n' >&2
+    exit 2
+  fi
+  pages_check "$2" "$3" "$4" "$5"
+  exit 0
+fi
+
+if [ "${1:-}" = "--sources" ]; then
+  sources_check "$2"
   exit 0
 fi
 
 sh "$ROOT/site/build.sh" >/dev/null
 "$ROOT/_build/default/site/render.exe" check "$ROOT" "$ROOT/site/dist" \
   "$ROOT/site/dist/map.json"
-pages_check "$ROOT/site/dist"
+pages_check "$ROOT/site/dist" "$(tool_version)" "$STATES" "$VERDICTS"
+sources_check "$ROOT/site"
+verbs_check "$ROOT/site/dist" "$ROOT/_build/default/bin/mathc.exe"
 sh "$ROOT/site/negative-controls.sh"

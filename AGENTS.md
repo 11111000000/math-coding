@@ -37,7 +37,7 @@ dune runtest --root . --force
 ```sh
 mathc init
 mathc goal "ЦЕЛЬ" "SCOPE" "ВЛАДЕЛЕЦ"
-mathc add ID "ТРЕБОВАНИЕ" "SCOPE" "ОПРОВЕРЖИТЕЛЬ" fact \
+mathc add ID "ТРЕБОВАНИЕ" "SCOPE" "ОПРОВЕРГАТЕЛЬ" fact \
   --requirement "verifier:КОМАНДА" --control "ЛОМАЕТ_ПРЕДМЕТ"
 mathc run --changed
 mathc map

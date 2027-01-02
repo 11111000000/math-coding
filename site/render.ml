@@ -110,7 +110,7 @@ let labels_en = {
 let labels_ru = {
   lang = "ru";
   verifier = "проверка";
-  falsifier_word = "опровержитель";
+  falsifier_word = "опровергатель";
   control_word = "контроль";
   register_word = "регистр";
   claims_word = "обязательств";
@@ -186,6 +186,45 @@ let rec replace_all marker replacement text =
         ^ String.sub text (at + String.length marker)
             (String.length text - at - String.length marker))
 
+(* What the site knows about its own build. None of it is written into a
+   page by hand: the format is the version of the specification the tool
+   reads, the tool is the line `mathc --version` prints, and the journal is
+   the directory the tool itself writes the evidence into. A page that
+   names a version reads it from here, so it cannot name a version the
+   build does not have. *)
+type versions = { format : string; tool : string; journal : string }
+
+(* The journal of the project, relative to its root. The path is the one
+   the tool names when it writes the evidence: the site never carries a
+   directory of its own. *)
+let journal_dir root =
+  let root =
+    if String.length root > 1 && String.ends_with ~suffix:"/" root then
+      String.sub root 0 (String.length root - 1)
+    else root
+  in
+  let directory = Filename.dirname (Trail.path root) in
+  let relative =
+    String.sub directory (String.length root)
+      (String.length directory - String.length root)
+  in
+  let relative =
+    if String.length relative > 0 && relative.[0] = '/' then
+      String.sub relative 1 (String.length relative - 1)
+    else relative
+  in
+  "." ^ relative
+
+let versions_of root tool =
+  { format = string_of_int Spec.version; tool; journal = journal_dir root }
+
+(* Every marker of the build is replaced everywhere it stands. *)
+let stamp (versions : versions) page =
+  page
+  |> replace_all "@FORMAT_VERSION@" versions.format
+  |> replace_all "@TOOL_VERSION@" versions.tool
+  |> replace_all "@JOURNAL_DIR@" versions.journal
+
 (* The map is produced by the command line tool. The site renders that
    document and never computes a state of its own, so the published page
    cannot disagree with the tool. *)
@@ -204,6 +243,7 @@ let pill_class = function
   | "refuted" -> "v-refuted"
   | "outdated" -> "v-outdated"
   | "waived" -> "v-waived"
+  | "observed" -> "v-observed"
   | "inconclusive" -> "v-inconclusive"
   | "never-checked" -> "v-never-checked"
   | "vacant" -> "v-vacant"
@@ -373,7 +413,7 @@ let fragment labels map claims =
                "<span><span class=\"v-pill %s\">%s</span> &times;%d</span>"
                (pill_class state) (escape state) count])
         [ "holds"; "refuted"; "inconclusive"; "outdated"; "never-checked";
-          "waived" ]
+          "observed"; "waived" ]
     @ [Printf.sprintf "<span>%d %s &middot; %d %s</span>" (List.length claims)
          (escape labels.claims_word) map.uncovered (escape labels.uncovered)]
   in
@@ -547,7 +587,7 @@ let claim_fields labels (claim : claim) =
       field labels.scope_word scope;
       field labels.source_word source ]
 
-let claim_page labels template (claim : claim) state records meta =
+let claim_page labels template (claim : claim) state records meta versions =
   template
   |> replace_all "CLAIM_ID" (escape claim.id)
   |> replace_marker "CLAIM_STATE"
@@ -558,6 +598,7 @@ let claim_page labels template (claim : claim) state records meta =
   |> replace_marker "CLAIM_EVIDENCE" (evidence_block labels records)
   |> replace_marker "CLAIM_HISTORY" (history_block labels records)
   |> replace_marker "<!-- @META@ -->" (escape meta)
+  |> stamp versions
 
 let load_spec root =
   match Project.load_spec root with
@@ -594,11 +635,45 @@ let count_of needle text =
   in
   scan 0 0
 
-let build root dist meta map_path =
+(* The size a PNG declares in its header: the width and the height the
+   picture was drawn at. *)
+let png_size path =
+  let channel = open_in_bin path in
+  let header = really_input_string channel 24 in
+  close_in channel;
+  if String.length header < 24 || String.sub header 1 3 <> "PNG" then None
+  else
+    let big_endian at =
+      (Char.code header.[at] lsl 24) lor (Char.code header.[at + 1] lsl 16)
+      lor (Char.code header.[at + 2] lsl 8) lor Char.code header.[at + 3]
+    in
+    Some (big_endian 16, big_endian 20)
+
+(* The link preview is a picture the build draws from its source on every
+   run; it is never carried in the repository. A preview that is missing,
+   of another size or older than its source was not drawn by this build:
+   it would show the versions of the day it was drawn. *)
+let check_preview root dist fail =
+  let preview = Filename.concat dist "assets/og-image.png" in
+  let source = Filename.concat root "site/preview/og.html" in
+  if not (Sys.file_exists preview) then
+    fail "the link preview assets/og-image.png was not drawn by the build"
+  else
+    (match png_size preview with
+    | Some (1200, 630) -> ()
+    | Some (width, height) ->
+        fail (Printf.sprintf "the link preview is %dx%d, not 1200x630" width height)
+    | None -> fail "the link preview is not a PNG");
+  if Sys.file_exists source
+     && (Unix.stat preview).st_mtime < (Unix.stat source).st_mtime then
+    fail "the link preview is older than its source"
+
+let build root dist meta map_path tool_version =
   (* The site shows the active map: the claims that were archived left it,
      and the map states no state for them. *)
   let claims = Lifecycle.active_claims (load_spec root) in
   let map = read_map map_path in
+  let versions = versions_of root tool_version in
   let fragment_en = fragment labels_en map claims in
   let fragment_ru = fragment labels_ru map claims in
   List.iter
@@ -608,6 +683,7 @@ let build root dist meta map_path =
         |> replace_marker "<!-- @CLAIMS:en@ -->" fragment_en
         |> replace_marker "<!-- @CLAIMS:ru@ -->" fragment_ru
         |> replace_marker "<!-- @META@ -->" (escape meta)
+        |> stamp versions
       in
       Io.write_atomic path page)
     (html_files dist);
@@ -621,8 +697,10 @@ let build root dist meta map_path =
     (fun (claim : claim) ->
       let state = state_of map.states claim.id in
       let records = evidence_of claim.id trail in
-      let page_en = claim_page labels_en template_en claim state records meta in
-      let page_ru = claim_page labels_ru template_ru claim state records meta in
+      let page_en =
+        claim_page labels_en template_en claim state records meta versions in
+      let page_ru =
+        claim_page labels_ru template_ru claim state records meta versions in
       Io.write_atomic
         (Filename.concat claims_dir (Printf.sprintf "%s.html" claim.id))
         page_en;
@@ -796,6 +874,20 @@ let check root dist map_path =
       "workflow.html"; "workflow.ru.html"; "interfaces.html";
       "interfaces.ru.html"; "measurements.html"; "measurements.ru.html";
       "404.html" ];
+  (* The markers of the build are replaced on every page, the pages of the
+     claims included: a marker that survived would print the name of a
+     value instead of the value. *)
+  List.iter
+    (fun name ->
+      let page = Io.read_file (Filename.concat dist name) in
+      List.iter
+        (fun marker ->
+          if contains marker page then
+            fail
+              (Printf.sprintf "the page %s still carries the marker %s" name marker))
+        [ "@FORMAT_VERSION@"; "@TOOL_VERSION@"; "@JOURNAL_DIR@" ])
+    (published_pages "" dist);
+  check_preview root dist fail;
   List.iter
     (fun (claim : claim) ->
       List.iter
@@ -843,13 +935,16 @@ let check root dist map_path =
   Printf.printf "check: the site renders the map of the tool for %d claims\n"
     (List.length claims);
   Printf.printf "check: canonical methodology and local links are in place\n";
+  Printf.printf "check: the link preview was drawn by this build\n";
   Printf.printf "check: the sitemap names the published pages and the robots file points at it\n"
 
 let () =
   match Array.to_list Sys.argv with
-  | [_; "build"; root; dist; meta; map_path] -> build root dist meta map_path
+  | [_; "build"; root; dist; meta; map_path; tool_version] ->
+      build root dist meta map_path tool_version
   | [_; "check"; root; dist; map_path] -> check root dist map_path
   | _ ->
       prerr_endline
-        "usage: render.exe build ROOT DIST META MAP | render.exe check ROOT DIST MAP";
+        "usage: render.exe build ROOT DIST META MAP TOOL_VERSION\n\
+                render.exe check ROOT DIST MAP";
       exit 2

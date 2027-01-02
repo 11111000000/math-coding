@@ -83,7 +83,7 @@ mathc help add
 mathc adopt
 mathc init                    # только если spec.json отсутствует
 mathc goal "ЦЕЛЬ" "src/,test/" "ВЛАДЕЛЕЦ"
-mathc add ID "ТРЕБОВАНИЕ" "src/file.ml,test/file.ml" "ОПРОВЕРЖИТЕЛЬ" fact \
+mathc add ID "ТРЕБОВАНИЕ" "src/file.ml,test/file.ml" "ОПРОВЕРГАТЕЛЬ" fact \
   --requirement "verifier:КОМАНДА_ПРОЕКТА" \
   --control "КОМАНДА_ЛОМАЕТ_ПРЕДМЕТ" \
   --risk high
@@ -282,6 +282,11 @@ dune runtest --root . --force
 sh site/build.sh
 sh site/check.sh
 ```
+
+Сборка не содержит версии, вписанной руками: страницы читают версию формата
+из `spec.json`, а версию инструмента — от самого инструмента; изображение для
+предпросмотра ссылок рисуется при каждой сборке браузером
+(`CHROME=/путь` называет его вне обычных мест).
 
 `site/dist` является игнорируемым результатом сборки.
 

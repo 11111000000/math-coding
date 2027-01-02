@@ -121,6 +121,7 @@
   --refuted:      #9a2929;
   --outdated:     #b07a1a;
   --waived:       #6f4a9e;
+  --observed:     #1d4ed8;
   --unknown:      #6e6e6e;
   --max-width:    56rem;
   --serif-stack:  "Source Serif 4", Charter, "Iowan Old Style", Georgia,
@@ -683,6 +684,7 @@ section > .lede { font-size: 1.05rem; color: var(--fg-muted); margin: 0 0 1.5rem
 .v-refuted  { background: var(--refuted); }
 .v-outdated { background: var(--outdated); }
 .v-waived   { background: var(--waived); }
+.v-observed { background: var(--observed); }
 .v-unknown, .v-vacant, .v-inconclusive, .v-never-checked {
   background: var(--unknown);
 }
@@ -945,6 +947,7 @@ footer.site-footer a:hover { color: var(--accent); border-bottom-color: var(--ac
     --refuted:      #f08d8d;
     --outdated:     #e5b45f;
     --waived:       #c5a6ef;
+    --observed:     #93c5fd;
     --unknown:      #a9a49a;
 
     --nav-bg:        #0e0d0b;

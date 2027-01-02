@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>math-coding — версия формата 8 · инструмент mathc 8 — связанные, свежие, независимые доказательства</title>
-<meta name="description" content="Слой проверки связей между требованиями, решениями, кодом и доказательствами — версия формата 8, инструмент mathc 8. Что подтверждено, что устарело, что остаётся неизвестным.">
-<meta property="og:title" content="math-coding — версия формата 8 · инструмент mathc 8 — связанные, свежие, независимые доказательства">
+<title>math-coding — связанные, свежие, независимые доказательства</title>
+<meta name="description" content="Слой проверки связей между требованиями, решениями, кодом и доказательствами: что подтверждено, что устарело, что остаётся неизвестным.">
+<meta property="og:title" content="math-coding — связанные, свежие, независимые доказательства">
 <meta property="og:description" content="Слой проверки связей между требованиями, решениями, кодом и доказательствами: что подтверждено, что устарело, что остаётся неизвестным.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://11111000000.github.io/math-coding/">
 <link rel="canonical" href="https://11111000000.github.io/math-coding/index.ru.html">
-<link rel="alternate" hreflang="en" href="https://11111000000.github.io/math-coding/index.ru.html">
-<link rel="alternate" hreflang="ru" href="https://11111000000.github.io/math-coding/index.html">
-<link rel="alternate" hreflang="x-default" href="https://11111000000.github.io/math-coding/index.ru.html">
+<link rel="alternate" hreflang="en" href="https://11111000000.github.io/math-coding/index.html">
+<link rel="alternate" hreflang="ru" href="https://11111000000.github.io/math-coding/index.ru.html">
+<link rel="alternate" hreflang="x-default" href="https://11111000000.github.io/math-coding/index.html">
 <meta property="og:image" content="https://11111000000.github.io/math-coding/assets/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://11111000000.github.io/math-coding/assets/og-image.png">
@@ -41,7 +41,7 @@
 <section class="hero">
 <img class="hero-logo" src="assets/logo.svg" alt="" aria-hidden="true">
 <h1>math-coding</h1>
-<p class="version">версия формата 8 &middot; инструмент mathc 8 &middot; одна активная модель &middot; ядро на OCaml</p>
+<p class="version">версия формата @FORMAT_VERSION@ &middot; @TOOL_VERSION@ &middot; одна активная модель &middot; ядро на OCaml</p>
 <p class="tagline">Против вайбкодинга: слой проверки связей между требованиями, решениями, кодом
 и доказательствами. Отвечает на четыре вопроса: что должно быть истинным,
 чем это подтверждено и насколько независимо, что изменилось и требует
@@ -59,7 +59,7 @@
 записывается с digest'ами предмета, определения, проверки и среды &mdash;
 поэтому карта ниже вычисляется, а не декларируется.</p>
 <figure class="figure">
-<svg viewBox="0 0 760 205" role="img" aria-label="Цепочка формата версии 6: источник, обязательство, код, доказательство, вердикт и дуга разрыва">
+<svg viewBox="0 0 760 205" role="img" aria-label="Цепочка, которую проверяет ядро: источник, утверждение, код, доказательство, вердикт и дуга разрыва">
 <defs>
 <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
 <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
@@ -85,7 +85,7 @@
 </g>
 <g font-family="Source Serif 4, Georgia, serif" font-style="italic" font-size="10.5" fill="#8a8a8a">
 <text x="70" y="126" text-anchor="middle">SourceRef + digest</text>
-<text x="225" y="126" text-anchor="middle">scope + опровержитель</text>
+<text x="225" y="126" text-anchor="middle">scope + опровергатель</text>
 <text x="380" y="126" text-anchor="middle">материалы</text>
 <text x="535" y="126" text-anchor="middle">свежесть + независимость</text>
 <text x="690" y="126" text-anchor="middle">green / red / unknown</text>
@@ -108,7 +108,7 @@ shell и объявленные проектом verifier-команды.</p>
 <li><code>mathc init &amp;&amp; mathc goal "ЦЕЛЬ" "src/,test/" "ВЛАДЕЛЕЦ"</code><br>
 Цель и владельца задаёт человек. Инструмент не выдумывает ни того, ни
 другого.</li>
-<li><code>mathc add ID "ТРЕБОВАНИЕ" SCOPE "ОПРОВЕРЖИТЕЛЬ" fact --requirement "verifier:КОМАНДА" --control "ЛОМАЕТ_ПРЕДМЕТ"</code><br>
+<li><code>mathc add ID "ТРЕБОВАНИЕ" SCOPE "ОПРОВЕРГАТЕЛЬ" fact --requirement "verifier:КОМАНДА" --control "ЛОМАЕТ_ПРЕДМЕТ"</code><br>
 Утверждение получает предмет, проверку и контроль её чувствительности.</li>
 <li><code>mathc run</code> выполняет verifier на кандидате и control в
 изолированной копии. Затем <code>mathc map</code> вычисляет состояния, а
@@ -126,8 +126,8 @@ uncovered: 0 file(s)</div>
 подтверждены. Живая карта ниже показывает фактическое состояние этого
 репозитория, а не пример.</p>
 <p>Проект предыдущего формата переводит <code>mathc migrate</code>. Журналы
-текущего проекта лежат в <code>.math/v6/</code>, а спецификация и
-доказательства несут версию схемы 6.</p>
+текущего проекта лежат в <code>@JOURNAL_DIR@</code>, а спецификация и
+доказательства несут версию схемы @FORMAT_VERSION@.</p>
 </section>
 
 <section>
@@ -172,6 +172,7 @@ uncovered: 0 file(s)</div>
 </main>
 <footer class="site-footer">
 <p><a href="https://github.com/11111000000/math-coding">math-coding</a>
+&middot; версия формата @FORMAT_VERSION@ &middot; @TOOL_VERSION@ &middot;
 &middot; <a href="methodology.ru.html">методология</a> &middot;
 <a href="workflow.ru.html">цикл</a> &middot;
 <a href="index.html">english</a></p>
