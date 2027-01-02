@@ -1,0 +1,98 @@
+[
+  {
+    "page": "index",
+    "file": "og-image",
+    "en": {
+      "title": "The test passed. What did it prove?",
+      "line": "Evidence about code that knows when it went stale.",
+      "tag": "evidence, not claims",
+      "lede": "A checking layer between requirements, decisions, code and evidence."
+    },
+    "ru": {
+      "title": "Тест прошёл. А что он доказал?",
+      "line": "Доказательства о коде, которые знают, когда устарели.",
+      "tag": "доказательства, не заявления",
+      "lede": "Слой проверки между требованиями, решениями, кодом и доказательствами."
+    }
+  },
+  {
+    "page": "workflow",
+    "file": "og-workflow",
+    "en": {
+      "title": "Get started",
+      "line": "Install, connect a project, declare a claim, run it, read the map.",
+      "tag": "five commands",
+      "lede": "math-coding — evidence that knows when it went stale."
+    },
+    "ru": {
+      "title": "Начать",
+      "line": "Установить, подключить проект, объявить утверждение, запустить, прочитать карту.",
+      "tag": "пять команд",
+      "lede": "math-coding — доказательства, которые знают, когда устарели."
+    }
+  },
+  {
+    "page": "methodology",
+    "file": "og-methodology",
+    "en": {
+      "title": "The methodology",
+      "line": "Claims, negative controls, freshness, independence, honest verdicts — and the whole canonical text.",
+      "tag": "the canonical text",
+      "lede": "math-coding — evidence that knows when it went stale."
+    },
+    "ru": {
+      "title": "Методология",
+      "line": "Утверждения, отрицательный контроль, свежесть, независимость, честные вердикты — и весь канонический текст.",
+      "tag": "канонический текст",
+      "lede": "math-coding — доказательства, которые знают, когда устарели."
+    }
+  },
+  {
+    "page": "reference",
+    "file": "og-reference",
+    "en": {
+      "title": "Reference",
+      "line": "Every verb of mathc in the words of the tool, its exit codes and the files of a project.",
+      "tag": "rendered from the tool",
+      "lede": "math-coding — evidence that knows when it went stale."
+    },
+    "ru": {
+      "title": "Справочник",
+      "line": "Каждый глагол mathc словами самого инструмента, коды выхода и файлы проекта.",
+      "tag": "отрисовано из инструмента",
+      "lede": "math-coding — доказательства, которые знают, когда устарели."
+    }
+  },
+  {
+    "page": "interfaces",
+    "file": "og-console",
+    "en": {
+      "title": "The console",
+      "line": "The same map in a panel of Paseo or in a local page, in English and in Russian.",
+      "tag": "a view over the tool",
+      "lede": "math-coding — evidence that knows when it went stale."
+    },
+    "ru": {
+      "title": "Консоль",
+      "line": "Та же карта в панели Paseo или на локальной странице, по-английски и по-русски.",
+      "tag": "представление над инструментом",
+      "lede": "math-coding — доказательства, которые знают, когда устарели."
+    }
+  },
+  {
+    "page": "measurements",
+    "file": "og-measurements",
+    "en": {
+      "title": "Measurements",
+      "line": "What was observed, what it cost, and what is still not measured.",
+      "tag": "measured, not promised",
+      "lede": "math-coding — evidence that knows when it went stale."
+    },
+    "ru": {
+      "title": "Измерения",
+      "line": "Что наблюдалось, сколько это стоило и что ещё не измерено.",
+      "tag": "измеряется, а не обещается",
+      "lede": "math-coding — доказательства, которые знают, когда устарели."
+    }
+  }
+]

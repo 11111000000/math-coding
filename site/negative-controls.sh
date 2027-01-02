@@ -195,6 +195,13 @@ def png(width, height):
 with open(os.path.join(small, "assets", "og-image.png"), "wb") as handle:
     handle.write(png(600, 315))
 
+# A page declares a picture of its preview that the build did not draw, and a
+# page loses its structured description.
+wrongpic = copy("wrong-preview")
+patch(os.path.join(wrongpic, "index.html"), r"assets/og-image\.png", "assets/og-nothing.png")
+nojson = copy("no-jsonld")
+patch(os.path.join(nojson, "methodology.html"), r'<script type="application/ld\+json">.*?</script>\n', "")
+
 # The sources of the site: one copy, one version written by hand.
 sources = os.path.join(work, "sources")
 os.makedirs(sources)
@@ -247,13 +254,18 @@ if ! sh "$ROOT/site/check.sh" --pictures 200 100 >"$WORK/err" 2>&1; then
   exit 1
 fi
 
-for preview in no-preview small-preview; do
+for preview in no-preview small-preview wrong-preview; do
   if "$ROOT/_build/default/site/render.exe" check "$ROOT" "$WORK/$preview" "$MAP" \
        >/dev/null 2>"$WORK/err"; then
     echo "negative-control: the check passed on a site with a $preview preview" >&2
     exit 1
   fi
 done
+if "$ROOT/_build/default/site/render.exe" check "$ROOT" "$WORK/no-jsonld" "$MAP" \
+     >/dev/null 2>"$WORK/err"; then
+  echo "negative-control: the check passed on a page without its structured description" >&2
+  exit 1
+fi
 
 "$ROOT/_build/default/site/render.exe" check "$ROOT" "$DIST" "$MAP"
 echo "negative-control: every tampered map, every broken page, every preview that was not drawn and every hand-written version was rejected"

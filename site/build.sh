@@ -60,8 +60,8 @@ esac
 # The link preview is a picture of the build. It needs a browser; without
 # one the build stops with code 3: the site without its preview is not the
 # site, and a check that cannot build it cannot measure it either.
-python3 "$ROOT/site/og-render.py" --page "$ROOT/site/preview/og.html" \
-  --out "$DIST/assets/og-image.png" --format "$FORMAT_VERSION" --tool "$TOOL_VERSION"
+python3 "$ROOT/site/og-render.py" --manifest "$ROOT/site/preview/og.json" \
+  --out-dir "$DIST/assets" --format "$FORMAT_VERSION" --tool "$TOOL_VERSION"
 
 # The sitemap is written from the files the build has actually produced, so it
 # names every published page of the site and nothing else: it cannot drift

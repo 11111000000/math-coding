@@ -13,15 +13,21 @@
 <link rel="alternate" hreflang="en" href="https://11111000000.github.io/math-coding/workflow.html">
 <link rel="alternate" hreflang="ru" href="https://11111000000.github.io/math-coding/workflow.ru.html">
 <link rel="alternate" hreflang="x-default" href="https://11111000000.github.io/math-coding/workflow.html">
-<meta property="og:image" content="https://11111000000.github.io/math-coding/assets/og-image.png">
+<meta property="og:image" content="https://11111000000.github.io/math-coding/assets/og-workflow.ru.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Начать — math-coding">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://11111000000.github.io/math-coding/assets/og-image.png">
+<meta name="twitter:image" content="https://11111000000.github.io/math-coding/assets/og-workflow.ru.png">
 <meta name="theme-color" content="#fbfaf6">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a1a1a">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="preload" href="assets/fonts/source-serif-4-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/jetbrains-mono-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<!-- @JSONLD@ -->
 </head>
 <body>
 <a class="skip-link" href="#main">к содержанию</a>
@@ -47,6 +53,35 @@
 <code>next</code> называет одно конкретное следующее действие. Читающие глаголы
 не меняют рабочее дерево; контроли идут в изолированных копиях; человеческие
 решения записываются явно &mdash; с автором и данными этого решения.</p>
+
+<h2>Когда использовать &mdash; и когда нет</h2>
+<div class="levels">
+<div class="level"><p class="level-name">Используйте, когда</p>
+<ul>
+<li>ошибочный результат чего-то стоит: денег, данных, безопасности или
+доверия заказчика;</li>
+<li>работу передают &mdash; другому агенту, другому человеку, вам же через три
+месяца;</li>
+<li>решения живут в записях (ADR, планы), и код обязан им следовать;</li>
+<li>пишет агент, а за результат отвечает человек;</li>
+<li>нужно показать, что действительно подтверждено: владельцу, аудитору,
+ревьюеру.</li>
+</ul></div>
+<div class="level"><p class="level-name">Обойдитесь без него, когда</p>
+<ul>
+<li>работа &mdash; это спайк или прототип, который выбросят;</li>
+<li>достаточно падающего теста, и никто не спрашивает, что доказал
+прошедший;</li>
+<li>нужна замена тестам или CI &mdash; он их запускает и никогда не
+заменяет;</li>
+<li>нужно доказательство правильности программы &mdash; он такого не
+заявляет;</li>
+<li>карта красная, и выход выглядит как ещё немного бюрократии: утверждение,
+которое нельзя довести до holds, отзывают, а не украшают.</li>
+</ul></div>
+</div>
+<p>Между этими случаями риск решает, сколько метода получает утверждение:
+<a href="index.ru.html">четыре уровня на главной странице</a>.</p>
 
 <h2>Установка</h2>
 <p>Установщик ставит статические бинари <code>mathc</code> и
