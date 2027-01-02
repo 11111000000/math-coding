@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>math-coding — link preview</title>
+<!-- The link preview of the site. The build draws assets/og-image.png from
+     this page (site/og-render.py); the page itself is not published.
+
+     The text is HTML and not SVG on purpose: a browser draws the text of
+     a page in the typefaces the page declares, and the same text inside an
+     SVG is not redrawn when the typeface arrives.
+
+     The versions are the versions of the build: @FORMAT_VERSION@ and
+     @TOOL_VERSION@ are replaced on every build, and a version written here
+     by hand is refused by site/check.sh. -->
+<style>
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 200 900;
+  src: url("../src/assets/fonts/source-serif-4-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  src: url("../src/assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
+}
+html, body {
+  margin: 0;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+  background: #fbfaf6;
+  color: #1a1a1a;
+}
+body { position: relative; }
+.mark {
+  position: absolute;
+  left: 96px;
+  top: 214px;
+}
+.name {
+  position: absolute;
+  left: 440px;
+  top: 216px;
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: 96px;
+  font-weight: 400;
+  line-height: 96px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.tagline {
+  position: absolute;
+  left: 443px;
+  top: 334px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 30px;
+  color: #5a5a5a;
+  white-space: nowrap;
+}
+.pills {
+  position: absolute;
+  left: 96px;
+  top: 430px;
+  display: flex;
+  gap: 20px;
+}
+.pill {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 30px;
+  border: 1px solid #d4d0c8;
+  border-radius: 26px;
+  background: #f1ede5;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 26px;
+  font-weight: 400;
+  color: #5a5a5a;
+  white-space: nowrap;
+}
+.pill.accent {
+  background: #f5e9d8;
+  border-color: #c49859;
+}
+.lede {
+  position: absolute;
+  left: 96px;
+  top: 540px;
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 30px;
+  color: #8a8a8a;
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+<svg class="mark" width="288" height="88" viewBox="0 0 288 88" aria-hidden="true">
+  <g fill="none" stroke="#8b3a3a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M54 0 L0 44 L54 88"/>
+    <path d="M234 0 L288 44 L234 88"/>
+    <path d="M100 86 L162 18"/>
+  </g>
+</svg>
+<div class="name">math-coding</div>
+<div class="tagline">linked, fresh, independent evidence</div>
+<div class="pills">
+  <span class="pill">format version @FORMAT_VERSION@</span>
+  <span class="pill">tool: @TOOL_VERSION@</span>
+  <span class="pill accent">evidence, not claims</span>
+</div>
+<div class="lede">A checking layer between requirements, decisions, code and evidence.</div>
+</body>
+</html>

@@ -295,6 +295,11 @@ sh site/build.sh
 sh site/check.sh
 ```
 
+The build carries no version written by hand: the pages read the version of
+the format from `spec.json` and the version of the tool from the tool itself,
+and the link preview is drawn on every build by a browser (`CHROME=/path`
+names one outside the usual places).
+
 `site/dist` is an ignored build output.
 
 ## Current status

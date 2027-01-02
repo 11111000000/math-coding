@@ -18,6 +18,7 @@ fi
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
+TOOL_VERSION=$("$ROOT/_build/default/bin/mathc.exe" --version | head -n 1)
 
 expect_fail () {
   label=$1
@@ -33,8 +34,19 @@ expect_fail () {
 expect_fail_pages () {
   label=$1
   copy=$2
-  if sh "$ROOT/site/check.sh" --pages "$copy" >"$WORK/err" 2>&1; then
+  if sh "$ROOT/site/check.sh" --pages "$copy" "$TOOL_VERSION" >"$WORK/err" 2>&1; then
     echo "negative-control: the check passed on a broken site ($label)" >&2
+    cat "$WORK/err" >&2
+    exit 1
+  fi
+}
+
+# The check of the sources, run against a copy of the sources of the site.
+expect_fail_sources () {
+  label=$1
+  copy=$2
+  if sh "$ROOT/site/check.sh" --sources "$copy" >"$WORK/err" 2>&1; then
+    echo "negative-control: the check passed on sources that name a version by hand ($label)" >&2
     cat "$WORK/err" >&2
     exit 1
   fi
@@ -133,6 +145,50 @@ patch(os.path.join(extra, "index.html"), r'(<div class="nav-inner">)',
 missing = copy("missing-page")
 patch(os.path.join(missing, "index.html"),
       r'<a class="nav-link" href="measurements.html">[^<]*</a>', "")
+
+# The home page names a version the tool does not report.
+version = copy("wrong-version")
+path = os.path.join(version, "index.html")
+with open(path, encoding="utf-8") as handle:
+    page = handle.read()
+page, hits = re.subn(r"mathc [0-9]+\.[0-9]+\.[0-9]+", "mathc 0.0.0", page)
+if hits == 0:
+    raise SystemExit("negative-control: the home page names no version to break")
+with open(path, "w", encoding="utf-8") as handle:
+    handle.write(page)
+
+# The Russian page names itself as its own English alternate.
+alternate = copy("self-alternate")
+patch(os.path.join(alternate, "methodology.ru.html"),
+      r'hreflang="en" href="([^"]*methodology)\.html"', r'hreflang="en" href="\1.ru.html"')
+
+# The site without its link preview, and with a preview of another size.
+import struct, zlib
+nopreview = copy("no-preview")
+os.remove(os.path.join(nopreview, "assets", "og-image.png"))
+small = copy("small-preview")
+def png(width, height):
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    raw = b"".join(b"\x00" + b"\x00" * (width * 3) for _ in range(height))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+with open(os.path.join(small, "assets", "og-image.png"), "wb") as handle:
+    handle.write(png(600, 315))
+
+# The sources of the site: one copy, one version written by hand.
+sources = os.path.join(work, "sources")
+os.makedirs(sources)
+for part in ("src", "templates", "preview"):
+    shutil.copytree(os.path.join(dist, "..", "..", "site", part), os.path.join(sources, part))
+hand = os.path.join(sources, "src", "index.html")
+with open(hand, encoding="utf-8") as handle:
+    page = handle.read()
+page, hits = re.subn(r"<title>", "<title>format version 7 - ", page, count=1)
+if hits != 1:
+    raise SystemExit("negative-control: the home page has no title to carry a version")
+with open(hand, "w", encoding="utf-8") as handle:
+    handle.write(page)
 PY
 
 expect_fail_pages "the Russian page lost a section heading" "$WORK/ru-heading"
@@ -142,6 +198,19 @@ expect_fail_pages "the navigation named a page that is not there" \
   "$WORK/extra-page"
 expect_fail_pages "the navigation missed a page that is there" \
   "$WORK/missing-page"
+expect_fail_pages "the home page named a version the tool does not report" \
+  "$WORK/wrong-version"
+expect_fail_pages "the Russian page named itself as its English alternate" \
+  "$WORK/self-alternate"
+expect_fail_sources "a version was written into a page by hand" "$WORK/sources"
+
+for preview in no-preview small-preview; do
+  if "$ROOT/_build/default/site/render.exe" check "$ROOT" "$WORK/$preview" "$MAP" \
+       >/dev/null 2>"$WORK/err"; then
+    echo "negative-control: the check passed on a site with a $preview preview" >&2
+    exit 1
+  fi
+done
 
 "$ROOT/_build/default/site/render.exe" check "$ROOT" "$DIST" "$MAP"
-echo "negative-control: every tampered map and every broken page was rejected"
+echo "negative-control: every tampered map, every broken page, every preview that was not drawn and every hand-written version was rejected"

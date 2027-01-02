@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Methodology — math-coding: format version 8, tool mathc 8</title>
-<meta name="description" content="Claims, observations, negative controls, freshness, independence and honest verdicts in Math Coding. Format version 7, tool mathc 8.">
+<title>Methodology — math-coding</title>
+<meta name="description" content="Claims, observations, negative controls, freshness, independence and honest verdicts in Math Coding.">
 <link rel="canonical" href="https://11111000000.github.io/math-coding/methodology.html">
 <link rel="alternate" hreflang="en" href="https://11111000000.github.io/math-coding/methodology.html">
 <link rel="alternate" hreflang="ru" href="https://11111000000.github.io/math-coding/methodology.ru.html">
@@ -94,10 +94,10 @@ result is not revoked &mdash; the check was the same and the subject was the sam
 The actual working contents, including untracked files and modes, matter more than
 HEAD alone. A changed source requires human review and a fresh
 <code>run</code>.</p>
-<p>In format 5 the binary was inside the fingerprint of the environment, so
-rebuilding the tool made every piece of evidence everywhere stale at once: in one
-project 151 confirmations went stale although none of them had become
-false.</p>
+<p>That was not always so. While the binary was inside the fingerprint of the
+environment, rebuilding the tool made every piece of evidence everywhere stale
+at once: in one project 151 confirmations went stale although none of them had
+become false.</p>
 <p><code>self</code> means a self-declaration, <code>fresh-context</code> means
 a separate verifier execution with a recorded producer, and
 <code>external</code> means an external system or human review. These levels
@@ -175,12 +175,12 @@ green and <code>not-run</code> does not become <code>refuted</code>.</p>
 the live map, and it shows a red or an unknown map exactly as honestly as a
 green one. <a href="interfaces.html">The console, piece by piece</a>.</p>
 <p><small>Technical parameters: the format of specifications and evidence is
-version 7; the tool is <code>mathc 8.1.0</code>.</small></p>
+version @FORMAT_VERSION@; the tool is <code>@TOOL_VERSION@</code>.</small></p>
 
 </main>
 <footer class="site-footer">
 <p><a href="https://github.com/11111000000/math-coding">math-coding</a>
-&middot; format version 8 &middot; tool mathc 8 &middot; <a href="index.html">home</a> &middot;
+&middot; format version @FORMAT_VERSION@ &middot; @TOOL_VERSION@ &middot; <a href="index.html">home</a> &middot;
 <a href="workflow.html">workflow</a> &middot; <a href="METHODOLOGY.md">canonical text (RU)</a> &middot;
 <a href="methodology.ru.html">&#1088;&#1091;&#1089;&#1089;&#1082;&#1080;&#1081;</a></p>
 <p class="meta"><!-- @META@ --></p>

@@ -2,6 +2,12 @@
 # Build the static site into site/dist. The claim map is not computed here:
 # it is the output of `mathc map --json`, so the site cannot show a state
 # the tool itself does not report.
+#
+# The site carries no version written by hand. The version of the format is
+# read from spec.json, the version of the tool from the tool itself, and
+# both are handed to the renderer, which replaces the markers of the pages.
+# The link preview is drawn on every build by a browser, from
+# site/preview/og.html: a picture is never carried in the repository.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -31,7 +37,26 @@ case "$status" in
 esac
 
 META="generated from spec.json @ $(git -C "$ROOT" rev-parse --short HEAD) on $(date -u +%Y-%m-%d) UTC"
-"$ROOT/_build/default/site/render.exe" build "$ROOT" "$DIST" "$META" "$MAP"
+
+# The versions of the build: the format is the schema the specification
+# declares, the tool is the line `mathc --version` prints first. A tool that
+# does not name itself is not a tool the site can describe.
+FORMAT_VERSION=$(python3 -c "import json; print(json.load(open('$ROOT/spec.json'))['schema_version'])")
+TOOL_VERSION=$("$ROOT/_build/default/bin/mathc.exe" --version | head -n 1)
+case "$TOOL_VERSION" in
+  mathc\ *[0-9]*) ;;
+  *)
+    printf 'site: the tool did not name its version (it printed: %s)\n' "$TOOL_VERSION" >&2
+    exit 5
+    ;;
+esac
+"$ROOT/_build/default/site/render.exe" build "$ROOT" "$DIST" "$META" "$MAP" "$TOOL_VERSION"
+
+# The link preview is a picture of the build. It needs a browser; without
+# one the build stops with code 3: the site without its preview is not the
+# site, and a check that cannot build it cannot measure it either.
+python3 "$ROOT/site/og-render.py" --page "$ROOT/site/preview/og.html" \
+  --out "$DIST/assets/og-image.png" --format "$FORMAT_VERSION" --tool "$TOOL_VERSION"
 
 # The sitemap is written from the files the build has actually produced, so it
 # names every published page of the site and nothing else: it cannot drift

@@ -4,15 +4,26 @@
 # claim of spec.json is present with its state, that the canonical
 # methodology is delivered, that every local link resolves, that the two
 # languages carry the same shape, and that the site names its own pages.
+# It also holds what the pages cannot be trusted to keep by hand: every page
+# names the version of the tool that built it, every page points at its own
+# alternate in each language, and no source of the site carries a version
+# written by hand.
 #
-# The check has two modes:
+# The check has three modes:
 #   sh site/check.sh             build the site, check it, run the controls
 #   sh site/check.sh --pages DIR check only the pages of DIR, without a build
-# The second mode is what the negative controls use: they copy the built
-# site, break one page of the copy, and require this check to reject it.
+#   sh site/check.sh --sources DIR check only the sources in DIR
+# The second and the third modes are what the negative controls use: they
+# copy the built site or the sources, break one thing of the copy, and
+# require this check to reject it.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+
+# The version of the tool is read from the tool, the way the build reads it.
+tool_version () {
+  "$ROOT/_build/default/bin/mathc.exe" --version | head -n 1
+}
 
 # The shape of the published pages.
 #
@@ -22,7 +33,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 # not the words: the same headings in the same order, the same number of
 # table rows, the same number of list items.
 pages_check () {
-  python3 - "$1" <<'PY'
+  python3 - "$1" "$2" <<'PY'
 import json
 import os
 import re
@@ -264,8 +275,74 @@ def metadata_problems(dist):
                 problems.append("the page %s has %s" % (path, what))
     return problems
 
+def published(dist, prefix=""):
+    """Every page of the site, as a path relative to the built site. The
+    error page stays out: it answers an address that is not there."""
+    pages = []
+    for name in sorted(os.listdir(os.path.join(dist, prefix) if prefix else dist)):
+        relative = prefix + "/" + name if prefix else name
+        path = os.path.join(dist, relative)
+        if os.path.isdir(path):
+            pages.extend(published(dist, relative))
+        elif name.endswith(".html") and relative != "404.html":
+            pages.append(relative)
+    return pages
+
+
+def version_problems(dist, tool_version):
+    """Every published page names the version of the tool that built it.
+
+    The version is not written into a page: the build replaces a marker
+    with the line the tool prints. A page that does not carry the line of
+    this build carries either nothing or a version of another day.
+    """
+    problems = []
+    for relative in published(dist):
+        text = read(dist, relative)
+        if tool_version not in text:
+            problems.append(
+                "the page %s does not name the tool of the build (%s)"
+                % (relative, tool_version))
+    return problems
+
+
+ALTERNATE = re.compile(
+    r'<link rel="alternate" hreflang="([a-z-]+)" href="([^"]+)">')
+CANONICAL = re.compile(r'<link rel="canonical" href="([^"]+)">')
+
+
+def alternates_problems(dist):
+    """Every page points at its own alternate in each language.
+
+    The English alternate is the page without the Russian suffix, the
+    Russian alternate is the page with it, and the default is the English
+    one. A page that names itself as its own alternate tells a search
+    engine that the two languages are one.
+    """
+    problems = []
+    for relative in published(dist):
+        text = read(dist, relative)
+        canonical = CANONICAL.search(text)
+        if not canonical:
+            continue  # the metadata check names the page without an address
+        address = canonical.group(1)
+        if address.endswith(".ru.html"):
+            english, russian = address[:-len(".ru.html")] + ".html", address
+        else:
+            english, russian = address, address[:-len(".html")] + ".ru.html"
+        expected = {"en": english, "ru": russian, "x-default": english}
+        found = dict(ALTERNATE.findall(text))
+        for language, target in sorted(expected.items()):
+            if found.get(language) != target:
+                problems.append(
+                    "the page %s names %s as its %s alternate, not %s"
+                    % (relative, found.get(language, "nothing"), language, target))
+    return problems
+
+
 def main():
     dist = sys.argv[1]
+    tool_version = sys.argv[2] if len(sys.argv) > 2 else ""
     problems = []
     for pair, en_name, ru_name in PAIRS:
         if not os.path.isfile(os.path.join(dist, en_name)) or \
@@ -283,12 +360,18 @@ def main():
         problems.append("the site has no map to show")
     problems.extend(legend_problems(dist))
     problems.extend(metadata_problems(dist))
+    problems.extend(alternates_problems(dist))
+    if tool_version:
+        problems.extend(version_problems(dist, tool_version))
+    else:
+        problems.append("the version of the tool was not given to the check")
     for problem in problems:
         print("check: %s" % problem)
     if problems:
         return 1
     print("check: the two languages carry the same shape, the site names its "
-          "own pages, and the legend names every state")
+          "own pages, every page names the tool of the build, and the legend "
+          "names every state")
     return 0
 
 
@@ -296,13 +379,75 @@ sys.exit(main())
 PY
 }
 
+# The sources of the site carry no version written by hand. The versions a
+# reader sees are the versions of the build: the renderer replaces the
+# markers of a page with the format of the specification and the line the
+# tool prints. A version typed into a page is a version of the day it was
+# typed, and the history of this site is a list of such days.
+#
+# One escape stands: an element that carries data-version-note="..." may
+# name a version, because some true sentences are about a version - the
+# generations the console of this tree reads, for example. The note is the
+# reason, and a note without a reason is not an escape.
+sources_check () {
+  python3 - "$1" <<'PY'
+import os
+import re
+import sys
+
+VERSION = re.compile(
+    r"(?:\bversion\s+\d"
+    r"|\bformat\s+(?:version\s+)?\d"
+    r"|\bформата\s+\d"
+    r"|\bверси\w*\s+(?:схемы\s+)?\d"
+    r"|\bсхем\w*\s+\d"
+    r"|\bmathc\s+\d"
+    r"|\bschema(?:_version)?\s+\d"
+    r"|\.math/v\d)", re.I)
+NOTE = re.compile(
+    r'<(p|li|td|th|span|small|div)\b[^>]*\bdata-version-note="[^"]+"[^>]*>.*?</\1>',
+    re.S)
+SOURCES = ("src", "templates", "preview")
+
+root = sys.argv[1]
+problems = []
+for part in SOURCES:
+    for directory, _, names in os.walk(os.path.join(root, part)):
+        for name in sorted(names):
+            if not name.endswith((".html", ".svg", ".css")):
+                continue
+            path = os.path.join(directory, name)
+            with open(path, encoding="utf-8") as handle:
+                text = NOTE.sub("", handle.read())
+            for match in VERSION.finditer(text):
+                line = text.count("\n", 0, match.start()) + 1
+                problems.append("%s:%d names %r by hand" % (
+                    os.path.relpath(path, root), line, match.group(0)))
+for problem in problems:
+    print("check: %s" % problem)
+if problems:
+    sys.exit(1)
+print("check: no source of the site names a version by hand")
+PY
+}
+
 if [ "${1:-}" = "--pages" ]; then
-  pages_check "$2"
+  if [ -z "${3:-}" ]; then
+    printf 'check: --pages needs the version of the tool: --pages DIR TOOL_VERSION\n' >&2
+    exit 2
+  fi
+  pages_check "$2" "$3"
+  exit 0
+fi
+
+if [ "${1:-}" = "--sources" ]; then
+  sources_check "$2"
   exit 0
 fi
 
 sh "$ROOT/site/build.sh" >/dev/null
 "$ROOT/_build/default/site/render.exe" check "$ROOT" "$ROOT/site/dist" \
   "$ROOT/site/dist/map.json"
-pages_check "$ROOT/site/dist"
+pages_check "$ROOT/site/dist" "$(tool_version)"
+sources_check "$ROOT/site"
 sh "$ROOT/site/negative-controls.sh"

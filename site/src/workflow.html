@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Workflow — math-coding: format version 8, tool mathc 8</title>
-<meta name="description" content="The math-coding working loop: init, goal, add, run, map, next — and the human decisions around it. Format version 7, tool mathc 8.">
+<title>Workflow — math-coding</title>
+<meta name="description" content="The math-coding working loop: init, goal, add, run, map, next — and the human decisions around it.">
 <link rel="canonical" href="https://11111000000.github.io/math-coding/workflow.html">
 <link rel="alternate" hreflang="en" href="https://11111000000.github.io/math-coding/workflow.html">
 <link rel="alternate" hreflang="ru" href="https://11111000000.github.io/math-coding/workflow.ru.html">
@@ -43,7 +43,7 @@ tree; controls run in isolated copies; human decisions are recorded
 explicitly with an author and decision-specific data.
 <code>mathc help COMMAND</code> describes each verb and works before any
 specification exists. The format of specifications and evidence is
-version 7; the tool is <code>mathc 8.1.0</code>. The full model is in the
+version @FORMAT_VERSION@; the tool is <code>@TOOL_VERSION@</code>. The full model is in the
 <a href="METHODOLOGY.md">canonical methodology</a> (Russian).</p>
 
 <h2>The main loop</h2>
@@ -72,14 +72,14 @@ next: nothing to do - declared evidence is current and the tree is covered</div>
 </tbody>
 </table>
 
-<h2>What a run of format 6 can do</h2>
-<p>A run of format 5 executed every declared check and wrote the evidence down.
-A run of format 6 does more and says more.</p>
+<h2>What a run can do</h2>
+<p>A run executes the declared checks and writes the evidence down, and it
+says what it did.</p>
 <table>
 <thead><tr><th>what</th><th>how</th></tr></thead>
 <tbody>
 <tr><td>partial run</td><td><code>mathc run --changed</code> executes only the claims whose evidence no longer holds and leaves the rest as they are</td></tr>
-<tr><td>price</td><td>every run writes what it cost into the journal of the runs: machine seconds per claim, the slowest first (<code>.math/v6/runs.jsonl</code>)</td></tr>
+<tr><td>price</td><td>every run writes what it cost into the journal of the runs: machine seconds per claim, the slowest first (<code>@JOURNAL_DIR@/runs.jsonl</code>)</td></tr>
 <tr><td>limit</td><td><code>mathc run --limit SECONDS</code> bounds the run; 3600 seconds by default</td></tr>
 <tr><td>a stopped run</td><td>it says that it was stopped, hands over the map over what it observed, and exits with code 4</td></tr>
 </tbody>
@@ -101,10 +101,10 @@ declaration the copy cannot run the check, and the reason
 <code>copy-failed</code> says so instead of a false proof.</p>
 
 <h2>The environment and the build of the tool</h2>
-<p>In format 5 the fingerprint of the environment included the digest of the
-binary, so rebuilding the tool made every piece of evidence everywhere stale at
-once: in one project 151 confirmations went stale although none of them had
-become false. In format 6 the environment is the operating system and the
+<p>The fingerprint of the environment does not include the digest of the
+binary. While it did, rebuilding the tool made every piece of evidence everywhere
+stale at once: in one project 151 confirmations went stale although none of them
+had become false. The environment is the operating system and the
 pinned toolchain (the lock file), and the build of the tool is written
 separately, next to the environment. A tool change is named
 <code>tool-changed</code> and does not revoke the result: the check was the same
@@ -187,7 +187,7 @@ project, and none of them changes the working tree unless it says so.</p>
 <tr><td><code>approve --by WHO --reason WHY [--command CMD]</code></td><td>approve the commands the agent surface may execute; the approval is bound to the commands themselves, and the surface refuses an unapproved command</td></tr>
 <tr><td><code>doctor</code></td><td>check git, the specification, the aim, the protected policy and the agent page without changing them</td></tr>
 <tr><td><code>install</code></td><td>update only the math-coding block in the <code>AGENTS.md</code> of the project; it installs no binaries</td></tr>
-<tr><td><code>migrate</code></td><td>move a project of format 5 to format 6: the journals move to <code>.math/v6/</code>, and the files of format 5 stay on disk</td></tr>
+<tr><td><code>migrate</code></td><td>move a project of an earlier format to the current one: the journals move to <code>@JOURNAL_DIR@</code>, and the files of the earlier format stay on disk</td></tr>
 <tr><td><code>mcp</code></td><td>serve the JSON-RPC tool surface over stdio</td></tr>
 </tbody>
 </table>
@@ -195,14 +195,15 @@ project, and none of them changes the working tree unless it says so.</p>
 external human review: <code>add</code> requires <code>review:WHO</code> for it
 and refuses machine verifiers.</p>
 
-<h2>Upgrading a project of format 5</h2>
+<h2>Upgrading a project of an earlier format</h2>
 <ol>
 <li>Update the tool of the project first &mdash; its installed binary and its
-CI. The tool that reads a project must understand format 6 before the migration
-lands in the tree: the previous version cannot read a specification of version 6,
-and the gate of the project fails with <code>unsupported schema_version 6</code>.</li>
+CI. The tool that reads a project must understand the current format before the
+migration lands in the tree: the previous version cannot read a specification of
+the current schema, and the gate of the project fails with
+<code>unsupported schema_version</code> and the number of the schema.</li>
 <li>Then <code>mathc migrate</code> &mdash; the journals move to
-<code>.math/v6/</code>, and the old files stay on disk.</li>
+<code>@JOURNAL_DIR@</code>, and the old files stay on disk.</li>
 <li>Then <code>mathc run</code> again &mdash; the evidence is written anew.</li>
 </ol>
 <p>The order was found by the field measurement of 2026-11-22 and corrected in the
@@ -239,7 +240,7 @@ exists.</p>
 </main>
 <footer class="site-footer">
 <p><a href="https://github.com/11111000000/math-coding">math-coding</a>
-&middot; format version 8 &middot; tool mathc 8 &middot; <a href="index.html">home</a> &middot;
+&middot; format version @FORMAT_VERSION@ &middot; @TOOL_VERSION@ &middot; <a href="index.html">home</a> &middot;
 <a href="methodology.html">methodology</a> &middot;
 <a href="workflow.ru.html">&#1088;&#1091;&#1089;&#1089;&#1082;&#1080;&#1081;</a></p>
 <p class="meta"><!-- @META@ --></p>

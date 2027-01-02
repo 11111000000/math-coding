@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Рабочий цикл — math-coding: версия формата 8, инструмент mathc 8</title>
-<meta name="description" content="Рабочий цикл math-coding: init, goal, add, run, map, next — и человеческие решения вокруг него. Версия формата 8, инструмент mathc 8.">
+<title>Рабочий цикл — math-coding</title>
+<meta name="description" content="Рабочий цикл math-coding: init, goal, add, run, map, next — и человеческие решения вокруг него.">
 <link rel="canonical" href="https://11111000000.github.io/math-coding/workflow.ru.html">
-<link rel="alternate" hreflang="en" href="https://11111000000.github.io/math-coding/workflow.ru.html">
-<link rel="alternate" hreflang="ru" href="https://11111000000.github.io/math-coding/workflow.html">
-<link rel="alternate" hreflang="x-default" href="https://11111000000.github.io/math-coding/workflow.ru.html">
+<link rel="alternate" hreflang="en" href="https://11111000000.github.io/math-coding/workflow.html">
+<link rel="alternate" hreflang="ru" href="https://11111000000.github.io/math-coding/workflow.ru.html">
+<link rel="alternate" hreflang="x-default" href="https://11111000000.github.io/math-coding/workflow.html">
 <meta property="og:image" content="https://11111000000.github.io/math-coding/assets/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://11111000000.github.io/math-coding/assets/og-image.png">
@@ -41,8 +41,8 @@
 дерево; контроли исполняются в изолированных копиях; человеческие решения
 записываются явно с автором и положенными каждому решению данными.
 <code>mathc help COMMAND</code> описывает каждый глагол и работает до
-создания спецификации. Формат спецификации и доказательств &mdash; версия 7;
-инструмент &mdash; <code>mathc 8.1.0</code>. Полная модель находится в
+создания спецификации. Формат спецификации и доказательств &mdash; версия @FORMAT_VERSION@;
+инструмент &mdash; <code>@TOOL_VERSION@</code>. Полная модель находится в
 <a href="METHODOLOGY.md">канонической методологии</a>.</p>
 
 <h2>Основной цикл</h2>
@@ -71,14 +71,14 @@ next: nothing to do - declared evidence is current and the tree is covered</div>
 </tbody>
 </table>
 
-<h2>Что может прогон формата 7</h2>
-<p>Прогон формата 5 исполнил все объявленные проверки и записал доказательства.
-Прогон формата 7 делает больше и говорит больше.</p>
+<h2>Что может прогон</h2>
+<p>Прогон исполняет объявленные проверки и записывает доказательства &mdash;
+и говорит о том, что сделал.</p>
 <table>
 <thead><tr><th>что</th><th>как</th></tr></thead>
 <tbody>
 <tr><td>частичный прогон</td><td><code>mathc run --changed</code> исполняет только те утверждения, чьё доказательство перестало держаться, и оставляет остальные как есть</td></tr>
-<tr><td>цена</td><td>каждый прогон пишет свою цену в журнал прогонов: машинные секунды по утверждениям, самые дорогие первыми (<code>.math/v6/runs.jsonl</code>)</td></tr>
+<tr><td>цена</td><td>каждый прогон пишет свою цену в журнал прогонов: машинные секунды по утверждениям, самые дорогие первыми (<code>@JOURNAL_DIR@/runs.jsonl</code>)</td></tr>
 <tr><td>предел</td><td><code>mathc run --limit SECONDS</code> ограничивает прогон; по умолчанию 3600 секунд</td></tr>
 <tr><td>остановленный прогон</td><td>он говорит, что остановлен, отдаёт карту по уже наблюдённому и выходит с кодом 4</td></tr>
 </tbody>
@@ -101,10 +101,10 @@ toolchain, &mdash; своим отказом ничего не доказыва�
 доказательства.</p>
 
 <h2>Среда и сборка инструмента</h2>
-<p>В формате 5 в fingerprint среды входил digest бинаря, поэтому пересборка
+<p>В fingerprint среды не входит digest бинаря. Пока он входил, пересборка
 инструмента обесценивала каждое доказательство разом: в одном проекте 151
-подтверждение стали устаревшими, хотя ни одно из них не стало ложным. В формате 6
-среда &mdash; это операционная система и зафиксированный toolchain (lock file), а
+подтверждение стали устаревшими, хотя ни одно из них не стало ложным.
+Среда &mdash; это операционная система и зафиксированный toolchain (lock file), а
 сборка инструмента пишется отдельно, рядом со средой. Смена инструмента
 называется <code>tool-changed</code> и не отзывает результат: проверка была та же
 и предмет был тот же.</p>
@@ -189,7 +189,7 @@ toolchain, &mdash; своим отказом ничего не доказыва�
 <tr><td><code>approve --by WHO --reason WHY [--command CMD]</code></td><td>одобряет команды, которые может исполнять поверхность агента; одобрение привязано к самим командам, а неодобренная команда не проходит</td></tr>
 <tr><td><code>doctor</code></td><td>проверяет git, спецификацию, цель, защищённую политику и страницу агента, ничего не меняя</td></tr>
 <tr><td><code>install</code></td><td>обновляет только блок math-coding в <code>AGENTS.md</code> проекта; бинари он не ставит</td></tr>
-<tr><td><code>migrate</code></td><td>переводит проект формата 5 на формат 6: журналы переезжают в <code>.math/v6/</code>, а файлы формата 5 остаются на диске</td></tr>
+<tr><td><code>migrate</code></td><td>переводит проект предыдущего формата на текущий: журналы переезжают в <code>@JOURNAL_DIR@</code>, а файлы прежнего формата остаются на диске</td></tr>
 <tr><td><code>mcp</code></td><td>отдаёт поверхность инструментов JSON-RPC через stdio</td></tr>
 </tbody>
 </table>
@@ -197,14 +197,15 @@ toolchain, &mdash; своим отказом ничего не доказыва�
 человеческим ревью: для него <code>add</code> требует <code>review:WHO</code> и
 не принимает машинные verifier'ы.</p>
 
-<h2>Обновление проекта с форматом 5</h2>
+<h2>Обновление проекта предыдущего формата</h2>
 <ol>
 <li>Сначала обновить инструмент проекта &mdash; его установленный бинарь и его
-CI. Инструмент, который читает проект, должен понимать формат 6 раньше, чем
-миграция ляжет в дерево: прежняя версия не читает спецификацию версии 6, и
-гейт проекта падает с <code>unsupported schema_version 6</code>.</li>
+CI. Инструмент, который читает проект, должен понимать текущий формат раньше,
+чем миграция ляжет в дерево: прежняя версия не читает спецификацию текущей
+схемы, и гейт проекта падает с <code>unsupported schema_version</code> и номером
+схемы.</li>
 <li>Затем <code>mathc migrate</code> &mdash; журналы переезжают в
-<code>.math/v6/</code>, а старые файлы остаются на диске.</li>
+<code>@JOURNAL_DIR@</code>, а старые файлы остаются на диске.</li>
 <li>Затем снова <code>mathc run</code> &mdash; доказательства пишутся заново.</li>
 </ol>
 <p>Порядок найден полевым измерением 2026-11-22 и исправлен в плане
@@ -242,7 +243,7 @@ CI. Инструмент, который читает проект, должен
 </main>
 <footer class="site-footer">
 <p><a href="https://github.com/11111000000/math-coding">math-coding</a>
-&middot; версия формата 8 &middot; инструмент mathc 8 &middot; <a href="index.ru.html">главная</a> &middot;
+&middot; версия формата @FORMAT_VERSION@ &middot; @TOOL_VERSION@ &middot; <a href="index.ru.html">главная</a> &middot;
 <a href="methodology.ru.html">методология</a> &middot;
 <a href="workflow.html">english</a></p>
 <p class="meta"><!-- @META@ --></p>
