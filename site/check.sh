@@ -65,6 +65,7 @@ PAIRS = [
     ("workflow", "workflow.html", "workflow.ru.html"),
     ("interfaces", "interfaces.html", "interfaces.ru.html"),
     ("measurements", "measurements.html", "measurements.ru.html"),
+    ("reference", "reference.html", "reference.ru.html"),
 ]
 
 HEADINGS = ("h1", "h2", "h3", "h4", "h5", "h6")
@@ -463,10 +464,11 @@ pictures_check () {
   echo "check: the pictures of the console are not older than its interface"
 }
 
-# The verbs of the workflow pages are the verbs of the tool, in both
-# directions: a verb the tables name is a verb the tool answers for, and a
-# verb the tool names in its summary is a verb the pages name. A page that
-# teaches one verb less than the tool has teaches a project to miss it.
+# The verbs of the reference pages are the verbs of the tool, in both
+# directions: a verb the table names is a verb the tool answers for, and a
+# verb the tool names in its summary is a verb the pages name. The pages are
+# rendered from the help of the tool, and this check holds the rendering to
+# the tool it was rendered from.
 verbs_check () {
   python3 - "$1" "$2" <<'PY'
 import re
@@ -477,7 +479,7 @@ dist, mathc = sys.argv[1], sys.argv[2]
 problems = []
 texts = {}
 verbs_of = {}
-for name in ("workflow.html", "workflow.ru.html"):
+for name in ("reference.html", "reference.ru.html"):
     with open(dist + "/" + name, encoding="utf-8") as handle:
         texts[name] = handle.read()
     named = set()
@@ -522,7 +524,7 @@ for line in summary.splitlines():
 for verb in sorted(named):
     answer = subprocess.run([mathc, "help", verb], capture_output=True, text=True)
     if answer.returncode != 0:
-        problems.append("the workflow pages name %s, the tool does not answer for it" % verb)
+        problems.append("the reference pages name %s, the tool does not answer for it" % verb)
 for verb in sorted(known):
     for name in sorted(verbs_of):
         if verb not in verbs_of[name]:
@@ -531,7 +533,7 @@ for problem in problems:
     print("check: %s" % problem)
 if problems:
     sys.exit(1)
-print("check: the verbs of the workflow pages are the verbs of the tool")
+print("check: the verbs of the reference pages are the verbs of the tool")
 PY
 }
 

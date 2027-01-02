@@ -208,8 +208,11 @@ PROBE = r"""
        colour: it is underlined, whatever its colour. */
     const isButton = (el) => el.classList.contains('cta-primary') ||
       el.classList.contains('cta-secondary');
+    // A list of links that is a navigation landmark is navigation: its links
+    // are told apart by their place, as the links of the top bar are.
+    const isNavigation = (el) => !!el.closest('nav');
     out.plainLinks = Array.from(doc.querySelectorAll('main a')).filter((el) => {
-      if (!el.textContent.trim().length || isButton(el)) return false;
+      if (!el.textContent.trim().length || isButton(el) || isNavigation(el)) return false;
       return win.getComputedStyle(el).textDecorationLine.indexOf('underline') === -1;
     }).map((el) => el.textContent.trim().slice(0, 30));
     /* The way past the navigation: the first link of the page leads to the

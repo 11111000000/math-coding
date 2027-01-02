@@ -32,6 +32,16 @@ type labels = {
   map_tool_after : string;
   reasons_heading : string;
   reason_clauses : (string * string) list;
+  (* The words of the live map read at a glance, and of the table of
+     contents every long page derives from its own headings. *)
+  next_word : string;
+  risk_word : string;
+  claim_word : string;
+  state_word : string;
+  says_word : string;
+  uncovered_word : string;
+  toc_title : string;
+  history_label : string;
 }
 
 (* The clause of every reason the map can name. The vocabulary itself is not
@@ -105,6 +115,14 @@ let labels_en = {
   map_tool_after = ".";
   reasons_heading = "What the reasons of the map mean";
   reason_clauses = reason_clauses_en;
+  next_word = "next";
+  risk_word = "risk";
+  claim_word = "claim";
+  state_word = "state";
+  says_word = "what it says";
+  uncovered_word = "inside the goal and outside every claim";
+  toc_title = "On this page";
+  history_label = "history of observations";
 }
 
 let labels_ru = {
@@ -139,6 +157,14 @@ let labels_ru = {
   map_tool_after = ".";
   reasons_heading = "Что значат причины карты";
   reason_clauses = reason_clauses_ru;
+  next_word = "следующее действие";
+  risk_word = "риск";
+  claim_word = "утверждение";
+  state_word = "состояние";
+  says_word = "о чём оно";
+  uncovered_word = "внутри цели и вне всякого утверждения";
+  toc_title = "На этой странице";
+  history_label = "история наблюдений";
 }
 
 let escape text =
@@ -231,7 +257,10 @@ let stamp (versions : versions) page =
 type map = {
   verdict : string;
   states : (string * string) list;
-  uncovered : int;
+  uncovered : string list;
+  (* The one next action the map names: the site prints it and never
+     chooses one of its own. *)
+  next : string;
   (* The fingerprint of the tool: the class of the build and its fingerprint.
      The binary is not part of the environment fingerprint, so the tool is
      read from its own field and never from the environment. *)
@@ -300,8 +329,18 @@ let read_map path =
           in
           let uncovered =
             match List.assoc_opt "uncovered" fields with
-            | Some (`List items) -> List.length items
+            | Some (`List items) ->
+                List.map
+                  (function
+                    | `String path -> path
+                    | _ -> failwith "the map names an uncovered file that is not a path")
+                  items
             | _ -> failwith "the map does not declare the uncovered files"
+          in
+          let next =
+            match List.assoc_opt "next" fields with
+            | Some (`String value) -> value
+            | _ -> failwith "the map does not declare the next action"
           in
           let tool =
             match List.assoc_opt "tool" fields with
@@ -314,7 +353,7 @@ let read_map path =
                 Some (field_text "class", field_text "fingerprint")
             | _ -> None
           in
-          { verdict; states; uncovered; tool })
+          { verdict; states; uncovered; next; tool })
       | _ -> failwith "the map is not a JSON object")
 
 let state_of states id =
@@ -337,31 +376,21 @@ let claim_path labels id =
   if labels.lang = "ru" then Printf.sprintf "claims/%s.ru.html" id
   else Printf.sprintf "claims/%s.html" id
 
-let claim_fragment labels states claim =
+(* One line of the live map: the claim, its state from the map, its risk and
+   what it says. The commands and the digests stay on the page of the claim:
+   the home page answers "what is the state of this project" without asking
+   the reader to walk a wall of cards. *)
+let claim_row labels states (claim : claim) =
   let state = state_of states claim.id in
-  let details =
-    [Printf.sprintf "<dt>%s</dt><dd><code>%s</code></dd>"
-       (escape labels.verifier) (escape (verifier_command claim.requirements))]
-    @ [Printf.sprintf "<dt>%s</dt><dd>%s</dd>" (escape labels.falsifier_word)
-         (escape claim.falsifier)]
-    @ (match claim.control with
-      | Some control ->
-          [Printf.sprintf "<dt>%s</dt><dd><code>%s</code></dd>"
-             (escape labels.control_word) (escape control)]
-      | None -> [])
-    @ [Printf.sprintf "<dt>%s</dt><dd>%s</dd>" (escape labels.register_word)
-         (escape (register_to_string claim.register))]
-  in
   Printf.sprintf
-    "<article class=\"claim\" id=\"%s\">\n\
-     <header><a class=\"claim-link\" href=\"%s\"><code class=\"claim-id\">%s</code></a>\n\
-     <span class=\"v-pill %s\">%s</span></header>\n\
-     <p class=\"claim-text\">%s</p>\n\
-     <dl>%s</dl>\n\
-     </article>"
+    "<tr id=\"%s\"><td><a class=\"claim-link\" href=\"%s\"><code class=\"claim-id\">%s</code></a></td>\
+     <td><span class=\"v-pill %s\">%s</span></td>\
+     <td class=\"risk\">%s</td>\
+     <td class=\"claim-text\">%s</td></tr>"
     (escape claim.id) (escape (claim_path labels claim.id)) (escape claim.id)
-    (pill_class state) (escape state) (escape claim.text)
-    (String.concat "" details)
+    (pill_class state) (escape state)
+    (escape (risk_to_string claim.risk))
+    (escape claim.text)
 
 let count_state states wanted =
   List.length (List.filter (fun (_, state) -> state = wanted) states)
@@ -415,27 +444,49 @@ let fragment labels map claims =
         [ "holds"; "refuted"; "inconclusive"; "outdated"; "never-checked";
           "observed"; "waived" ]
     @ [Printf.sprintf "<span>%d %s &middot; %d %s</span>" (List.length claims)
-         (escape labels.claims_word) map.uncovered (escape labels.uncovered)]
+         (escape labels.claims_word) (List.length map.uncovered) (escape labels.uncovered)]
+  in
+  (* The map at a glance: the one next action it names, and the paths of the
+     goal that no claim covers. Both are fields of the map. *)
+  let uncovered =
+    if map.uncovered = [] then []
+    else
+      [ Printf.sprintf
+          "<p class=\"glance-uncovered\"><span class=\"glance-label\">%s:</span> %s</p>"
+          (escape labels.uncovered_word)
+          (escape (String.concat ", "
+                     (List.filteri (fun index _ -> index < 8) map.uncovered))) ]
+  in
+  let rows = List.map (claim_row labels map.states) claims in
+  let head =
+    Printf.sprintf
+      "<thead><tr><th scope=\"col\">%s</th><th scope=\"col\">%s</th>\
+       <th scope=\"col\">%s</th><th scope=\"col\">%s</th></tr></thead>"
+      (escape labels.claim_word) (escape labels.state_word)
+      (escape labels.risk_word) (escape labels.says_word)
   in
   String.concat "\n"
     ("<div class=\"map-summary\">" :: summary
     @ ["</div>"]
     @ tool_line
-    @ ["<div class=\"claims-grid\">"]
-    @ List.map (claim_fragment labels map.states) claims
-    @ ["</div>"; reasons_legend labels])
+    @ [ Printf.sprintf "<p class=\"glance-next\"><span class=\"glance-label\">%s:</span> %s</p>"
+          (escape labels.next_word)
+          (* The map prefixes its line with its own word; the label already
+             says it, and the line is printed once. *)
+          (escape
+             (match index_of_sub "next: " map.next with
+              | Some 0 -> String.sub map.next 6 (String.length map.next - 6)
+              | _ -> map.next)) ]
+    @ uncovered
+    @ [ "<table class=\"claims-table\">" ^ head ^ "<tbody>" ]
+    @ rows
+    @ [ "</tbody></table>" ]
+    @ [ reasons_legend labels ])
 
 let timestamp seconds =
   let tm = Unix.gmtime (float_of_int seconds) in
   Printf.sprintf "%04d-%02d-%02d %02d:%02d UTC" (tm.tm_year + 1900)
     (tm.tm_mon + 1) tm.tm_mday tm.tm_hour tm.tm_min
-
-let outcome_color = function
-  | Pass -> "#2f7a3a"
-  | Fail -> "#9a2929"
-  | Inconclusive -> "#b07a1a"
-  | Infrastructure_error -> "#6f4a9e"
-  | Not_run -> "#8a8a8a"
 
 let read_trail root =
   match Trail.read root with
@@ -447,40 +498,36 @@ let evidence_of id trail =
   |> List.filter (fun (record : evidence) -> record.claim_id = id)
   |> List.sort (fun (a : evidence) (b : evidence) -> compare a.issued_at b.issued_at)
 
-let history_svg records =
-  let shown = if List.length records > 40 then
-      List.filteri (fun index _ -> index >= List.length records - 40) records
-    else records in
-  let count = List.length shown in
-  if count = 0 then ""
-  else
-    let width = 20 + count * 16 in
-    let segments =
-      shown
-      |> List.mapi (fun index (record : evidence) ->
-             let x = 10 + index * 16 in
-             Printf.sprintf
-               "<rect x=\"%d\" y=\"18\" width=\"12\" height=\"24\" fill=\"%s\"/>"
-               x (outcome_color record.outcome))
-      |> String.concat ""
-    in
-    let first = List.hd shown in
-    let last = List.hd (List.rev shown) in
-    Printf.sprintf
-      "<svg viewBox=\"0 0 %d 74\" role=\"img\" aria-label=\"history of observations\">\
-       %s<line x1=\"10\" y1=\"50\" x2=\"%d\" y2=\"50\" stroke=\"#d4d0c8\"/>\
-       <text x=\"10\" y=\"66\" font-family=\"JetBrains Mono, ui-monospace, monospace\" font-size=\"9\" fill=\"#8a8a8a\">%s</text>\
-       <text x=\"%d\" y=\"66\" text-anchor=\"end\" font-family=\"JetBrains Mono, ui-monospace, monospace\" font-size=\"9\" fill=\"#8a8a8a\">%s</text>\
-       </svg>"
-      width segments (width - 10) (escape (timestamp first.issued_at))
-      (width - 10) (escape (timestamp last.issued_at))
+let outcome_class = function
+  | Pass -> "pass"
+  | Fail -> "fail"
+  | Inconclusive -> "inconclusive"
+  | Infrastructure_error -> "error"
+  | Not_run -> "not-run"
 
+(* The history of a claim: one block per observation, the newest on the
+   right, in the colour of its outcome. The strip is drawn by the stylesheet
+   and has a height of its own: a picture scaled by its number of records
+   turned two records into a page of empty box. *)
 let history_block labels records =
   let count = List.length records in
   if count = 0 then
     Printf.sprintf "<p class=\"muted\">%s</p>" (escape labels.no_evidence)
   else
-    let strip = history_svg records in
+    let shown =
+      if count > 60 then
+        List.filteri (fun index _ -> index >= count - 60) records
+      else records
+    in
+    let strip =
+      String.concat ""
+        (List.map
+           (fun (record : evidence) ->
+             Printf.sprintf "<span class=\"h-%s\"></span>" (outcome_class record.outcome))
+           shown)
+    in
+    let first = List.hd shown in
+    let last = List.hd (List.rev shown) in
     let recent =
       records
       |> List.rev
@@ -497,12 +544,25 @@ let history_block labels records =
       |> String.concat ""
     in
     Printf.sprintf
-      "<figure class=\"figure\">%s<figcaption>%d %s</figcaption></figure>\
-       <table><thead><tr><th>%s</th><th>%s</th><th>%s</th><th>%s</th></tr></thead>\
+      "<figure class=\"history\">\
+       <div class=\"history-strip\" role=\"img\" aria-label=\"%s\">%s</div>\
+       <figcaption><span>%s</span><span>%d %s</span><span>%s</span></figcaption></figure>\
+       <table><thead><tr><th scope=\"col\">%s</th><th scope=\"col\">%s</th>\
+       <th scope=\"col\">%s</th><th scope=\"col\">%s</th></tr></thead>\
        <tbody>%s</tbody></table>"
-      strip count (escape labels.observations)
+      (escape labels.history_label) strip
+      (escape (timestamp first.issued_at)) count (escape labels.observations)
+      (escape (timestamp last.issued_at))
       (escape labels.issued_at_word) (escape labels.outcome_word)
       (escape labels.independence_word) (escape labels.control_reach_word) recent
+
+(* A digest is shown by its first signs and carried whole in the title of
+   the element: sixty-four signs in a row are a wall, and the first twelve
+   tell two digests apart. *)
+let short value =
+  if String.length value <= 16 then Printf.sprintf "<code>%s</code>" (escape value)
+  else Printf.sprintf "<code title=\"%s\">%s&hellip;</code>" (escape value)
+         (escape (String.sub value 0 12))
 
 let evidence_block labels records =
   match List.rev records with
@@ -536,21 +596,19 @@ let evidence_block labels records =
         (String.concat ""
            [ field labels.requirement_word requirement;
              field labels.candidate_tree_word
-               (Printf.sprintf "<code>%s</code>" (escape latest.candidate_tree));
+               (short latest.candidate_tree);
              field labels.materials_word
-               (Printf.sprintf "<code>%s</code>" (escape latest.materials_digest));
+               (short latest.materials_digest);
              field labels.definition_word
-               (Printf.sprintf "<code>%s</code>" (escape latest.definition_digest));
+               (short latest.definition_digest);
              field labels.verifier_digest_word
-               (Printf.sprintf "<code>%s</code>" (escape latest.verifier_digest));
+               (short latest.verifier_digest);
              field labels.environment_word
-               (Printf.sprintf "%s &middot; <code>%s</code>"
-                  (escape latest.environment.class_)
-                  (escape latest.environment.fingerprint));
+               (Printf.sprintf "%s &middot; %s"
+                  (escape latest.environment.class_) (short latest.environment.fingerprint));
              field labels.tool_word
-               (Printf.sprintf "%s &middot; <code>%s</code>"
-                  (escape latest.tool.class_)
-                  (escape latest.tool.fingerprint));
+               (Printf.sprintf "%s &middot; %s"
+                  (escape latest.tool.class_) (short latest.tool.fingerprint));
              field labels.producer_word producer_run;
              field labels.independence_word
                (escape (independence_to_string latest.independence));
@@ -668,6 +726,165 @@ let check_preview root dist fail =
      && (Unix.stat preview).st_mtime < (Unix.stat source).st_mtime then
     fail "the link preview is older than its source"
 
+
+(* The text of a heading without its markup, in one line. *)
+let strip_tags text =
+  let buffer = Buffer.create (String.length text) in
+  let rec scan index inside =
+    if index >= String.length text then ()
+    else
+      match text.[index] with
+      | '<' -> scan (index + 1) true
+      | '>' -> scan (index + 1) false
+      | _ ->
+          if not inside then Buffer.add_char buffer text.[index];
+          scan (index + 1) inside
+  in
+  scan 0 false;
+  String.concat " "
+    (List.filter (fun word -> word <> "")
+       (String.split_on_char ' ' (String.trim (Buffer.contents buffer))))
+
+(* The table of contents of a page is derived from the headings of the page
+   itself: every heading of the second and the third level gets an anchor of
+   its own, and the list beside the text names them in order. A page carries
+   the marker where the list stands; a page without the marker is left as it
+   is, anchors included. *)
+let with_toc labels page =
+  let marker = "<!-- @TOC@ -->" in
+  match index_of_sub marker page with
+  | None -> page
+  | Some _ ->
+      let buffer = Buffer.create (String.length page) in
+      let entries = ref [] in
+      let count = ref 0 in
+      let headings = [ ("<h2>", "</h2>", 2); ("<h3>", "</h3>", 3) ] in
+      let rec scan from =
+        let next =
+          List.filter_map
+            (fun (tag, close, level) ->
+              match Links.index_of_sub_from tag page from with
+              | Some at -> Some (at, tag, close, level)
+              | None -> None)
+            headings
+          |> List.sort compare
+        in
+        match next with
+        | [] -> Buffer.add_substring buffer page from (String.length page - from)
+        | (at, tag, close, level) :: _ ->
+            Buffer.add_substring buffer page from (at - from);
+            let start = at + String.length tag in
+            (match Links.index_of_sub_from close page start with
+             | None -> Buffer.add_substring buffer page at (String.length page - at)
+             | Some stop ->
+                 incr count;
+                 let id = Printf.sprintf "s%d" !count in
+                 let inner = String.sub page start (stop - start) in
+                 entries := (level, id, strip_tags inner) :: !entries;
+                 Buffer.add_string buffer (Printf.sprintf "<h%d id=\"%s\">" level id);
+                 Buffer.add_string buffer inner;
+                 Buffer.add_string buffer close;
+                 scan (stop + String.length close))
+      in
+      scan 0;
+      let items =
+        List.rev !entries
+        |> List.map
+             (fun (level, id, text) ->
+               Printf.sprintf "<li class=\"toc-%d\"><a href=\"#%s\">%s</a></li>" level id
+                 (escape text))
+      in
+      let toc =
+        Printf.sprintf
+          "<nav class=\"toc\" aria-label=\"%s\"><p class=\"toc-title\">%s</p><ol>%s</ol></nav>"
+          (escape labels.toc_title) (escape labels.toc_title) (String.concat "" items)
+      in
+      replace_marker marker toc (Buffer.contents buffer)
+
+(* The canonical text of the methodology as HTML. The Markdown is rendered by
+   a library and never by a parser of our own; the page carries the title of
+   its own, so the title of the text is left out. *)
+let canon_html path =
+  let markdown = Io.read_file path in
+  let body =
+    if String.length markdown > 0 && markdown.[0] = '#' then
+      match String.index_opt markdown '\n' with
+      | Some at -> String.sub markdown (at + 1) (String.length markdown - at - 1)
+      | None -> ""
+    else markdown
+  in
+  Omd.to_html (Omd.of_string body)
+
+(* The words of the tool, as the tool prints them: the summary of its help
+   and the page of every verb. The build collects them from the binary; the
+   site renders them and writes none of its own. *)
+type help = {
+  summary : string;
+  verbs : (string * string * string) list;
+  exits : (string * string) list;
+}
+
+let read_help path =
+  match Yojson.Safe.from_file path with
+  | exception Yojson.Json_error message ->
+      failwith ("the help of the tool is not readable JSON: " ^ message)
+  | `Assoc fields ->
+      let summary =
+        match List.assoc_opt "summary" fields with
+        | Some (`String value) -> value
+        | _ -> failwith "the help of the tool names no summary"
+      in
+      let rows name keys =
+        match List.assoc_opt name fields with
+        | Some (`List items) ->
+            List.map
+              (fun item ->
+                match item with
+                | `Assoc pairs ->
+                    let field key =
+                      match List.assoc_opt key pairs with
+                      | Some (`String value) -> value
+                      | _ ->
+                          failwith
+                            (Printf.sprintf "an entry of %s of the help names no %s" name key)
+                    in
+                    List.map field keys
+                | _ ->
+                    failwith (Printf.sprintf "an entry of %s of the help is not an object" name))
+              items
+        | _ -> failwith (Printf.sprintf "the help of the tool names no %s" name)
+      in
+      let verb = function
+        | [ name; usage; text ] -> (name, usage, text)
+        | _ -> failwith "a verb of the help has not three fields"
+      in
+      let exit_code = function
+        | [ meaning; code ] -> (meaning, code)
+        | _ -> failwith "an exit code of the help has not two fields"
+      in
+      {
+        summary;
+        verbs = List.map verb (rows "verbs" [ "name"; "usage"; "text" ]);
+        exits = List.map exit_code (rows "exits" [ "meaning"; "code" ]);
+      }
+  | _ -> failwith "the help of the tool is not a JSON object"
+
+let verbs_html help =
+  String.concat ""
+    (List.map
+       (fun (name, usage, text) ->
+         Printf.sprintf "<tr><td><code>%s</code></td><td><code>%s</code></td><td>%s</td></tr>"
+           (escape name) (escape usage) (escape text))
+       help.verbs)
+
+let exits_html help =
+  String.concat ""
+    (List.map
+       (fun (meaning, code) ->
+         Printf.sprintf "<tr><td><code>%s</code></td><td>%s</td></tr>" (escape code)
+           (escape meaning))
+       help.exits)
+
 let build root dist meta map_path tool_version =
   (* The site shows the active map: the claims that were archived left it,
      and the map states no state for them. *)
@@ -676,13 +893,45 @@ let build root dist meta map_path tool_version =
   let versions = versions_of root tool_version in
   let fragment_en = fragment labels_en map claims in
   let fragment_ru = fragment labels_ru map claims in
+  let help =
+    let path = Filename.concat dist "help.json" in
+    if Sys.file_exists path then Some (read_help path) else None
+  in
+  (* The canonical text exists in two languages; a page of a language carries
+     the text of that language. *)
+  let canon name =
+    let path =
+      Filename.concat (Filename.concat root "skills/math-coding/references") name
+    in
+    if Sys.file_exists path then canon_html path else ""
+  in
+  let canon_en = canon "METHODOLOGY.en.md" in
+  let canon_ru = canon "METHODOLOGY.md" in
+  let finish labels page =
+    let page =
+      match help with
+      | Some help ->
+          page
+          |> replace_marker "<!-- @VERBS@ -->" (verbs_html help)
+          |> replace_marker "<!-- @EXITS@ -->" (exits_html help)
+          |> replace_marker "<!-- @HELP@ -->"
+              (Printf.sprintf "<pre class=\"help\"><code>%s</code></pre>"
+                 (escape (String.trim help.summary)))
+      | None -> page
+    in
+    with_toc labels page
+  in
   List.iter
     (fun path ->
+      let russian = Filename.check_suffix (Filename.basename path) ".ru.html" in
+      let labels, canon = if russian then (labels_ru, canon_ru) else (labels_en, canon_en) in
       let page =
         Io.read_file path
         |> replace_marker "<!-- @CLAIMS:en@ -->" fragment_en
         |> replace_marker "<!-- @CLAIMS:ru@ -->" fragment_ru
         |> replace_marker "<!-- @META@ -->" (escape meta)
+        |> replace_marker "<!-- @CANON@ -->" canon
+        |> finish labels
         |> stamp versions
       in
       Io.write_atomic path page)
@@ -708,6 +957,10 @@ let build root dist meta map_path tool_version =
         (Filename.concat claims_dir (Printf.sprintf "%s.ru.html" claim.id))
         page_ru)
     claims
+
+let help_of dist =
+  let path = Filename.concat dist "help.json" in
+  if Sys.file_exists path then Some (read_help path) else None
 
 let check root dist map_path =
   (* The check reads the active map as well: a claim that was archived has no
@@ -757,14 +1010,14 @@ let check root dist map_path =
              map.verdict);
       let coverage =
         Printf.sprintf "<span>%d %s &middot; %d %s</span>"
-          (List.length claims) (escape labels.claims_word) map.uncovered
+          (List.length claims) (escape labels.claims_word) (List.length map.uncovered)
           (escape labels.uncovered)
       in
       if not (contains coverage page) then
         fail
           (Printf.sprintf
              "the page %s does not show the coverage of the map (%d uncovered)"
-             name map.uncovered);
+             name (List.length map.uncovered));
       (* The tool that produced the map is named under it: the reader has to
          know which build computed the states. *)
       (match map.tool with
@@ -802,17 +1055,6 @@ let check root dist map_path =
       if not (List.mem_assoc claim.id map.states) then
         fail (Printf.sprintf "the map has no state for %s" claim.id))
     claims;
-  let canonical = Filename.concat dist "METHODOLOGY.md" in
-  if not (Sys.file_exists canonical) then
-    fail "the canonical methodology was not copied into the site"
-  else if not (contains "# Math Coding:" (Io.read_file canonical)) then
-    fail "the copied canonical methodology is not the methodology document";
-  List.iter
-    (fun name ->
-      let page = Io.read_file (Filename.concat dist name) in
-      if not (contains "href=\"METHODOLOGY.md\"" page) then
-        fail (Printf.sprintf "the canonical methodology is not linked from %s" name))
-    ["methodology.html"; "methodology.ru.html"];
   List.iter
     (fun (claim : claim) ->
       List.iter
@@ -885,8 +1127,36 @@ let check root dist map_path =
           if contains marker page then
             fail
               (Printf.sprintf "the page %s still carries the marker %s" name marker))
-        [ "@FORMAT_VERSION@"; "@TOOL_VERSION@"; "@JOURNAL_DIR@" ])
+        [ "@FORMAT_VERSION@"; "@TOOL_VERSION@"; "@JOURNAL_DIR@"; "@TOC@"; "@CANON@";
+          "@VERBS@"; "@EXITS@"; "@HELP@" ])
     (published_pages "" dist);
+  (* The reference pages carry every verb of the tool, in the words of the
+     tool: they are rendered from the help the build collected. *)
+  (match help_of dist with
+  | None -> fail "the site has no help of the tool to show"
+  | Some help ->
+      List.iter
+        (fun name ->
+          List.iter
+            (fun (verb, _, _) ->
+              let cell = Printf.sprintf "<td><code>%s</code></td>" verb in
+              if not (contains cell (Io.read_file (Filename.concat dist name))) then
+                fail (Printf.sprintf "the page %s does not name the verb %s" name verb))
+            help.verbs)
+        [ "reference.html"; "reference.ru.html" ]);
+  (* The canonical text is delivered in both languages, and each page of the
+     methodology links the text of its language. *)
+  List.iter
+    (fun (name, file, page) ->
+      let path = Filename.concat dist file in
+      if not (Sys.file_exists path) then
+        fail (Printf.sprintf "the canonical methodology %s was not copied into the site" file)
+      else if not (contains "# Math Coding:" (Io.read_file path)) then
+        fail (Printf.sprintf "the copied %s is not the methodology document" file)
+      else if not (contains (Printf.sprintf "href=\"%s\"" file) (Io.read_file (Filename.concat dist page))) then
+        fail (Printf.sprintf "the canonical methodology %s is not linked from %s" file page))
+    [ ("russian", "METHODOLOGY.md", "methodology.ru.html");
+      ("english", "METHODOLOGY.en.md", "methodology.html") ];
   check_preview root dist fail;
   List.iter
     (fun (claim : claim) ->

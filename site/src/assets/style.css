@@ -470,8 +470,11 @@ tbody tr:last-child td { border-bottom: 0; }
 
 .hero {
   position: relative;
-  text-align: center;
-  padding: 4.5rem 1rem 3rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 3rem;
+  align-items: center;
+  padding: 3.5rem 0 2.75rem;
   margin: 0 auto 3rem;
   max-width: 56rem;
   border-bottom: 1px solid var(--rule);
@@ -490,12 +493,6 @@ tbody tr:last-child td { border-bottom: 0; }
   pointer-events: none;
 }
 .hero > * { position: relative; z-index: 1; }
-.hero .hero-logo {
-  width: 78px;
-  height: 78px;
-  display: block;
-  margin: 0 auto 1.5rem;
-}
 .hero h1 {
   font-size: clamp(2.4rem, 5vw, 3.4rem);
   font-weight: 400;
@@ -503,21 +500,57 @@ tbody tr:last-child td { border-bottom: 0; }
   letter-spacing: -0.025em;
   line-height: 1.05;
 }
-.hero .version {
-  font-family: var(--mono-stack);
-  font-size: 0.78rem;
-  color: var(--fg-faint);
-  letter-spacing: 0.04em;
-  margin: 0 0 1.2rem;
-}
+.hero h1 { font-size: clamp(2.1rem, 4.4vw, 3.1rem); }
 .hero .tagline {
-  font-size: 1.2rem;
+  font-size: 1.12rem;
   color: var(--fg-muted);
-  max-width: 38em;
-  margin: 0 auto 2rem;
+  max-width: 32em;
+  margin: 0 0 1.75rem;
   line-height: 1.5;
 }
-.hero .cta { display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap; }
+.hero .cta { display: flex; gap: 0.8rem; justify-content: flex-start; flex-wrap: wrap; }
+
+/* One claim in three states: the example that teaches the map before a
+   word of the method is read. */
+.example-title {
+  font-family: var(--mono-stack);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin: 0 0 0.8rem;
+}
+.ex-card {
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--rule-strong);
+  border-radius: 0 4px 4px 0;
+  padding: 0.85rem 1.05rem;
+  margin: 0 0 0.65rem;
+}
+.ex-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+}
+.ex-card header code { font-size: 0.85em; }
+.ex-card p { margin: 0 0 0.35rem; font-size: 0.95rem; line-height: 1.4; }
+.ex-card dl { margin: 0.25rem 0 0.35rem; font-size: 0.84rem; color: var(--fg-muted); }
+.ex-card dt {
+  font-family: var(--mono-stack);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: var(--fg-faint);
+  margin-top: 0.3rem;
+}
+.ex-card dd { margin: 0.1rem 0 0; line-height: 1.4; }
+.ex-why { color: var(--fg-muted); font-size: 0.86rem; }
+.ex-holds { border-left-color: var(--holds); }
+.ex-outdated { border-left-color: var(--outdated); }
+.ex-never { border-left-color: var(--unknown); }
 
 /* The frames are declared on the button itself, with the same
    specificity, so that every side of the box survives. */
@@ -723,69 +756,46 @@ section > .lede { font-size: 1.05rem; color: var(--fg-muted); margin: 0 0 1.5rem
 .v-green { background: var(--holds); }
 .v-red   { background: var(--refuted); }
 
-.claims-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-  gap: 1rem;
-  margin: 1.5rem 0;
-}
-
-.claim {
-  position: relative;
+.glance-next,
+.glance-uncovered {
+  font-family: var(--mono-stack);
+  font-size: 0.9rem;
+  line-height: 1.5;
   background: var(--bg-card);
   border: 1px solid var(--rule);
   border-left: 3px solid var(--accent);
   border-radius: 0 4px 4px 0;
-  padding: 1rem 1.2rem;
-  transition: border-color 0.15s;
+  padding: 0.7rem 1rem;
+  margin: 0 0 0.6rem;
+  overflow-wrap: anywhere;
 }
-.claim:hover { border-color: var(--rule-strong); border-left-color: var(--accent); }
-/* a drafting tick in the lower right corner */
-.claim::after {
-  content: "";
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  width: 9px;
-  height: 9px;
-  border-right: 1px solid var(--rule-strong);
-  border-bottom: 1px solid var(--rule-strong);
-}
-.claim header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75em;
-  margin-bottom: 0.5rem;
-}
-.claim .claim-id {
-  font-family: var(--mono-stack);
-  font-size: 0.92em;
-  background: var(--code-bg);
-  padding: 0.15em 0.5em;
-  border-radius: 3px;
-}
-.claim .claim-text {
-  font-size: 0.95rem;
-  color: var(--fg);
-  margin: 0 0 0.7rem;
-  line-height: 1.45;
-}
-.claim dl {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--fg-muted);
-}
-.claim dt {
-  font-family: var(--mono-stack);
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  text-transform: lowercase;
+.glance-uncovered { border-left-color: var(--outdated); font-size: 0.84rem; }
+.glance-label {
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-size: 0.8em;
   color: var(--fg-faint);
-  margin-top: 0.45rem;
+  margin-right: 0.25rem;
 }
-.claim dd { margin: 0.1rem 0 0; }
-.claim dd code { font-size: 0.82em; word-break: break-all; }
+
+/* The live map as a table: one line per claim. The commands and the digests
+   stay on the page of the claim. */
+.claims-table { font-size: 0.88rem; table-layout: fixed; }
+/* The text of a claim gets the room; the id, the state and the risk are
+   short words and take what they need. */
+.claims-table th:nth-child(1), .claims-table td:nth-child(1) { width: 26%; }
+.claims-table th:nth-child(2), .claims-table td:nth-child(2) { width: 18%; }
+.claims-table th:nth-child(3), .claims-table td:nth-child(3) { width: 10%; }
+.claims-table td { vertical-align: top; }
+.claims-table td:first-child { white-space: nowrap; }
+.claims-table .risk {
+  font-family: var(--mono-stack);
+  font-size: 0.82em;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+.claims-table .claim-text { color: var(--fg); }
+.claims-table thead th { position: sticky; top: 0; background: var(--bg); z-index: 1; }
 
 /* axiom / law blocks */
 .law {
@@ -890,7 +900,8 @@ footer.site-footer a:hover { color: var(--accent); border-bottom-color: var(--ac
 
 @media (max-width: 760px) {
   main, .container { padding: 2rem 1rem 4rem; }
-  .hero { padding: 3rem 0.5rem 2rem; }
+  .hero { display: block; padding: 2.5rem 0 2rem; }
+  .hero-example { margin-top: 2rem; }
   h1 { font-size: 1.9rem; }
   h2 { font-size: 1.35rem; }
 
@@ -909,7 +920,7 @@ footer.site-footer a:hover { color: var(--accent); border-bottom-color: var(--ac
   }
   nav.site-nav .nav-inner {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
     gap: 0.3rem 0.5rem;
   }
   nav.site-nav a.nav-link {
@@ -923,7 +934,6 @@ footer.site-footer a:hover { color: var(--accent); border-bottom-color: var(--ac
   .figure { padding: 1rem; overflow-x: auto; }
   .figure svg { min-width: 480px; }
 
-  .claims-grid { grid-template-columns: 1fr; }
   .cta a, a.cta-button { font-size: 0.76rem; padding: 0.7em 1.1em; }
 
   /* A table of four columns of words has no room for four columns on a
@@ -998,8 +1008,7 @@ footer.site-footer a:hover { color: var(--accent); border-bottom-color: var(--ac
     --logo-brightness: 1.45;
     --logo-saturate:   1.05;
 
-    nav.site-nav .brand-logo,
-    .hero .hero-logo {
+    nav.site-nav .brand-logo {
       filter: brightness(var(--logo-brightness)) saturate(var(--logo-saturate));
     }
     nav.site-nav .brand:hover .brand-logo {
@@ -1022,3 +1031,209 @@ footer.site-footer a:hover { color: var(--accent); border-bottom-color: var(--ac
     .figure svg [stroke="#8b3a3a"] { stroke: var(--accent); }
   }
 }
+
+/* --- the four levels of work, side by side ------------------------------ */
+.levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.level {
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 1rem 1.1rem;
+}
+.level-name {
+  font-family: var(--mono-stack);
+  font-size: 0.85rem;
+  color: var(--accent);
+  margin: 0 0 0.45rem;
+}
+.level p { margin: 0 0 0.4rem; font-size: 0.93rem; line-height: 1.45; }
+.level p:last-child { margin-bottom: 0; }
+
+/* --- the chain the kernel checks, in HTML and not in SVG -----------------
+ *
+ * The boxes are text in the fonts of the page (an SVG does not redraw its
+ * text when a webfont arrives), and on a phone the chain reads top to
+ * bottom instead of asking for a sideways scroll. */
+.chain {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: center;
+  margin: 1.5rem 0 0.5rem;
+}
+.chain .node {
+  flex: 1 1 0;
+  max-width: 11.5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--fg);
+  border-radius: 3px;
+  padding: 0.55rem 0.4rem 0.5rem;
+  text-align: center;
+  position: relative;
+}
+.chain .node + .node { margin-left: 1.7rem; }
+.chain .node + .node::before {
+  content: "\2192";
+  position: absolute;
+  left: -1.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--fg-muted);
+  font-family: var(--mono-stack);
+  font-size: 1.1rem;
+}
+.chain .node.last { border-color: var(--refuted); }
+.chain .name { font-family: var(--mono-stack); font-size: 0.9rem; }
+.chain .sub {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--fg-faint);
+  margin-top: 0.2rem;
+}
+.chain-gap {
+  text-align: center;
+  font-family: var(--mono-stack);
+  font-size: 0.78rem;
+  color: var(--refuted);
+  margin: 0.7rem 0 0;
+}
+.aside {
+  color: var(--fg-muted);
+  font-size: 0.95rem;
+  border-left: 3px solid var(--rule-strong);
+  padding-left: 1rem;
+  margin-top: 1.5rem;
+}
+
+/* --- a page with a table of contents ------------------------------------
+ *
+ * The list is derived from the headings of the page by the build. On a wide
+ * screen it stands beside the text and stays in view; on a phone it is a
+ * block above the text, in two columns, in a box of its own. */
+main.layout {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  column-gap: 3rem;
+  align-items: start;
+}
+main.layout > .content { min-width: 0; }
+.toc {
+  position: sticky;
+  top: 1.25rem;
+  font-family: var(--mono-stack);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+.toc-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-faint);
+}
+.toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: calc(100vh - 3rem);
+  overflow: auto;
+  border-left: 1px solid var(--rule);
+}
+.toc li { margin: 0; }
+main .toc li a {
+  display: block;
+  padding: 0.26rem 0.75rem;
+  margin-left: -1px;
+  color: var(--fg-muted);
+  border-bottom: 0;
+  border-left: 2px solid transparent;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.toc li a:hover {
+  color: var(--accent);
+  border-bottom: 0;
+  border-left-color: var(--accent);
+  text-decoration: none;
+}
+.toc-3 a { padding-left: 1.6rem; font-size: 0.72rem; }
+@media (max-width: 1000px) {
+  main.layout { display: block; }
+  .toc { position: static; margin-bottom: 2rem; }
+  .toc ol {
+    max-height: 40vh;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    columns: 2;
+    column-gap: 1.5rem;
+    padding: 0.5rem 0;
+  }
+  .toc li a { border-left: 0; }
+  .toc-3 a { padding-left: 0.75rem; }
+}
+/* On a phone the table of the live map is read as a list: one claim per
+   block, its state and its risk on one line, its text under them. */
+@media (max-width: 760px) {
+  .claims-table thead { display: none; }
+  .claims-table tbody, .claims-table tr, .claims-table td { display: block; width: auto; }
+  .claims-table tr { padding: 0.7rem 0; border-bottom: 1.5px solid var(--rule); }
+  .claims-table tr:last-child { border-bottom: 0; }
+  .claims-table td { border: 0; padding: 0 0 0.3rem; }
+  .claims-table tbody td:nth-child(n) { width: auto; }
+  .claims-table td:first-child { white-space: normal; }
+  .claims-table td:nth-child(2) { display: inline-block; margin-right: 0.5rem; }
+  .claims-table td.risk { display: inline-block; }
+}
+@media (max-width: 600px) {
+  .toc ol { columns: 1; }
+  .chain { flex-direction: column; }
+  .chain .node { max-width: none; flex: auto; }
+  .chain .node + .node { margin-left: 0; margin-top: 1.4rem; }
+  .chain .node + .node::before {
+    content: "\2193";
+    left: 50%;
+    top: -1.15rem;
+    transform: translateX(-50%);
+  }
+}
+
+/* --- the history of a claim: a strip with a height of its own ----------- */
+.history { margin: 1.5rem 0; }
+.history-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-items: flex-end;
+}
+.history-strip span { display: block; width: 9px; height: 16px; border-radius: 1px; }
+.h-pass { background: var(--holds); }
+.h-fail { background: var(--refuted); }
+.h-inconclusive { background: var(--unknown); }
+.h-error { background: var(--waived); }
+.h-not-run { background: var(--rule-strong); }
+.history figcaption {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  font-family: var(--mono-stack);
+  font-size: 0.76rem;
+  color: var(--fg-muted);
+  margin-top: 0.5rem;
+}
+
+/* --- the table of the verbs: the verb is a short word, the usage a line,
+   the words of the tool the rest ------------------------------------------ */
+table.verbs { table-layout: fixed; }
+table.verbs th:nth-child(1), table.verbs td:nth-child(1) { width: 14%; }
+table.verbs th:nth-child(2), table.verbs td:nth-child(2) { width: 34%; }
+table.verbs td:nth-child(2) code { overflow-wrap: anywhere; word-break: normal; }
+
+/* --- the words of the tool, as it prints them --------------------------- */
+pre.help { font-size: 0.76rem; line-height: 1.45; }

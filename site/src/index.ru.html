@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>math-coding — связанные, свежие, независимые доказательства</title>
-<meta name="description" content="Слой проверки связей между требованиями, решениями, кодом и доказательствами: что подтверждено, что устарело, что остаётся неизвестным.">
-<meta property="og:title" content="math-coding — связанные, свежие, независимые доказательства">
-<meta property="og:description" content="Слой проверки связей между требованиями, решениями, кодом и доказательствами: что подтверждено, что устарело, что остаётся неизвестным.">
+<title>math-coding — доказательства, которые знают, когда устарели</title>
+<meta name="description" content="Слой проверки между требованиями, решениями, кодом и доказательствами: что подтверждено, что устарело и что остаётся неизвестным. Для команд, где пишут агенты, а отвечает человек.">
+<meta property="og:title" content="math-coding — доказательства, которые знают, когда устарели">
+<meta property="og:description" content="Слой проверки между требованиями, решениями, кодом и доказательствами: что подтверждено, что устарело и что остаётся неизвестным. Для команд, где пишут агенты, а отвечает человек.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://11111000000.github.io/math-coding/">
+<meta property="og:url" content="https://11111000000.github.io/math-coding/index.ru.html">
 <link rel="canonical" href="https://11111000000.github.io/math-coding/index.ru.html">
 <link rel="alternate" hreflang="en" href="https://11111000000.github.io/math-coding/index.html">
 <link rel="alternate" hreflang="ru" href="https://11111000000.github.io/math-coding/index.ru.html">
@@ -29,155 +29,161 @@
 <a class="brand" href="index.ru.html"><img class="brand-logo" src="assets/logo.svg" alt="" aria-hidden="true"><span class="brand-text">math-coding</span></a>
 <div class="nav-inner">
 <a class="nav-link active" href="index.ru.html">главная</a>
+<a class="nav-link" href="workflow.ru.html">начать</a>
 <a class="nav-link" href="methodology.ru.html">методология</a>
-<a class="nav-link" href="workflow.ru.html">цикл</a>
-<a class="nav-link" href="interfaces.ru.html">интерфейсы</a>
+<a class="nav-link" href="reference.ru.html">справочник</a>
+<a class="nav-link" href="interfaces.ru.html">консоль</a>
 <a class="nav-link" href="measurements.ru.html">измерения</a>
 <a class="nav-link" href="https://github.com/11111000000/math-coding">github</a>
 </div>
 <a class="lang-toggle" href="index.html">en</a>
 </nav>
 <main id="main">
-
 <section class="hero">
-<img class="hero-logo" src="assets/logo.svg" alt="" aria-hidden="true">
-<h1>math-coding</h1>
-<p class="version">версия формата @FORMAT_VERSION@ &middot; @TOOL_VERSION@ &middot; одна активная модель &middot; ядро на OCaml</p>
-<p class="tagline">Против вайбкодинга: слой проверки связей между требованиями, решениями, кодом
-и доказательствами. Отвечает на четыре вопроса: что должно быть истинным,
-чем это подтверждено и насколько независимо, что изменилось и требует
-перепроверки, и что остаётся неизвестным.</p>
+<div class="hero-text">
+<h1>Тест прошёл.<br>А что он доказал?</h1>
+<p class="tagline">math-coding связывает каждое требование с проверкой, которая
+доказала, что умеет падать, и честно показывает, что подтверждено, что устарело,
+когда изменились код или решение, и что остаётся неизвестным. Для команд, где
+пишут агенты, а отвечает человек.</p>
 <div class="cta">
-<a class="cta-primary" href="workflow.ru.html">рабочий цикл</a>
-<a class="cta-secondary" href="methodology.ru.html">методология</a>
+<a class="cta-primary" href="workflow.ru.html">начать</a>
+<a class="cta-secondary" href="#how">одно утверждение целиком</a>
+</div>
+</div>
+<div class="hero-example">
+<p class="example-title">одно требование &mdash; три состояния</p>
+<article class="ex-card ex-holds">
+<header><span class="v-pill v-holds">holds</span><code>retry-safety</code></header>
+<p>Повторное списание не применяется дважды.</p>
+<dl>
+<dt>проверка</dt><dd><code>dune runtest test/payments</code> прошла</dd>
+<dt>контроль</dt><dd>в изолированной копии убрали дедупликацию &mdash; и проверка упала, как обязана</dd>
+</dl>
+<p class="ex-why">подтверждено: проверка прошла <em>и</em> доказала, что умеет падать.</p>
+</article>
+<article class="ex-card ex-outdated">
+<header><span class="v-pill v-outdated">outdated</span><code>retry-policy</code></header>
+<p>Бюджет повторов следует записи решения.</p>
+<p class="ex-why">запись изменилась вчера, и прежние доказательства больше не считаются. Человек пересматривает источник, затем <code>mathc run</code>.</p>
+</article>
+<article class="ex-card ex-never">
+<header><span class="v-pill v-never-checked">never-checked</span><code>refund-ceiling</code></header>
+<p>Возврат не превышает оплаченную сумму.</p>
+<p class="ex-why">объявлено, но ещё не запускалось. Карта говорит об этом, а не угадывает.</p>
+</article>
 </div>
 </section>
 
-<section>
-<h2>Цепочка, которую проверяет ядро</h2>
-<p class="lede">Каждое обязательство называет область, опровергатель, условия
-подтверждения и контроль; источник связывается при наличии. Доказательство
-записывается с digest'ами предмета, определения, проверки и среды &mdash;
-поэтому карта ниже вычисляется, а не декларируется.</p>
+<section id="how">
+<h2>Как проверяется одно утверждение</h2>
+<p class="lede">Тот же пример &mdash; от команды, которая его объявляет, до строки,
+которую печатает карта. Четыре шага, и никаких карточек на каждый файл.</p>
+<div class="terminal"><span class="t-dim">$</span> mathc add retry-safety <span class="t-amber">"повторное списание не применяется дважды"</span> \
+    src/payments.ml,test/payments.ml <span class="t-amber">"двойное списание проходит набор тестов"</span> fact --risk high \
+    --requirement <span class="t-amber">"verifier:dune runtest test/payments.exe"</span> \
+    --control <span class="t-amber">"sed -i 's/dedupe//g' src/payments.ml"</span>
+<span class="t-dim">$</span> mathc run
+<span class="t-dim">$</span> mathc map
+verdict: <span class="t-green">green</span>
+  retry-safety                 <span class="t-green">holds</span> (current)</div>
+<ol class="steps">
+<li><strong>Сказать, что должно быть истинным и что показало бы обратное.</strong>
+Утверждение называет предмет, область и опровергателя &mdash; наблюдение,
+которое с ним несовместимо.</li>
+<li><strong>Назвать проверку и контроль.</strong> Проверка подтверждает
+утверждение. Контроль &mdash; это изменение, которое обязано уронить проверку;
+его пробуют в изолированной копии. Проверка, которая не может упасть, ничего
+не доказывает.</li>
+<li><strong>Запустить.</strong> Контроль идёт в копии, живое дерево не
+трогается. Доказательная запись хранит digest предмета, определения, проверки
+и среды.</li>
+<li><strong>Прочитать карту.</strong> Каждое утверждение &mdash; <code>holds</code>,
+<code>outdated</code>, <code>never-checked</code> или в другом состоянии, и
+карта называет одно следующее действие. Когда меняются код, запись решения
+или среда, доказательства устаревают сами.</li>
+</ol>
 <figure class="figure">
-<svg viewBox="0 0 760 205" role="img" aria-label="Цепочка, которую проверяет ядро: источник, утверждение, код, доказательство, вердикт и дуга разрыва">
-<defs>
-<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-<path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
-</marker>
-</defs>
-<g font-family="JetBrains Mono, ui-monospace, monospace" font-size="12" fill="#1a1a1a">
-<rect x="10" y="60" width="120" height="46" fill="#ffffff" stroke="#1a1a1a"/>
-<text x="70" y="87" text-anchor="middle">источник</text>
-<rect x="165" y="60" width="120" height="46" fill="#ffffff" stroke="#1a1a1a"/>
-<text x="225" y="87" text-anchor="middle">обязат.</text>
-<rect x="320" y="60" width="120" height="46" fill="#ffffff" stroke="#1a1a1a"/>
-<text x="380" y="87" text-anchor="middle">код</text>
-<rect x="475" y="60" width="120" height="46" fill="#ffffff" stroke="#1a1a1a"/>
-<text x="535" y="87" text-anchor="middle">доказ-во</text>
-<rect x="630" y="60" width="120" height="46" fill="#ffffff" stroke="#8b3a3a"/>
-<text x="690" y="87" text-anchor="middle">вердикт</text>
-<line x1="130" y1="83" x2="160" y2="83" stroke="#5a5a5a" marker-end="url(#arr)"/>
-<line x1="285" y1="83" x2="315" y2="83" stroke="#5a5a5a" marker-end="url(#arr)"/>
-<line x1="440" y1="83" x2="470" y2="83" stroke="#5a5a5a" marker-end="url(#arr)"/>
-<line x1="595" y1="83" x2="625" y2="83" stroke="#5a5a5a" marker-end="url(#arr)"/>
-<path d="M690,106 C690,170 225,170 225,110" fill="none" stroke="#8b3a3a" stroke-dasharray="5 4" marker-end="url(#arr)"/>
-<text x="455" y="172" text-anchor="middle" fill="#8b3a3a" font-size="11">разрыв &#8594; run / waive / review</text>
-</g>
-<g font-family="Source Serif 4, Georgia, serif" font-style="italic" font-size="10.5" fill="#6a6a6a">
-<text x="70" y="126" text-anchor="middle">SourceRef + digest</text>
-<text x="225" y="126" text-anchor="middle">scope + опровергатель</text>
-<text x="380" y="126" text-anchor="middle">материалы</text>
-<text x="535" y="126" text-anchor="middle">свежесть + независимость</text>
-<text x="690" y="126" text-anchor="middle">green / red / unknown</text>
-</g>
-</svg>
-<figcaption>Наблюдения о стоимости исполнения отделены от Evidence о
+<div class="chain" role="img" aria-label="Цепочка, которую проверяет ядро: источник, утверждение, код, доказательство, вердикт. Разрыв возвращается к утверждению через run, waive или review.">
+<div class="node"><span class="name">источник</span><span class="sub">запись решения + digest</span></div>
+<div class="node"><span class="name">утверждение</span><span class="sub">область + опровергатель</span></div>
+<div class="node"><span class="name">код</span><span class="sub">материалы</span></div>
+<div class="node"><span class="name">доказательство</span><span class="sub">свежесть + независимость</span></div>
+<div class="node last"><span class="name">вердикт</span><span class="sub">green / red / unknown</span></div>
+</div>
+<p class="chain-gap">разрыв возвращается: run &middot; waive &middot; review</p>
+<figcaption>Наблюдения о стоимости исполнения отделены от доказательств
 правильности. Они не смешиваются и не повышают доверие к утверждению.</figcaption>
 </figure>
 </section>
 
 <section>
-<h2>Быстрый старт</h2>
-<p class="lede">Устанавливаются статические <code>mathc</code> и
-<code>mathc-stand</code>. Nix нужен для сборки; для запуска нужны Git, POSIX
-shell и объявленные проектом verifier-команды.</p>
-<ol class="steps">
-<li><code>git clone https://github.com/11111000000/math-coding &amp;&amp; cd math-coding &amp;&amp; ./install.sh</code><br>
-Устанавливает бинари, user-scope skill и полную методологию. Чужой файл не
-перезаписывается; <code>--force</code> сохраняет резервные копии.</li>
-<li><code>mathc init &amp;&amp; mathc goal "ЦЕЛЬ" "src/,test/" "ВЛАДЕЛЕЦ"</code><br>
-Цель и владельца задаёт человек. Инструмент не выдумывает ни того, ни
-другого.</li>
-<li><code>mathc add ID "ТРЕБОВАНИЕ" SCOPE "ОПРОВЕРГАТЕЛЬ" fact --requirement "verifier:КОМАНДА" --control "ЛОМАЕТ_ПРЕДМЕТ"</code><br>
-Утверждение получает предмет, проверку и контроль её чувствительности.</li>
-<li><code>mathc run</code> выполняет verifier на кандидате и control в
-изолированной копии. Затем <code>mathc map</code> вычисляет состояния, а
-<code>mathc next</code> называет следующее действие.</li>
-</ol>
-<div class="terminal"><span class="t-dim">$</span> mathc map
-verdict: <span class="t-green">green</span>
-  core-laws                    <span class="t-green">holds</span>
-  strict-codecs                <span class="t-green">holds</span>
-  cli-evidence                 <span class="t-green">holds</span>
-  <span class="t-dim">&hellip;</span>
-goal scope: lib/ format/ bin/
-uncovered: 0 file(s)</div>
-<p>Так выглядит вывод в проекте, где все объявленные обязательства
-подтверждены. Живая карта ниже показывает фактическое состояние этого
-репозитория, а не пример.</p>
-<p>Проект предыдущего формата переводит <code>mathc migrate</code>. Журналы
-текущего проекта лежат в <code>@JOURNAL_DIR@</code>, а спецификация и
-доказательства несут версию схемы @FORMAT_VERSION@.</p>
-</section>
-
-<section>
-<h2>Живая карта</h2>
-<p class="lede">Эта сетка не написана вручную. Страница рендерит вывод
-<code>mathc map --json</code> &mdash; того самого, который использует CI.
-Состояния на странице всегда совпадают с картой инструмента: если доказательство
-устареет, страница скажет об этом после следующей сборки.</p>
+<h2>Карта этого репозитория с одного взгляда</h2>
+<p class="lede">Это не пример: вывод <code>mathc map --json</code> этого
+репозитория &mdash; тот самый, который читает CI, &mdash; отрисованный при
+каждой сборке. Красная и неизвестная карта показываются ровно так же честно,
+как зелёная.</p>
 <!-- @CLAIMS:ru@ -->
 </section>
 
 <section>
-<h2>Где читается карта</h2>
-<p class="lede">Карта &mdash; это текст, и он предназначен для чтения машиной.
-Консоль &mdash; это представление того же вывода для человека: плагин для Paseo
-открывает его панелью в рабочей области, локальная страница открывает его в
-браузере. Оба показывают ровно то, что возвращает
-<code>mathc map --json</code>, и ни один из них не вычисляет состояние.</p>
-<p><a href="interfaces.ru.html">интерфейсы по частям &rarr;</a></p>
+<h2>Столько, сколько заслуживает риск</h2>
+<p class="lede">У метода четыре уровня. Большей части кода не нужен ни один:
+утверждение объявляют там, где ошибочный результат чего-то стоит.</p>
+<div class="levels">
+<div class="level"><p class="level-name">L0 &middot; CI</p><p>Сборка, линт, тесты. Без утверждений.</p></div>
+<div class="level"><p class="level-name">L1 &middot; observed</p><p>Существующая проверка закрывает утверждение низкого или среднего риска. Состояние &mdash; <code>observed</code>; оно никогда не делает карту зелёной.</p></div>
+<div class="level"><p class="level-name">L2 &middot; sensitive</p><p>Утверждение высокого риска получает проверку и отрицательный контроль. Только этот уровень даёт <code>holds</code>.</p></div>
+<div class="level"><p class="level-name">L3 &middot; audit</p><p>L2 плюс переносимый bundle доказательств и зафиксированная среда &mdash; для внешнего аудита.</p></div>
+</div>
+<p>Начинают с одного-трёх утверждений об изменении, а не с карты всего
+репозитория. <a href="methodology.ru.html">Метод целиком</a>.</p>
 </section>
 
 <section>
-<h2>Что math-coding отказывается делать</h2>
+<h2>Чего math-coding не делает</h2>
 <ul>
-<li><code>Unknown</code> никогда не показывается как успех; waiver не
-является pass.</li>
+<li><code>Unknown</code> никогда не показывается как успех; waiver &mdash; не pass.</li>
 <li>Машинное доказательство никогда не устанавливает <code>judgment</code>
 &mdash; только внешнее человеческое ревью.</li>
-<li>Изменённый ADR переводит обязательства в <code>outdated</code> и никогда
-&mdash; молча в green; история не переписывается.</li>
-<li>Читающие глаголы (<code>map</code>, <code>next</code>,
-<code>context</code>) не трогают рабочее дерево; контроли исполняются в
-изолированных копиях.</li>
+<li>Изменённая запись решения переводит утверждения в <code>outdated</code> и
+никогда &mdash; молча в green; история не переписывается.</li>
+<li>Читающие глаголы (<code>map</code>, <code>next</code>, <code>context</code>)
+не трогают рабочее дерево; контроли идут в изолированных копиях.</li>
 <li>Агент не может подтвердить собственную правоту одной декларацией.</li>
 </ul>
+<p class="aside"><strong>Почему «math».</strong> Имя &mdash; это дисциплина, а не
+заявление. Метод берёт у математики только порядок доказательства &mdash;
+утверждение, то, что его опровергнет, и аргумент, который любой может
+перепроверить, &mdash; и никогда не называет свои доказательства доказательством
+правильности программы.</p>
 </section>
 
-<p class="callout">Каждое обязательство на этой странице проверяется
-инструментом, который страница описывает. Методология — это артефакт;
-артефакт следует методологии.</p>
+<section>
+<h2>Измеряется, а не обещается</h2>
+<p class="lede">Зелёная карта говорит, что объявленные утверждения держатся.
+Она ничего не говорит о том, стоит ли метод своих затрат, &mdash; поэтому
+затраты измеряют.</p>
+<p>В двух контролируемых сравнениях полный протокол стоил дороже короткого
+чек-листа и не выиграл по передаче работы; финальный отчёт второго сравнения
+ещё не готов. Поэтому требования масштабируются по риску, а польза метода
+называется недоказанной, пока сравнение её не покажет.
+<a href="measurements.ru.html">Измерения как есть</a>.</p>
+</section>
 
+<p class="callout">Каждое утверждение на этой странице проверяется
+инструментом, который страница описывает. Методология &mdash; это артефакт;
+артефакт следует методологии.</p>
 </main>
 <footer class="site-footer">
 <p><a href="https://github.com/11111000000/math-coding">math-coding</a>
 &middot; версия формата @FORMAT_VERSION@ &middot; @TOOL_VERSION@ &middot;
-&middot; <a href="methodology.ru.html">методология</a> &middot;
-<a href="workflow.ru.html">цикл</a> &middot;
+<a href="workflow.ru.html">начать</a> &middot;
+<a href="methodology.ru.html">методология</a> &middot;
+<a href="reference.ru.html">справочник</a> &middot;
+<a href="interfaces.ru.html">консоль</a> &middot;
+<a href="measurements.ru.html">измерения</a> &middot;
 <a href="index.html">english</a></p>
 <p class="meta"><!-- @META@ --></p>
-</footer>
-</body>
+</footer></body>
 </html>

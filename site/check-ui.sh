@@ -151,7 +151,8 @@ fi
 
 PAGES="index.html,index.ru.html,methodology.html,methodology.ru.html,\
 workflow.html,workflow.ru.html,interfaces.html,interfaces.ru.html,\
-measurements.html,measurements.ru.html,claims/core-laws.html"
+measurements.html,measurements.ru.html,reference.html,reference.ru.html,\
+claims/core-laws.html"
 
 # The published theme is read as it is, and held to AA in both themes: the
 # text, the faintest label and every pill read at 4.5:1 or more. A palette
