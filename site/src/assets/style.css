@@ -107,7 +107,7 @@
   --bg-card:      #ffffff;
   --fg:           #1a1a1a;
   --fg-muted:     #5a5a5a;
-  --fg-faint:     #8a8a8a;
+  --fg-faint:     #6a6a6a;
   --accent:       #8b3a3a;
   --accent-soft:  #b76e6e;
   --rule:         #d4d0c8;
@@ -119,7 +119,7 @@
   --selection:    #f7e9c0;
   --holds:        #2f7a3a;
   --refuted:      #9a2929;
-  --outdated:     #b07a1a;
+  --outdated:     #906415;
   --waived:       #6f4a9e;
   --observed:     #1d4ed8;
   --unknown:      #6e6e6e;
@@ -203,6 +203,36 @@ a {
   transition: border-color 0.15s, color 0.15s;
 }
 a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* A link in the text is told apart from the text by more than its colour
+   (WCAG 1.4.1): it is underlined. The buttons of the hero are not links in
+   a sentence, and they keep their frame instead of a line. */
+main a:not(.cta-primary):not(.cta-secondary) {
+  text-decoration: underline;
+  text-decoration-color: var(--fg-muted);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+main a:not(.cta-primary):not(.cta-secondary):hover {
+  text-decoration-color: var(--accent);
+}
+
+/* The way past the navigation (WCAG 2.4.1): the first link of every page. It
+   stays out of sight until the keyboard reaches it, and then it is the first
+   thing on the screen. */
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: 1rem;
+  z-index: 10;
+  padding: 0.6em 1em;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--accent);
+  font-family: var(--mono-stack);
+  font-size: 0.85rem;
+}
+.skip-link:focus { top: 0.5rem; }
 
 a:focus-visible, button:focus-visible {
   outline: 2px solid var(--accent);
@@ -676,6 +706,8 @@ section > .lede { font-size: 1.05rem; color: var(--fg-muted); margin: 0 0 1.5rem
   letter-spacing: 0.06em;
   padding: 0.12em 0.55em;
   border-radius: 2px;
+  /* A state is one word: it is never broken across two lines inside its pill. */
+  white-space: nowrap;
   color: var(--pill-ink);
   border: 1px solid var(--pill-rule);
   vertical-align: middle;
@@ -933,7 +965,7 @@ footer.site-footer a:hover { color: var(--accent); border-bottom-color: var(--ac
     --bg-card:      #1e1d19;
     --fg:           #ece7de;
     --fg-muted:     #b3ada1;
-    --fg-faint:     #8c867a;
+    --fg-faint:     #948e82;
     --accent:       #e39a92;
     --accent-soft:  #d08b83;
     --rule:         #33302a;
@@ -981,7 +1013,7 @@ footer.site-footer a:hover { color: var(--accent); border-bottom-color: var(--ac
     .figure svg [fill="#ffffff"] { fill: var(--bg-card); }
     .figure svg [fill="#1a1a1a"] { fill: var(--fg); }
     .figure svg [fill="#5a5a5a"] { fill: var(--fg-muted); }
-    .figure svg [fill="#8a8a8a"] { fill: var(--fg-faint); }
+    .figure svg [fill="#6a6a6a"] { fill: var(--fg-faint); }
     .figure svg [fill="#8b3a3a"] { fill: var(--accent); }
     .figure svg [fill="#f5e9d8"] { fill: var(--theorem-bg); }
     .figure svg [fill="#b07a1a"] { fill: var(--outdated); }

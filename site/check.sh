@@ -464,8 +464,8 @@ for name in ("workflow.html", "workflow.ru.html"):
     named = set()
     # A verb is documented where the page gives it a cell or a bullet of its
     # own: a word inside the sentence of another verb is not a verb the page
-    # teaches. help is the verb that describes verbs; the pages name it in
-    # prose, and the tool answers for it without a row.
+    # teaches. help is the verb that describes verbs: the pages name it in
+    # their prose, and it has no row of a table to resolve.
     for cell in re.finditer(r"<td>((?:<code>[^<]*</code>(?: / )?)+)</td>", texts[name]):
         for span in re.findall(r"<code>([^<]*)</code>", cell.group(1)):
             words = span.split()

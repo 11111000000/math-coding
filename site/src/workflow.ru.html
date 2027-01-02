@@ -20,6 +20,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
+<a class="skip-link" href="#main">к содержанию</a>
 <nav class="site-nav">
 <a class="brand" href="index.ru.html"><img class="brand-logo" src="assets/logo.svg" alt="" aria-hidden="true"><span class="brand-text">math-coding</span></a>
 <div class="nav-inner">
@@ -32,7 +33,7 @@
 </div>
 <a class="lang-toggle" href="workflow.html">en</a>
 </nav>
-<main>
+<main id="main">
 
 <h1>Рабочий цикл</h1>
 <p>Основной цикл: <code>init</code>, <code>goal</code>, <code>add</code>,
@@ -62,7 +63,7 @@ verdict: <span class="t-green">green</span>
 next: nothing to do - declared evidence is current and the tree is covered</div>
 
 <table>
-<thead><tr><th>глагол</th><th>что делает</th><th>трогает дерево?</th></tr></thead>
+<thead><tr><th scope="col">глагол</th><th scope="col">что делает</th><th scope="col">трогает дерево?</th></tr></thead>
 <tbody>
 <tr><td><code>init</code> / <code>goal</code></td><td>создают спецификацию; записывают цель и владельца, заданных человеком</td><td>пишет <code>spec.json</code></td></tr>
 <tr><td><code>add</code></td><td>объявляет обязательство: требование, scope, опровергатель, регистр, проверка, контроль</td><td>пишет <code>spec.json</code></td></tr>
@@ -75,7 +76,7 @@ next: nothing to do - declared evidence is current and the tree is covered</div>
 <p>Прогон исполняет объявленные проверки и записывает доказательства &mdash;
 и говорит о том, что сделал.</p>
 <table>
-<thead><tr><th>что</th><th>как</th></tr></thead>
+<thead><tr><th scope="col">что</th><th scope="col">как</th></tr></thead>
 <tbody>
 <tr><td>частичный прогон</td><td><code>mathc run</code> исполняет только те утверждения, чьё доказательство перестало держаться, и оставляет остальные как есть; <code>--full</code> исполняет все активные утверждения, а <code>--all</code> добавляет dormant</td></tr>
 <tr><td>цена</td><td>каждый прогон пишет свою цену в журнал прогонов: машинные секунды по утверждениям, самые дорогие первыми (<code>@JOURNAL_DIR@/runs.jsonl</code>)</td></tr>
@@ -175,7 +176,7 @@ toolchain, &mdash; своим отказом ничего не доказыва�
 проекта, и ни один из них не меняет рабочее дерево, если не говорит об этом
 прямо.</p>
 <table>
-<thead><tr><th>глагол</th><th>что делает</th></tr></thead>
+<thead><tr><th scope="col">глагол</th><th scope="col">что делает</th></tr></thead>
 <tbody>
 <tr><td><code>help COMMAND</code></td><td>описывает один глагол; работает до создания спецификации</td></tr>
 <tr><td><code>context</code></td><td>печатает ограниченный контекст задачи в JSON &mdash; капсулу, которую получает агент</td></tr>
@@ -232,7 +233,7 @@ CI. Инструмент, который читает проект, должен
 
 <h2>Коды выхода</h2>
 <table>
-<thead><tr><th>код</th><th>значение</th></tr></thead>
+<thead><tr><th scope="col">код</th><th scope="col">значение</th></tr></thead>
 <tbody>
 <tr><td><code>0</code></td><td>green, либо действие успешно</td></tr>
 <tr><td><code>1</code></td><td>red, либо отказ защищённого перехода</td></tr>

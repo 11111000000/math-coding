@@ -24,6 +24,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
+<a class="skip-link" href="#main">skip to the content</a>
 <nav class="site-nav">
 <a class="brand" href="index.html"><img class="brand-logo" src="assets/logo.svg" alt="" aria-hidden="true"><span class="brand-text">math-coding</span></a>
 <div class="nav-inner">
@@ -36,7 +37,7 @@
 </div>
 <a class="lang-toggle" href="interfaces.ru.html">ru</a>
 </nav>
-<main>
+<main id="main">
 
 <h1>Interfaces</h1>
 <p class="lede">The map of the tool has one source of truth: the output of
@@ -48,7 +49,7 @@ over one interface, and the interface is the same in both.</p>
 <section>
 <h2>Two hosts, one interface</h2>
 <table>
-<thead><tr><th>layer</th><th>what it is</th></tr></thead>
+<thead><tr><th scope="col">layer</th><th scope="col">what it is</th></tr></thead>
 <tbody>
 <tr><td><code>shared/</code></td><td>the contracts without a host: the schemas of the snapshot, of a claim, of the journal, of a run, of a file and of the settings</td></tr>
 <tr><td><code>client/</code></td><td>the interface itself: the queue of the human, the claims, the proof graph, the scope, the evidence journal, the claim card, the settings screen</td></tr>

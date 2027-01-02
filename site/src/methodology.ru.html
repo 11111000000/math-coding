@@ -20,6 +20,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
+<a class="skip-link" href="#main">к содержанию</a>
 <nav class="site-nav">
 <a class="brand" href="index.ru.html"><img class="brand-logo" src="assets/logo.svg" alt="" aria-hidden="true"><span class="brand-text">math-coding</span></a>
 <div class="nav-inner">
@@ -32,7 +33,7 @@
 </div>
 <a class="lang-toggle" href="methodology.html">en</a>
 </nav>
-<main>
+<main id="main">
 
 <h1>Методология</h1>
 <p>Math Coding &mdash; методология доказуемой разработки для агентов и людей:
@@ -106,7 +107,7 @@ HEAD. Смена источника требует человеческого п
 
 <h2>Состояния утверждений</h2>
 <table>
-<thead><tr><th>состояние</th><th>значение</th></tr></thead>
+<thead><tr><th scope="col">состояние</th><th scope="col">значение</th></tr></thead>
 <tbody>
 <tr><td><span class="v-pill v-holds">holds</span></td><td>все обязательные условия подтверждены свежими, достаточно независимыми записями; для verifier доказан control предмета</td></tr>
 <tr><td><span class="v-pill v-refuted">refuted</span></td><td>применимое наблюдение отклонило утверждение</td></tr>
@@ -120,7 +121,7 @@ HEAD. Смена источника требует человеческого п
 
 <h2>Вердикт и покрытие различны</h2>
 <table>
-<thead><tr><th>вердикт</th><th>условие</th></tr></thead>
+<thead><tr><th scope="col">вердикт</th><th scope="col">условие</th></tr></thead>
 <tbody>
 <tr><td><span class="v-pill v-green">green</span></td><td>непустой набор claims, все <code>holds</code></td></tr>
 <tr><td><span class="v-pill v-red">red</span></td><td>хотя бы один claim <code>refuted</code>; опровержение доминирует</td></tr>

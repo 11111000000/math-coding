@@ -388,7 +388,7 @@
     },
     {
       "id": "site-interface",
-      "text": "on a phone screen the navigation keeps every item and every frame in both themes, the text and the state pills keep their measured contrast, and the English and the Russian pages are drawn by the same typefaces",
+      "text": "on a phone screen the navigation keeps every item and every frame in both themes, the text, the faintest label and every state pill keep the AA contrast in both themes, a link in the text is told apart from it by more than its colour, every page offers a way past its navigation, and the English and the Russian pages are drawn by the same typefaces",
       "scope": [ "site/", "test/ui_probe_parity.sh" ],
       "source": null,
       "owner": "owner",

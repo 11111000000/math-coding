@@ -20,6 +20,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
+<a class="skip-link" href="#main">skip to the content</a>
 <nav class="site-nav">
 <a class="brand" href="index.html"><img class="brand-logo" src="assets/logo.svg" alt="" aria-hidden="true"><span class="brand-text">math-coding</span></a>
 <div class="nav-inner">
@@ -32,7 +33,7 @@
 </div>
 <a class="lang-toggle" href="methodology.ru.html">ru</a>
 </nav>
-<main>
+<main id="main">
 
 <h1>Methodology</h1>
 <p>Math Coding is a methodology of provable development for agents and
@@ -106,7 +107,7 @@ Trust is never raised by fallback.</p>
 
 <h2>Claim states</h2>
 <table>
-<thead><tr><th>state</th><th>meaning</th></tr></thead>
+<thead><tr><th scope="col">state</th><th scope="col">meaning</th></tr></thead>
 <tbody>
 <tr><td><span class="v-pill v-holds">holds</span></td><td>every required condition has fresh, sufficiently independent evidence; a machine verifier also has a proven subject control</td></tr>
 <tr><td><span class="v-pill v-refuted">refuted</span></td><td>an applicable observation rejected the claim</td></tr>
@@ -120,7 +121,7 @@ Trust is never raised by fallback.</p>
 
 <h2>Verdict and coverage are different</h2>
 <table>
-<thead><tr><th>verdict</th><th>condition</th></tr></thead>
+<thead><tr><th scope="col">verdict</th><th scope="col">condition</th></tr></thead>
 <tbody>
 <tr><td><span class="v-pill v-green">green</span></td><td>a non-empty set of claims, all <code>holds</code></td></tr>
 <tr><td><span class="v-pill v-red">red</span></td><td>at least one claim is <code>refuted</code>; refutation dominates</td></tr>

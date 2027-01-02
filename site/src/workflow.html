@@ -20,6 +20,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
+<a class="skip-link" href="#main">skip to the content</a>
 <nav class="site-nav">
 <a class="brand" href="index.html"><img class="brand-logo" src="assets/logo.svg" alt="" aria-hidden="true"><span class="brand-text">math-coding</span></a>
 <div class="nav-inner">
@@ -32,7 +33,7 @@
 </div>
 <a class="lang-toggle" href="workflow.ru.html">ru</a>
 </nav>
-<main>
+<main id="main">
 
 <h1>Workflow</h1>
 <p>The main loop is
@@ -63,7 +64,7 @@ verdict: <span class="t-green">green</span>
 next: nothing to do - declared evidence is current and the tree is covered</div>
 
 <table>
-<thead><tr><th>verb</th><th>what it does</th><th>touches the tree?</th></tr></thead>
+<thead><tr><th scope="col">verb</th><th scope="col">what it does</th><th scope="col">touches the tree?</th></tr></thead>
 <tbody>
 <tr><td><code>init</code> / <code>goal</code></td><td>create the specification; record the human&rsquo;s goal and owner</td><td>writes <code>spec.json</code></td></tr>
 <tr><td><code>add</code></td><td>declare a claim: requirement, scope, falsifier, register, verifier, control</td><td>writes <code>spec.json</code></td></tr>
@@ -76,7 +77,7 @@ next: nothing to do - declared evidence is current and the tree is covered</div>
 <p>A run executes the declared checks and writes the evidence down, and it
 says what it did.</p>
 <table>
-<thead><tr><th>what</th><th>how</th></tr></thead>
+<thead><tr><th scope="col">what</th><th scope="col">how</th></tr></thead>
 <tbody>
 <tr><td>partial run</td><td><code>mathc run</code> executes only the claims whose evidence no longer holds and leaves the rest as they are; <code>--full</code> runs every active claim, and <code>--all</code> adds the dormant ones</td></tr>
 <tr><td>price</td><td>every run writes what it cost into the journal of the runs: machine seconds per claim, the slowest first (<code>@JOURNAL_DIR@/runs.jsonl</code>)</td></tr>
@@ -173,7 +174,7 @@ nothing.</li>
 <p>The loop above is the daily work. The remaining verbs serve the edges of a
 project, and none of them changes the working tree unless it says so.</p>
 <table>
-<thead><tr><th>verb</th><th>what it does</th></tr></thead>
+<thead><tr><th scope="col">verb</th><th scope="col">what it does</th></tr></thead>
 <tbody>
 <tr><td><code>help COMMAND</code></td><td>describe one verb; it works before any specification exists</td></tr>
 <tr><td><code>context</code></td><td>print the bounded task context as JSON &mdash; the capsule an agent receives</td></tr>
@@ -230,7 +231,7 @@ state of its own. <a href="interfaces.html">The interfaces, piece by piece</a>.<
 
 <h2>Exit codes</h2>
 <table>
-<thead><tr><th>code</th><th>meaning</th></tr></thead>
+<thead><tr><th scope="col">code</th><th scope="col">meaning</th></tr></thead>
 <tbody>
 <tr><td><code>0</code></td><td>green, or the action succeeded</td></tr>
 <tr><td><code>1</code></td><td>red, or a protected transition was refused</td></tr>
