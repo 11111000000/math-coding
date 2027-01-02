@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import {
   type Claim,
+  CURRENT_GENERATION,
   type MathMap,
   type EvidenceRecord,
   type Spec,
@@ -134,28 +135,30 @@ async function attempt(
     maxBuffer: 64 * 1024,
   });
   const versionLines = version.stdout.trim().split("\n");
-  // The program of the current line names itself with its product version,
-  // and the major of that version names the generation it serves: a project
-  // of the seventh generation is read by a program that reports mathc 7.
+  // A program that reports a version names its line with the major of it,
+  // and the major is the number of the generation the program serves. A
+  // project is read by the program of its own line: the console keeps the
+  // version such a program reports and carries any other as unknown.
   const versionLine = versionLines[0] ?? "";
-  const reportsCurrentLine = /^mathc 7(\.\d+){0,2}$/.test(versionLine) &&
+  const namesTheLineOfTheProject =
+    new RegExp(`^mathc ${generation}(\\.\\d+){0,2}$`).test(versionLine) &&
     (versionLines.length === 1 ||
       (versionLines.length === 2 && /^build [0-9a-f]{64}$/.test(versionLines[1] ?? "")));
-  if (!reportsCurrentLine && generation === 7) {
+  if (!namesTheLineOfTheProject && generation === CURRENT_GENERATION) {
     // The program of the current line reports its version. A program that
     // does not report it is not that program, and the console refuses it
     // before it runs it against the project.
     if (version.code !== 0) throw processError(version, "--version");
-    throw new CodedError("binary_not_mathc7");
+    throw new CodedError("binary_not_current_line", String(CURRENT_GENERATION));
   }
   /**
-   * The version of the program, as far as it reports one.
+   * The version of the program, as far as it names the line of the project.
    *
-   * The programs of the generations before the current one do not report a
-   * version at all. The console carries that as unknown instead of naming a
-   * version the program never said.
+   * The programs of the generations before the seventh reported no version
+   * at all. The console carries that as unknown instead of naming a version
+   * the program never said.
    */
-  const programVersion = reportsCurrentLine ? versionLine : "";
+  const programVersion = namesTheLineOfTheProject ? versionLine : "";
   /* The ordinary run is the partial selection (the tool's default); the full
      gate is the explicit flag of the named action. */
   const args =

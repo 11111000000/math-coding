@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { claimSchema, evidenceSchema, mapSchema, specSchema } from "../shared/domain";
+import { CURRENT_GENERATION, claimSchema, evidenceSchema, mapSchema, specSchema } from "../shared/domain";
 import { preferences, snapshotRpc } from "../shared/contracts";
 import { readMap, readSpec } from "../shared/schema";
 import { linkEvidence, parseTrail } from "../server/evidence";
@@ -70,8 +70,34 @@ test("the coverage carries the counter of stale dormant claims", () => {
  * notice.
  */
 test("a generation the console does not know is refused", () => {
-  assert.throws(() => readMap({ ...map([claim()]), schema_version: 8 }), /unsupported schema_version 8/);
-  assert.throws(() => readSpec({ schema_version: 8, goal: null, claims: [] }), /unsupported schema_version 8/);
+  assert.throws(() => readMap({ ...map([claim()]), schema_version: 9 }), /unsupported schema_version 9/);
+  assert.throws(() => readSpec({ schema_version: 9, goal: null, claims: [] }), /unsupported schema_version 9/);
+  assert.equal(specSchema.safeParse({ schema_version: 9, goal: null, claims: [] }).success, false);
+});
+
+/**
+ * The canonical schema names the current generation.
+ *
+ * The number of the current generation is written once, in the domain. The
+ * canonical schemas accept that number: a schema that stopped naming it
+ * would refuse the very projects the console exists to read.
+ */
+test("the canonical schema names the current generation", () => {
+  assert.equal(CURRENT_GENERATION, 8);
+  const spec = specSchema.parse({ schema_version: CURRENT_GENERATION, goal: null, claims: [] });
+  assert.equal(spec.schema_version, CURRENT_GENERATION);
+  assert.equal(mapSchema.safeParse({ ...map([claim()]), schema_version: CURRENT_GENERATION }).success, true);
+  // A claim of the current generation carries what its control catches, its
+  // twin control and its artifact, and the canonical claim keeps them.
+  const parsed = claimSchema.parse({
+    ...claim(),
+    catches: "the dedupe of a retry is removed",
+    control_twin: "sed -i 's/log //' scripts/hello.sh",
+    artifact: { path: "dist/checksums.txt", digest: "f".repeat(64) },
+  });
+  assert.equal(parsed.catches, "the dedupe of a retry is removed");
+  assert.deepEqual(parsed.artifact, { path: "dist/checksums.txt", digest: "f".repeat(64) });
+  assert.equal(evidenceSchema.parse({ ...rawEvidence(), twin_reach: "invisible" }).twin_reach, "invisible");
 });
 
 /**

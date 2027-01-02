@@ -6,6 +6,7 @@ import {
   EVIDENCE_OUTCOMES,
   GENERATIONS,
   goalSchema,
+  hintSchema,
   INDEPENDENCE_LEVELS,
   requirementSchema,
   riskCoverageSchema,
@@ -86,7 +87,7 @@ function schemaVersionOf(json: unknown): number | undefined {
 }
 
 // ---------------------------------------------------------------------------
-// The current generation.
+// The seventh generation and the sixth.
 // ---------------------------------------------------------------------------
 
 /** The aim of the current and of the fifth generation. */
@@ -120,9 +121,9 @@ const claimFileV6 = z.strictObject({
 });
 
 /**
- * The claim of the current generation.
+ * The claim of the seventh generation.
  *
- * The current generation names the risk of a claim, says whether the claim
+ * That generation names the risk of a claim, says whether the claim
  * is archived and names the semantic risks of the claim. A claim without a
  * risk is not a claim of low risk: it is a claim whose risk is unknown.
  */
@@ -152,7 +153,7 @@ const specFileV6 = z.strictObject({
   claims: z.array(claimFileV6),
 });
 
-/** The specification of the current generation. */
+/** The specification of the seventh generation. */
 const specFileV7 = z.strictObject({
   schema_version: z.literal(7),
   environment: z.string().max(512).nullable().optional(),
@@ -195,6 +196,7 @@ const mapFileV6 = z.strictObject({
           "refuted",
           "waived",
           "tool-changed",
+          "copy-failed",
         ])
         .optional(),
     }),
@@ -204,9 +206,9 @@ const mapFileV6 = z.strictObject({
 });
 
 /**
- * The map of the current generation.
+ * The map of the seventh generation.
  *
- * The current generation adds a state and a reason of their own, counts the
+ * That generation adds a state and a reason of their own, counts the
  * archived claims and names the risk of the map.
  */
 const mapFileV7 = z.strictObject({
@@ -248,6 +250,7 @@ const mapFileV7 = z.strictObject({
           "refuted",
           "waived",
           "tool-changed",
+          "copy-failed",
           "observed",
         ])
         .optional(),
@@ -283,8 +286,63 @@ const evidenceFileV6 = z.strictObject({
   control_reach: z.string().nullable().default(null),
 });
 
-/** The record of the current generation. */
+/** The record of the seventh generation. */
 const evidenceFileV7 = evidenceFileV6.extend({ schema_version: z.literal(7) });
+
+// ---------------------------------------------------------------------------
+// The eighth generation, the current one.
+// ---------------------------------------------------------------------------
+
+/**
+ * The claim of the current generation.
+ *
+ * The eighth generation names what a negative control is declared to catch,
+ * the twin control that breaks a neighbouring class and must stay invisible
+ * to the verifier, and the external artifact a claim may be bound to. A
+ * claim of the seventh generation carries none of them, and a file of that
+ * generation that carries one belongs to another generation.
+ */
+const claimFileV8 = claimFileV7.extend({
+  catches: z.string().nullable().optional(),
+  control_twin: z.string().nullable().optional(),
+  artifact: z
+    .strictObject({ path: z.string().min(1), digest: z.string().min(1) })
+    .nullable()
+    .optional(),
+});
+
+/**
+ * The specification of the current generation.
+ *
+ * The generation may bound the budget of the active map and name the roads
+ * the isolated copies never write. Both belong to the program, not to the
+ * model of a claim: the reader accepts them and carries nothing of them.
+ */
+const specFileV8 = specFileV7.extend({
+  schema_version: z.literal(8),
+  claims: z.array(claimFileV8),
+  claim_budget: z.number().int().positive().optional(),
+  copy_excludes: z.array(z.string()).optional(),
+});
+
+/**
+ * The map of the current generation.
+ *
+ * The eighth generation counts the waivers that cover nothing anymore and
+ * derives its hints from the evidence. A map of that generation without its
+ * hints is not a map of that generation.
+ */
+const mapFileV8 = mapFileV7.extend({
+  schema_version: z.literal(8),
+  coverage: coverageSchema.extend({ stale_waivers: z.number().int().nonnegative() }),
+  hints: z.array(hintSchema),
+});
+
+/** The record of the current generation: it names what the twin control reached. */
+const evidenceFileV8 = evidenceFileV7.extend({
+  schema_version: z.literal(8),
+  twin_reach: z.string().nullable().default(null),
+});
 
 // ---------------------------------------------------------------------------
 // The fifth generation.
@@ -529,6 +587,7 @@ const UNKNOWN_PRODUCER = { class: "mathc", fingerprint: "" } as const;
  */
 export function readSpec(json: unknown): GenerationRead<Spec> {
   const version = schemaVersionOf(json);
+  if (version === 8) return { generation: 8, value: readSpecV8(json) };
   if (version === 7) return { generation: 7, value: readSpecV7(json) };
   if (version === 6) return { generation: 6, value: readSpecV6(json) };
   if (version === 5 || version === 4) return { generation: version, value: readSpecV5(json) };
@@ -539,7 +598,35 @@ export function readSpec(json: unknown): GenerationRead<Spec> {
 /**
  * The specification of the current generation.
  *
- * The claim of this generation names its risk, so the reader keeps that
+ * The claim of the eighth generation names what its control catches, its
+ * twin control and its artifact; the reader keeps all three as they are
+ * written. The budget of the active map and the roads of the isolated copies
+ * are accepted and dropped: the program owns them, and the model of a claim
+ * carries nothing of them.
+ */
+function readSpecV8(json: unknown): Spec {
+  const file = parseWith(specFileV8, json, "spec.json");
+  return {
+    schema_version: file.schema_version,
+    environment: file.environment,
+    goal: file.goal,
+    claims: file.claims.map(claimOfV8),
+  };
+}
+
+function claimOfV8(claim: z.output<typeof claimFileV8>): Claim {
+  return {
+    ...claimOfV7(claim),
+    catches: claim.catches,
+    control_twin: claim.control_twin,
+    artifact: claim.artifact,
+  };
+}
+
+/**
+ * The specification of the generation before the current one.
+ *
+ * The claim of that generation names its risk, so the reader keeps that
  * risk and the words of the claim as they are written.
  */
 function readSpecV7(json: unknown): Spec {
@@ -715,6 +802,7 @@ function claimOfLegacyV4(claim: z.output<typeof claimFileLegacyV4>): Claim {
  */
 export function readMap(json: unknown): GenerationRead<MathMap> {
   const version = schemaVersionOf(json);
+  if (version === 8) return { generation: 8, value: parseWith(mapFileV8, json, "mathc map") };
   if (version === 7) return { generation: 7, value: parseWith(mapFileV7, json, "mathc map") };
   if (version === 6) return { generation: 6, value: parseWith(mapFileV6, json, "mathc map") };
   if (version === 5) return { generation: 5, value: readMapV5(json) };
@@ -791,6 +879,7 @@ const LEGACY_STATE_WORDS: Record<(typeof LEGACY_STATES)[number], MathMap["states
  */
 export function readEvidence(json: unknown, claims: Claim[]): GenerationRead<Evidence> {
   const version = schemaVersionOf(json);
+  if (version === 8) return { generation: 8, value: parseWith(evidenceFileV8, json, "evidence record") };
   if (version === 7) return { generation: 7, value: parseWith(evidenceFileV7, json, "evidence record") };
   if (version === 6) return { generation: 6, value: parseWith(evidenceFileV6, json, "evidence record") };
   if (version === 5) return { generation: 5, value: readEvidenceV5(json) };
@@ -888,6 +977,10 @@ function secondsOf(value: string | number): number {
  * that was carried over is read as what it is.
  */
 export function journalPath(root: string, generation: Generation): string {
+  // The eighth generation changed the format of the records and kept the
+  // journal of the seventh where it lay: the place did not move, so both
+  // generations are read in it, each record in the generation it declares.
+  if (generation === 8) return `${root}/.math/v7/evidence.jsonl`;
   if (generation === 7) return `${root}/.math/v7/evidence.jsonl`;
   if (generation === 6) return `${root}/.math/v6/evidence.jsonl`;
   if (generation === 5) return `${root}/.math/v5/evidence.jsonl`;

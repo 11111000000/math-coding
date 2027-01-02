@@ -237,9 +237,9 @@ export function nestedClaim(): Claim {
 }
 
 /**
- * The claim of the current generation.
+ * The claim of the generation before the current one.
  *
- * The current generation names the risk of a claim, says whether the claim
+ * That generation names the risk of a claim, says whether the claim
  * is archived and names the semantic risks of the claim.
  */
 export function claimV7(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -284,7 +284,7 @@ export function specV6(claims: Record<string, unknown>[] = [claimFileV6()]): Rec
   };
 }
 
-/** The specification of the current generation. */
+/** The specification of the generation before the current one. */
 export function specV7(claims: Record<string, unknown>[] = [claimV7()]): Record<string, unknown> {
   return {
     schema_version: 7,
@@ -294,9 +294,9 @@ export function specV7(claims: Record<string, unknown>[] = [claimV7()]): Record<
 }
 
 /**
- * The map of the current generation.
+ * The map of the generation before the current one.
  *
- * That map knows the state the current generation added: a claim that an
+ * That map knows the state its generation added: a claim that an
  * existing check observed without a negative control is observed and not
  * held. The map also counts the archived claims and names the risk of the
  * map.
@@ -335,9 +335,116 @@ export function mapV7(claims: Record<string, unknown>[] = [claimV7()], state = "
   };
 }
 
-/** The record of the current generation. */
+/** The record of the generation before the current one. */
 export function evidenceV7(overrides: Partial<Evidence> = {}): Evidence {
   return { ...rawEvidence(), schema_version: 7, ...overrides };
+}
+
+/**
+ * The claim of the current generation.
+ *
+ * The eighth generation adds what a control is declared to catch, the twin
+ * control that must stay invisible to the verifier, and the artifact a claim
+ * may be bound to. A claim of the seventh generation carries none of them.
+ */
+export function claimV8(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    ...claimV7(),
+    status: "active",
+    catches: "the dedupe of a retry is removed",
+    control_twin: "sed -i 's/log //' scripts/hello.sh",
+    artifact: { path: "dist/checksums.txt", digest: "f".repeat(64) },
+    ...overrides,
+  };
+}
+
+/**
+ * The specification of the current generation.
+ *
+ * The generation may bound the budget of the active map and name the roads
+ * the isolated copies never write; the program owns both.
+ */
+export function specV8(claims: Record<string, unknown>[] = [claimV8()]): Record<string, unknown> {
+  return {
+    schema_version: 8,
+    goal: { text: "test the plugin", scope: ["scripts/"], by: "owner", at: 1_790_000_000 },
+    claims,
+    claim_budget: 60,
+    copy_excludes: ["node_modules/"],
+  };
+}
+
+/** A hint of the map of the current generation. */
+export function hint(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "freshness.batch",
+    severity: "action",
+    trigger: ["reason:materials-changed"],
+    cause: "evidence bindings stopped matching the current subject or environment",
+    effect: "the verdict remains unknown while stale claims cannot authorize work",
+    closure: "run the changed claims only; the full battery stays before a release",
+    command: "mathc run",
+    claims: ["hello"],
+    needs_human: false,
+    ...overrides,
+  };
+}
+
+/**
+ * The map of the current generation.
+ *
+ * The eighth generation counts the waivers that cover nothing and derives
+ * its hints from the evidence: a map where every claim holds carries none,
+ * and a map with a stale claim carries the hint that names it.
+ */
+export function mapV8(
+  claims: Record<string, unknown>[] = [claimV8()],
+  state = "holds",
+): Record<string, unknown> {
+  const verdict = claims.length === 0 ? "vacant" : state === "refuted" ? "red" : state === "holds" ? "green" : "unknown";
+  const open = state === "holds" ? [] : claims.map((item) => item.id);
+  return {
+    schema_version: 8,
+    verdict,
+    exit: verdict === "green" ? 0 : verdict === "red" ? 1 : 3,
+    claims: claims.length,
+    active_claims: claims.length,
+    dormant_claims: 0,
+    archived_claims: 0,
+    goal: { text: "test the plugin", scope: ["scripts/"], by: "owner", at: 1_790_000_000, reason: null },
+    tool,
+    states: claims.map((item) => ({
+      id: item.id,
+      state,
+      source_changed: false,
+      reason: state === "holds" ? "current" : "materials-changed",
+    })),
+    uncovered: [],
+    coverage: {
+      active_claims: claims.length,
+      dormant_claims: 0,
+      archived_claims: 0,
+      low: 0,
+      medium: 0,
+      high: claims.length,
+      high_risk_open: open,
+      claim_budget: 60,
+      claim_excess: 0,
+      stale_dormant_claims: 0,
+      stale_waivers: 0,
+      observed: 0,
+      file_uncovered: 0,
+      semantic_risks: [],
+    },
+    risk_coverage: { low: 0, medium: 0, high: claims.length, high_risk_open: open },
+    hints: state === "holds" ? [] : [hint({ claims: claims.map((item) => item.id) })],
+    next: verdict === "green" ? "next: scope covered" : "next: run the changed claims",
+  };
+}
+
+/** The record of the current generation: it names the reach of the twin control. */
+export function evidenceV8(overrides: Partial<Evidence> = {}): Evidence {
+  return { ...rawEvidence(), schema_version: 8, twin_reach: "invisible", ...overrides };
 }
 
 /**

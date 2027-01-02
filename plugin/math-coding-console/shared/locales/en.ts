@@ -108,6 +108,7 @@ export const en = {
     reason_refuted: "refuted",
     reason_waived: "waived",
     reason_tool_changed: "tool changed",
+    reason_copy_failed: "control copy could not run",
     reason_observed: "observed without a control",
     reason_not_checkable: "not checkable",
     reason_unknown: "reason unreported",
@@ -254,6 +255,7 @@ export const en = {
     reason_refuted: "A current observation contradicted the claim.",
     reason_waived: "A recorded waiver covers the gap of this claim.",
     reason_tool_changed: "The recorded evidence was produced by another build of the tool: it still applies, but the observer has changed.",
+    reason_copy_failed: "The check could not run in the isolated copy of the control: a copy that cannot run the check proves nothing by failing.",
     reason_observed: "An existing check observed this claim, but no negative control was carried, so the claim is observed and not held.",
     reason_not_checkable: "No check of this generation can settle this claim.",
     source_changed: "source changed",
@@ -725,7 +727,7 @@ export const en = {
     locale_auto: "As the host application",
     locale_en: "English",
     locale_ru: "Русский",
-    footer: "The default binary is mathc on the daemon PATH. An override must be absolute and report mathc 7. Changing binaries can change the environment fingerprint and make previous evidence outdated. Automatic refresh only reads the map; it never runs checks.",
+    footer: "The default binary is mathc on the daemon PATH. An override must be absolute and report mathc {{generation}} for a project of the current generation. A different binary does not make previous evidence outdated: the map names the reason tool-changed. Automatic refresh only reads the map; it never runs checks.",
   },
 
   toast: {
@@ -745,7 +747,7 @@ export const en = {
     human_decision_needs_confirmation: "A human decision requires explicit confirmation",
     decision_not_available: "This decision is not available for the current canonical map",
     binary_path_not_absolute: "The mathc binary override must be an absolute path",
-    binary_not_mathc7: "The configured binary does not report mathc 7",
+    binary_not_current_line: "The configured binary does not report mathc {{values}}, the line of the current generation",
     program_cannot_map_project: "The program did not produce a map of this project ({{values}})",
     schema_generations_differ: "The project and the program speak different schemas ({{values}})",
     map_inconsistent: "mathc returned an inconsistent verdict and exit code",

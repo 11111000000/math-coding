@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
+import { CURRENT_GENERATION } from "../shared/domain";
 import { preferencesDefinition, type Preferences } from "../shared/schemas";
 import type { ConsoleTheme } from "../shared/theme";
 import { useHost } from "./host/context";
@@ -40,7 +41,7 @@ export function SettingsScreen({ theme }: SettingsScreenProps) {
         </SettingsCard>
       </SettingsSection>
       <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 18, paddingHorizontal: 4 }}>
-        {t("settings.footer")}
+        {t("settings.footer", { generation: CURRENT_GENERATION })}
       </Text>
     </View>
   );

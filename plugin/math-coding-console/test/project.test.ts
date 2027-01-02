@@ -8,13 +8,17 @@ import { coded } from "./coded";
 import {
   claim,
   claimLegacyV4,
+  claimV8,
   evidenceV5,
+  evidenceV8,
   map,
   mapLegacy,
   mapV5,
+  mapV8,
   rawEvidence,
   specLegacy,
   specV5,
+  specV8,
 } from "./fixtures";
 import type { MathMap } from "../shared/domain";
 
@@ -104,8 +108,47 @@ test("rejects invocation errors, missing maps, malformed maps and wrong versions
   // refuses to mix it with a project of another generation.
   await setMap(binary, root, mapV5([claim()]));
   await assert.rejects(loadProject(root, binary), /schema v5/);
-  await setMap(binary, root, current, "mathc 4");
-  await assert.rejects(loadProject(root, binary), coded("binary_not_mathc7"));
+  // The seventh generation is read by the program of its own line: that
+  // program reports a version of the seventh major or none at all. The line
+  // of the current generation is held to its own number below.
+  // ...and it names its own version, which the console keeps. A program of
+  // another line that reads the same project named no version of that line,
+  // and the console carries its version as unknown instead.
+  await setMap(binary, root, current, "mathc 7.4.4");
+  assert.equal((await loadProject(root, binary)).binary.version, "mathc 7.4.4");
+  await setMap(binary, root, current, "mathc 8.1.0");
+  assert.equal((await loadProject(root, binary)).binary.version, "");
+});
+
+/**
+ * A project of the current generation is read by the program of that
+ * generation, in the place where that generation keeps its journal.
+ *
+ * The eighth generation writes what its controls catch, the reach of the twin
+ * control and the hints of the map, and keeps the journal beside the one of
+ * the seventh. A console that read none of it showed the projects of the
+ * current release as projects it did not know.
+ */
+test("a project of the eighth generation is read whole", async (t) => {
+  const { root, binary } = await fixtureOf(t, specV8(), mapV8(), `mathc 8.1.0\nbuild ${"a".repeat(64)}`, "invalid trail\n", 0);
+  await mkdir(join(root, ".math", "v7"), { recursive: true });
+  await writeFile(join(root, ".math", "v7", "evidence.jsonl"), `${JSON.stringify(evidenceV8())}\n`);
+  const actual = await loadProject(root, binary, "map", true);
+  assert.equal(actual.map.schema_version, 8);
+  assert.equal(actual.binary.version, "mathc 8.1.0");
+  assert.equal(actual.claims[0]?.catches, "the dedupe of a retry is removed");
+  assert.deepEqual(actual.claims[0]?.artifact, { path: "dist/checksums.txt", digest: "f".repeat(64) });
+  assert.equal(actual.map.coverage?.stale_waivers, 0);
+  assert.deepEqual(actual.map.hints, []);
+  assert.equal(actual.records?.[0]?.twin_reach, "invisible");
+});
+
+test("the hints of an eighth-generation map reach the panel as the map wrote them", async (t) => {
+  const { root, binary } = await fixtureOf(t, specV8(), mapV8([claimV8()], "outdated"), "mathc 8.1.0", "", 3);
+  const actual = await loadProject(root, binary);
+  assert.equal(actual.map.verdict, "unknown");
+  assert.equal(actual.map.hints?.[0]?.id, "freshness.batch");
+  assert.equal(actual.map.hints?.[0]?.claims[0], "hello");
 });
 
 test("a run uses mathc's own budget, not the console's shorter one", async (t) => {
@@ -242,9 +285,15 @@ test("the program of a previous generation is allowed to answer", async (t) => {
  * report it is refused before it runs against the project.
  */
 test("the program of the current line is still required to name itself", async (t) => {
-  const spec = { schema_version: 7, goal: null, claims: [claim()] };
-  const { root, binary } = await fixtureOf(t, spec, map([claim()]), "mathc 4");
-  await assert.rejects(loadProject(root, binary), coded("binary_not_mathc7"));
+  const { root, binary } = await fixtureOf(t, specV8(), mapV8(), "mathc 4");
+  await assert.rejects(loadProject(root, binary), coded("binary_not_current_line"));
+  // A program of the line before is refused for a project of the current
+  // generation: the major of its version names the generation it serves.
+  await setMap(binary, root, mapV8(), "mathc 7.4.4");
+  await assert.rejects(loadProject(root, binary), coded("binary_not_current_line"));
+  // The line is named by its major; the patch moves with releases.
+  await setMap(binary, root, mapV8(), "mathc 8.1");
+  assert.equal((await loadProject(root, binary)).binary.version, "mathc 8.1");
 });
 
 /**

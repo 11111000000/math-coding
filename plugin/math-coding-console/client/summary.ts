@@ -108,12 +108,13 @@ function reasonSeverity(reason: StateReason): number {
     case "not-run": return 7;
     case "inconclusive": return 8;
     case "infrastructure-error": return 9;
-    case "waived": return 10;
-    case "tool-changed": return 11;
-    case "never-checked": return 12;
-    case "not-checkable": return 13;
-    case "observed": return 14;
-    case "current": return 15;
+    case "copy-failed": return 10;
+    case "waived": return 11;
+    case "tool-changed": return 12;
+    case "never-checked": return 13;
+    case "not-checkable": return 14;
+    case "observed": return 15;
+    case "current": return 16;
   }
 }
 

@@ -110,6 +110,7 @@ const REASON_KEYS: Record<StateReason, MessageKey> = {
   refuted: "state.reason_refuted",
   waived: "state.reason_waived",
   "tool-changed": "state.reason_tool_changed",
+  "copy-failed": "state.reason_copy_failed",
   "observed": "state.reason_observed",
   "not-checkable": "state.reason_not_checkable",
 };
@@ -142,6 +143,7 @@ const REASON_SHORT_KEYS: Record<StateReason, MessageKey> = {
   refuted: "summary.reason_refuted",
   waived: "summary.reason_waived",
   "tool-changed": "summary.reason_tool_changed",
+  "copy-failed": "summary.reason_copy_failed",
   observed: "summary.reason_observed",
   "not-checkable": "summary.reason_not_checkable",
 };
