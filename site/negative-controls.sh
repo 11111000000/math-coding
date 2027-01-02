@@ -208,6 +208,11 @@ if hits != 1:
     raise SystemExit("negative-control: the home page has no title to carry a version")
 with open(hand, "w", encoding="utf-8") as handle:
     handle.write(page)
+
+# The workflow pages lose a verb the tool names in its summary.
+noverbs = copy("no-verbs")
+patch(os.path.join(noverbs, "workflow.html"),
+      r"<tr><td><code>archive ID --by WHO --reason WHY</code></td><td>.*?</td></tr>", "")
 PY
 
 expect_fail_pages "the Russian page lost a section heading" "$WORK/ru-heading"
@@ -223,6 +228,12 @@ expect_fail_pages "the home page named a version the tool does not report" \
 expect_fail_pages "the Russian page named itself as its English alternate" \
   "$WORK/self-alternate"
 expect_fail_sources "a version was written into a page by hand" "$WORK/sources"
+
+if sh "$ROOT/site/check.sh" --verbs "$WORK/no-verbs" >"$WORK/err" 2>&1; then
+  echo "negative-control: the check passed on workflow pages that lost a verb" >&2
+  cat "$WORK/err" >&2
+  exit 1
+fi
 
 for preview in no-preview small-preview; do
   if "$ROOT/_build/default/site/render.exe" check "$ROOT" "$WORK/$preview" "$MAP" \

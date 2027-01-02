@@ -78,7 +78,7 @@ says what it did.</p>
 <table>
 <thead><tr><th>what</th><th>how</th></tr></thead>
 <tbody>
-<tr><td>partial run</td><td><code>mathc run --changed</code> executes only the claims whose evidence no longer holds and leaves the rest as they are</td></tr>
+<tr><td>partial run</td><td><code>mathc run</code> executes only the claims whose evidence no longer holds and leaves the rest as they are; <code>--full</code> runs every active claim, and <code>--all</code> adds the dormant ones</td></tr>
 <tr><td>price</td><td>every run writes what it cost into the journal of the runs: machine seconds per claim, the slowest first (<code>@JOURNAL_DIR@/runs.jsonl</code>)</td></tr>
 <tr><td>limit</td><td><code>mathc run --limit SECONDS</code> bounds the run; 3600 seconds by default</td></tr>
 <tr><td>a stopped run</td><td>it says that it was stopped, hands over the map over what it observed, and exits with code 4</td></tr>
@@ -177,10 +177,18 @@ project, and none of them changes the working tree unless it says so.</p>
 <tbody>
 <tr><td><code>help COMMAND</code></td><td>describe one verb; it works before any specification exists</td></tr>
 <tr><td><code>context</code></td><td>print the bounded task context as JSON &mdash; the capsule an agent receives</td></tr>
+<tr><td><code>environment ENV [--reason WHY]</code></td><td>set the environment prefix every verifier and control of the project runs under, unless a claim names its own; replacing it requires a reason</td></tr>
+<tr><td><code>copy-excludes add|remove|replace PATHS | clear --reason WHY</code></td><td>name the paths the isolated copies never write; a claim whose scope names an excluded path is refused before it runs instead of observing absence</td></tr>
 <tr><td><code>adopt</code></td><td>detect the ADR and the specification source directories, read-only</td></tr>
 <tr><td><code>import-adr PATH</code></td><td>read a MADR or adr-tools document and print a draft claim; neither the source nor <code>spec.json</code> is changed</td></tr>
 <tr><td><code>import-junit PATH</code></td><td>parse a JUnit XML report and print the exact counts of tests and failures</td></tr>
 <tr><td><code>re-evaluate</code></td><td>list the claims whose source, definition or evidence requires a review</td></tr>
+<tr><td><code>dormant ID --by WHO --reason WHY</code></td><td>move a claim out of the ordinary map without declaring it history; it stays available to <code>run --all</code> and <code>map --all</code></td></tr>
+<tr><td><code>activate ID --by WHO --reason WHY</code></td><td>move a dormant claim back into the ordinary map; its evidence is stale, and a run has to answer again</td></tr>
+<tr><td><code>archive ID --by WHO --reason WHY</code></td><td>move an accepted claim out of the active map and the run; the claim stays in <code>spec.json</code> as history</td></tr>
+<tr><td><code>amend ID --by WHO --reason WHY</code></td><td>edit the named fields of a claim with an owner and a reason, instead of editing <code>spec.json</code> by hand</td></tr>
+<tr><td><code>compact</code></td><td>turn the page of the evidence journal: the newest record of every binding stays, the history moves to an archive beside the journal, and a damaged line stays where it was; the map is read before and after, and the original is restored if it would differ</td></tr>
+<tr><td><code>bundle FILE [--import | --merge]</code></td><td>export the specification and the evidence trail into a portable bundle, import them into a project, or merge only the evidence that answers the current specification</td></tr>
 <tr><td><code>review-source ID --by OWNER --reason WHY</code></td><td>bind a changed source after a human review; it records the previous digest, clears the waiver and still requires a fresh <code>run</code></td></tr>
 <tr><td><code>review-decision ID --by WHO --reason WHY</code></td><td>revise the human decision about a claim; the decision is bound to the decision and not to the bytes of the document that carries it, so a growing document does not make it stale</td></tr>
 <tr><td><code>authorize --by WHO --reason WHY</code></td><td>record an authorization for the current protected changes when <code>policy.json</code> exists; it is a journal, not authentication</td></tr>
@@ -191,6 +199,12 @@ project, and none of them changes the working tree unless it says so.</p>
 <tr><td><code>mcp</code></td><td>serve the JSON-RPC tool surface over stdio</td></tr>
 </tbody>
 </table>
+<p>The risk of a claim scales its protocol: <code>--risk low</code> and
+<code>--risk medium</code> may omit the control, and the claim stays
+<code>observed</code>; <code>--risk high</code> requires the control, and only
+such a claim becomes <code>holds</code>. A claim may bind its source by digest
+(<code>--source PATH</code>) and name an external artifact
+(<code>--artifact FILE</code>).</p>
 <p>A claim with the register <code>judgment</code> is established only by an
 external human review: <code>add</code> requires <code>review:WHO</code> for it
 and refuses machine verifiers.</p>

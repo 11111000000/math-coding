@@ -444,6 +444,83 @@ print("check: no source of the site names a version by hand")
 PY
 }
 
+# The verbs of the workflow pages are the verbs of the tool, in both
+# directions: a verb the tables name is a verb the tool answers for, and a
+# verb the tool names in its summary is a verb the pages name. A page that
+# teaches one verb less than the tool has teaches a project to miss it.
+verbs_check () {
+  python3 - "$1" "$2" <<'PY'
+import re
+import subprocess
+import sys
+
+dist, mathc = sys.argv[1], sys.argv[2]
+problems = []
+texts = {}
+verbs_of = {}
+for name in ("workflow.html", "workflow.ru.html"):
+    with open(dist + "/" + name, encoding="utf-8") as handle:
+        texts[name] = handle.read()
+    named = set()
+    # A verb is documented where the page gives it a cell or a bullet of its
+    # own: a word inside the sentence of another verb is not a verb the page
+    # teaches. help is the verb that describes verbs; the pages name it in
+    # prose, and the tool answers for it without a row.
+    for cell in re.finditer(r"<td>((?:<code>[^<]*</code>(?: / )?)+)</td>", texts[name]):
+        for span in re.findall(r"<code>([^<]*)</code>", cell.group(1)):
+            words = span.split()
+            token = words[0] if words else ""
+            # A verb is the first word of a cell of its own: numbers name
+            # exit codes, and words inside the sentence of another verb are
+            # not verbs the page teaches.
+            if re.fullmatch(r"[a-z][a-z-]*", token) and token != "help":
+                named.add(token)
+    for bullet in re.findall(r"<li><code>mathc ([a-z-]+)", texts[name]):
+        if bullet != "help":
+            named.add(bullet)
+    verbs_of[name] = named
+
+summary = subprocess.run([mathc, "--help"], capture_output=True, text=True).stdout
+known = set()
+for line in summary.splitlines():
+    if not line.startswith("  mathc "):
+        continue
+    # The first alternative of a line is the command itself; a later
+    # alternative is a verb only when it names its tool again - "add|remove"
+    # are arguments of copy-excludes, not verbs.
+    for index, alternative in enumerate(line[len("  mathc "):].split("|")):
+        words = alternative.strip().split()
+        if not words:
+            continue
+        if index > 0 and words[0].startswith("mathc "):
+            words[0] = words[0][len("mathc "):]
+        elif index > 0:
+            continue
+        verb = words[0]
+        if re.fullmatch(r"[a-z][a-z-]*", verb) and verb != "help":
+            known.add(verb)
+
+for verb in sorted(named):
+    answer = subprocess.run([mathc, "help", verb], capture_output=True, text=True)
+    if answer.returncode != 0:
+        problems.append("the workflow pages name %s, the tool does not answer for it" % verb)
+for verb in sorted(known):
+    for name in sorted(verbs_of):
+        if verb not in verbs_of[name]:
+            problems.append("the tool names %s, %s does not" % (verb, name))
+for problem in problems:
+    print("check: %s" % problem)
+if problems:
+    sys.exit(1)
+print("check: the verbs of the workflow pages are the verbs of the tool")
+PY
+}
+
+if [ "${1:-}" = "--verbs" ]; then
+  verbs_check "$2" "$ROOT/_build/default/bin/mathc.exe"
+  exit 0
+fi
+
 if [ "${1:-}" = "--pages" ]; then
   if [ -z "${5:-}" ]; then
     printf 'check: --pages needs the tool version and the states of the domain: --pages DIR TOOL_VERSION STATES VERDICTS\n' >&2
@@ -463,4 +540,5 @@ sh "$ROOT/site/build.sh" >/dev/null
   "$ROOT/site/dist/map.json"
 pages_check "$ROOT/site/dist" "$(tool_version)" "$STATES" "$VERDICTS"
 sources_check "$ROOT/site"
+verbs_check "$ROOT/site/dist" "$ROOT/_build/default/bin/mathc.exe"
 sh "$ROOT/site/negative-controls.sh"
