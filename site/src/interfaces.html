@@ -73,11 +73,16 @@ the explorer.</li>
 <li>An item of the Command Center: <em>Open Math Coding attention desk</em>.</li>
 <li>The slash command <code>/mc</code>.</li>
 <li>A settings screen <strong>Attention and runtime</strong>: the binary, the
-read-only refresh and the switch that allows running the checks.</li>
+language of the interface, the read-only refresh and the two switches &mdash; to
+run the checks and to record human decisions.</li>
 </ul>
 <p>The first screen of the panel answers three questions and only three:
 what the human must decide now, what an agent may do by itself, and which risk
 has already been accepted. It does not answer with a count of rows.</p>
+<p>The panel has three views. <strong>Now</strong> is the queue of the
+human, the steps a person can take, the standing obligations and the accepted
+risks. <strong>Shape</strong> shows the project by its areas. <strong>Catalog</strong>
+holds the claims, the proof graph, the scope and the evidence.</p>
 </section>
 
 <section>
@@ -125,140 +130,103 @@ never a fallback to the previous success.</p>
 
 <section>
 <h2>The screens</h2>
-<p class="lede">Every
-picture below comes from one demonstration project: a
+<p class="lede">Every picture below comes from one demonstration project: a
 payment service in which one claim holds, one is refuted, one has a changed
-source, one is an accepted risk and one has never been checked. The pictures
-show the shared interface layer as it is drawn in the local browser page; the
-plugin draws the same components in the panel of Paseo, with the shell of
-Paseo around them. The interface speaks English and Russian, and every picture
-opens in its own size. The pictures were taken on 2026-11-16 from the console
-of that day; the console has moved on since - its first screen is now called
-Now, with Shape and Catalog beside it - so read them as the anatomy of the
-interface, not as today's look.</p>
-
+source, one waits for a human review and one is an accepted risk. The tool
+computed every state of that project. A script takes the pictures from the
+local browser page (<code>sh console/scripts/shoot.sh</code>), in both
+languages, and never edits them by hand; the plugin draws the same components
+in the panel of Paseo, with the shell of Paseo around them. Every picture
+opens in its own size.</p>
 <figure class="shot">
-<p class="shot-title">the head of the console</p>
-<a href="assets/shots/frame.png"><img src="assets/shots/frame.png" width="1408" height="266" alt="The head of the console: the verdict, the number of claims, the counts of the decisions and of the accepted risks, the goal with its owner, the uncovered paths and the canonical next action."></a>
-<figcaption><strong>The head of the console.</strong> The verdict, the counts,
-the goal with its owner, the uncovered paths and the canonical next action.
-Every number here is a field of the map of the tool.</figcaption>
+<p class="shot-title">the first screen</p>
+<a href="assets/shots/head.webp"><img src="assets/shots/head.webp" alt="The first screen of the console: the verdict, the counts of the claims and of the decisions, the goal with its owner, the reason the verdict is not a plain green, the one next action, and the name of the build that computed the map."></a>
+<figcaption><strong>The first screen.</strong> The verdict, the counts &mdash; of the claims, of the decisions that need a human, of the delegated work, of the accepted risks &mdash; the goal with its owner, why the verdict is not a plain green, and the one next action of the map. Every number is a field of the map of the tool; the line below names the snapshot, the generation and the build that computed it.</figcaption>
 </figure>
-
 <figure class="shot">
 <p class="shot-title">the queue of the human &mdash; a changed source</p>
-<a href="assets/shots/queue-source.png"><img src="assets/shots/queue-source.png" width="1374" height="476" loading="lazy" alt="A card of the queue of the human: the changed source of the claim retry-policy, the reason of the attention, the decision that stays with the human, what the agent may do and the file of the subject."></a>
-<figcaption><strong>A changed source.</strong> The decision behind it is no
-longer fresh, so a human has to look at it again. An agent may collect the diff
-and prepare the context; it may not record the review or confirm the decision
-of the owner.</figcaption>
+<a href="assets/shots/queue-source.webp"><img src="assets/shots/queue-source.webp" loading="lazy" alt="The card of a claim whose linked source changed after the evidence was recorded: the decision that stays with the human, how the claim is checked, why this needs the human, what the agent may and must not do, the next safe step and the file of the subject."></a>
+<figcaption><strong>A changed source.</strong> The decision record behind the claim changed after the evidence was recorded, so the earlier decision no longer speaks for it. The card says what stays with the human, what an agent may do, what it must not do, and the next safe step; the file of the subject opens from the card. An agent may collect the diff and prepare the context; it may not record the review.</figcaption>
 </figure>
-
 <figure class="shot">
 <p class="shot-title">the queue of the human &mdash; a refuted claim</p>
-<a href="assets/shots/queue-refuted.png"><img src="assets/shots/queue-refuted.png" width="1374" height="476" loading="lazy" alt="A card of the queue of the human: the refuted claim refund-ceiling, the recorded observation, the decision that stays with the human and the correction the agent may make."></a>
-<figcaption><strong>A refuted claim.</strong> The agent may reproduce the failure
-and fix the implementation, but the human decides whether the claim, its
-falsifier and its control are still the right contract.</figcaption>
+<a href="assets/shots/queue-refuted.webp"><img src="assets/shots/queue-refuted.webp" loading="lazy" alt="The card of a refuted claim: the observation that contradicted it and the decision that stays with the human."></a>
+<figcaption><strong>A refuted claim.</strong> A current observation contradicted the claim. The agent may reproduce the failure and propose a repair that keeps the falsifier and the control; the human decides whether the claim itself is still the right contract.</figcaption>
 </figure>
-
 <figure class="shot">
-<p class="shot-title">the queue of the human &mdash; an open review</p>
-<a href="assets/shots/queue-review.png"><img src="assets/shots/queue-review.png" width="1374" height="476" loading="lazy" alt="A card of the queue of the human: the open human review of the claim payout-review, the authority that may close it and the machine part that stays available to the agent."></a>
-<figcaption><strong>An open human review.</strong> Only a person with the
-declared authority and independence may close it. When a claim carries both a
-machine and a human part, the machine part stays available to the agent.</figcaption>
+<p class="shot-title">the queue of the human &mdash; an open human review</p>
+<a href="assets/shots/queue-review.webp"><img src="assets/shots/queue-review.webp" loading="lazy" alt="The card of a claim that waits for a human review: the question the named authority has to answer."></a>
+<figcaption><strong>An open human review.</strong> Only a person with the named authority can close it. The agent cannot impersonate a reviewer.</figcaption>
 </figure>
-
+<figure class="shot">
+<p class="shot-title">the steps a person can take now</p>
+<a href="assets/shots/manual-steps.webp"><img src="assets/shots/manual-steps.webp" loading="lazy" alt="The list of the manual steps: the review of a source, an accepted risk, a human review, each with the step the program can record."></a>
+<figcaption><strong>The steps a person can take now.</strong> Where the method has a verb, the panel offers the step: to review a source, to record a human review, to accept a risk. A step asks for what it lacks &mdash; the author, the reason &mdash; shows the command and asks for an explicit confirmation. With human decisions closed, the default, the steps are shown and cannot be taken.</figcaption>
+</figure>
 <figure class="shot">
 <p class="shot-title">the standing obligations</p>
-<a href="assets/shots/obligations.png"><img src="assets/shots/obligations.png" width="1408" height="758" loading="lazy" alt="The standing obligations of the goal: every claim with its canonical state, the conditions of its acceptance and the files of its subject."></a>
-<figcaption><strong>The standing obligations.</strong> Every claim of the goal
-with its canonical state, the conditions and the files. The panel never prints a
-state taken from the journal of observations instead of the map.</figcaption>
+<a href="assets/shots/obligations.webp"><img src="assets/shots/obligations.webp" loading="lazy" alt="Every claim of the goal with its canonical state, its owner, the files of its subject and the buttons to inspect it."></a>
+<figcaption><strong>The standing obligations.</strong> Every claim of the goal with its canonical state from the map, its owner and the files of its subject. The panel never prints a state taken from the journal of observations instead of the map.</figcaption>
 </figure>
-
 <figure class="shot">
 <p class="shot-title">accepting a result</p>
-<a href="assets/shots/accept-result.png"><img src="assets/shots/accept-result.png" width="1408" height="126" loading="lazy" alt="The block for accepting a result: the claims are confirmed, the declared scope is closed or not, and who owns it."></a>
-<figcaption><strong>Accepting a result.</strong> The third outcome of the
-method: the claims are confirmed, the declared scope is covered or not, and who
-owns it. The tool does not store the acceptance, so the panel names the step
-instead of marking it done.</figcaption>
+<a href="assets/shots/accept-result.webp"><img src="assets/shots/accept-result.webp" loading="lazy" alt="The block for accepting a result: whether all obligations hold, whether the declared area is resolved, who the owner is, and the words that the tool keeps no record of the acceptance."></a>
+<figcaption><strong>Accepting a result.</strong> The third outcome of the method: the claims are confirmed, the declared area is covered or not, and who owns it. The tool does not store the acceptance, so the panel names the step instead of marking it done.</figcaption>
 </figure>
-
 <figure class="shot">
-<p class="shot-title">what the agent may do</p>
-<a href="assets/shots/agent-can-act.png"><img src="assets/shots/agent-can-act.png" width="1408" height="217" loading="lazy" alt="The block of the work an agent may do by itself: outdated without a changed source, never checked, inconclusive and uncovered."></a>
-<figcaption><strong>What the agent may do by itself.</strong> Outdated without a
-changed source, never checked, inconclusive and uncovered. Equal items are
-grouped: fifteen outdated claims are one task, not fifteen cards.</figcaption>
+<p class="shot-title">an accepted risk</p>
+<a href="assets/shots/accepted-risk.webp"><img src="assets/shots/accepted-risk.webp" loading="lazy" alt="The card of an accepted risk: the claim it covers, when it expires, its issuer, its reason and its recovery."></a>
+<figcaption><strong>An accepted risk.</strong> A waiver stands until its expiry; the card names the issuer, the reason and the recovery, and opens the claim it covers. A waiver is never a pass and never covers a refutation.</figcaption>
 </figure>
-
 <figure class="shot">
-<p class="shot-title">explore &mdash; the claims</p>
-<a href="assets/shots/explore-claims.png"><img src="assets/shots/explore-claims.png" width="1440" height="1000" loading="lazy" alt="The view Explore with the tab Claims: the distribution of all claim states and the list of the claims of the project."></a>
-<figcaption><strong>Explore &rarr; Claims.</strong> The distribution of all
-states and the claims themselves. The full proof graph is a tool for research,
-and it does not take the place of the first screen.</figcaption>
+<p class="shot-title">what the console can do now</p>
+<a href="assets/shots/console-can-do.webp"><img src="assets/shots/console-can-do.webp" loading="lazy" alt="The block of what works always and what is closed: run checks and human decisions are closed, with the way to the settings that open them."></a>
+<figcaption><strong>What the console can do now.</strong> Reading the map, the evidence, the briefs and the navigation always work. Running the checks and recording human decisions are closed until the host opens them, and a closed action names the switch that opens it: a grey button is never a button without a reason.</figcaption>
 </figure>
-
 <figure class="shot">
-<p class="shot-title">explore &mdash; the proof graph</p>
-<a href="assets/shots/explore-proof.png"><img src="assets/shots/explore-proof.png" width="1440" height="1000" loading="lazy" alt="The view Explore with the tab Proof graph: the source, the claim, the requirement and the evidence of a claim drawn as one chain with arrows."></a>
-<figcaption><strong>Explore &rarr; Proof graph.</strong> Source, claim,
-requirement and evidence as one chain: what was declared, what was checked and
-what the observation says.</figcaption>
+<p class="shot-title">shape &mdash; the project by area</p>
+<a href="assets/shots/shape.webp"><img src="assets/shots/shape.webp" loading="lazy" alt="The view Shape: every area of the goal with its worst state first, the number of its claims, its high-risk claims and a bar whose segments count the claims in each state."></a>
+<figcaption><strong>Shape: the project by area.</strong> Each area of the goal with its worst state first, the number of its claims and its high-risk claims. The width of a segment is the number of claims in that state.</figcaption>
 </figure>
-
 <figure class="shot">
-<p class="shot-title">explore &mdash; the scope</p>
-<a href="assets/shots/explore-scope.png"><img src="assets/shots/explore-scope.png" width="1440" height="1000" loading="lazy" alt="The view Explore with the tab Scope: the paths of the goal scope and the claim that covers each of them."></a>
-<figcaption><strong>Explore &rarr; Scope.</strong> Which paths of the goal are
-covered by which claim, and where the coverage still has a hole.</figcaption>
+<p class="shot-title">catalog &mdash; the claims</p>
+<a href="assets/shots/catalog-claims.webp"><img src="assets/shots/catalog-claims.webp" loading="lazy" alt="The view Catalog on the tab Claims: the filters by state, register, owner and source, and the cards of the claims with their state, register, id, subject and scope."></a>
+<figcaption><strong>Catalog &rarr; Claims.</strong> The filters by state, register, owner and source, and every claim with its state, its register, its id, its subject and the paths of its scope.</figcaption>
 </figure>
-
+<figure class="shot">
+<p class="shot-title">catalog &mdash; the proof graph</p>
+<a href="assets/shots/proof-graph.webp"><img src="assets/shots/proof-graph.webp" loading="lazy" alt="The proof graph: the goal, the claims, the decision record and the links between them, each card in the colour of its state."></a>
+<figcaption><strong>Catalog &rarr; Proof graph.</strong> The goal, the claims and their source as one graph: what was declared, what checks it and what the map says about it. A tool for research; it does not take the place of the first screen.</figcaption>
+</figure>
+<figure class="shot">
+<p class="shot-title">catalog &mdash; the scope</p>
+<a href="assets/shots/scope.webp"><img src="assets/shots/scope.webp" loading="lazy" alt="The scope: the paths of the goal and the claims that cover them."></a>
+<figcaption><strong>Catalog &rarr; Scope.</strong> Which paths of the goal are covered by which claim, and where the coverage still has a hole.</figcaption>
+</figure>
+<figure class="shot">
+<p class="shot-title">catalog &mdash; the evidence</p>
+<a href="assets/shots/evidence.webp"><img src="assets/shots/evidence.webp" loading="lazy" alt="The observation history with one bar per observation, the runs the trail remembers, and the observations with their outcome, independence, time, verifier and producer."></a>
+<figcaption><strong>Catalog &rarr; Evidence.</strong> The history with its provenance: what was observed, with which outcome, how independently, when, by which verifier and which producer. One bar per observation, and a bar per run. The states of the claims are not read from here.</figcaption>
+</figure>
 <figure class="shot">
 <p class="shot-title">the card of a claim</p>
-<a href="assets/shots/claim-detail.png"><img src="assets/shots/claim-detail.png" width="389" height="954" loading="lazy" alt="The card of the claim retry-policy: its state, the reason of the state, the chain of the proof and the decision boundary between the machine checks and the human review."></a>
-<figcaption><strong>The card of a claim.</strong> The state, the reason of that
-state, the proof chain and the <em>decision boundary</em>: what the machine
-checks, where a human is required, which waiver is in force and what the agent
-may do without the decision of the owner.</figcaption>
+<a href="assets/shots/claim-detail.webp"><img src="assets/shots/claim-detail.webp" loading="lazy" alt="The card of the refuted claim: its state and reason, the proof chain, the freshness horizon and the decision boundary between the machine checks and the human review."></a>
+<figcaption><strong>The card of a claim.</strong> The state and the reason of that state, the proof chain, the horizon of freshness and the <em>decision boundary</em>: what the machine checks, where a human is required, what the agent may do and what it must not do without the decision of the owner.</figcaption>
 </figure>
-
 <figure class="shot">
 <p class="shot-title">the file of the subject</p>
-<a href="assets/shots/file-preview.png"><img src="assets/shots/file-preview.png" width="1440" height="1000" loading="lazy" alt="The preview of the file docs/adr/0001-retry-policy.md, the decision record that changed after the evidence was recorded."></a>
-<figcaption><strong>The file of the subject.</strong> The decision record that
-changed after the evidence was recorded &mdash; opened in the panel from the
-declared scope or the linked source, so the human reads exactly what the
-specification names.</figcaption>
+<a href="assets/shots/file-preview.webp"><img src="assets/shots/file-preview.webp" loading="lazy" alt="The preview of the decision record docs/adr/0001-retry-policy.md, opened in a layer over the page, with the change that made the claim outdated."></a>
+<figcaption><strong>The file of the subject.</strong> The decision record that changed after the evidence was recorded &mdash; opened from the declared scope or the linked source, so the human reads exactly what the specification names. The server reads the file and changes nothing in it.</figcaption>
 </figure>
-
-<figure class="shot">
-<p class="shot-title">the journal of observations</p>
-<a href="assets/shots/evidence.png"><img src="assets/shots/evidence.png" width="1440" height="1000" loading="lazy" alt="The view Evidence: the history of the observations with their producer, the time and the outcome."></a>
-<figcaption><strong>The journal of observations.</strong> The history with its
-provenance: what was observed, by which producer, when and with which
-outcome. The states of the claims are not read from here.</figcaption>
-</figure>
-
 <figure class="shot">
 <p class="shot-title">the settings of the host</p>
-<a href="assets/shots/settings.png"><img src="assets/shots/settings.png" width="1464" height="537" loading="lazy" alt="The settings of the host: the binary of mathc, the read-only refresh and the switch Allow Run checks, which is off."></a>
-<figcaption><strong>The settings of the host.</strong> The binary, the
-read-only refresh and the switch that allows running the checks. The switch is
-off by default; the automatic refresh only reads the map and never runs
-anything.</figcaption>
+<a href="assets/shots/settings.webp"><img src="assets/shots/settings.webp" loading="lazy" alt="The settings: the binary of mathc, the language of the interface, the read-only refresh, and the switches Allow Run checks and Allow human decisions, both off."></a>
+<figcaption><strong>The settings of the host.</strong> The binary, the language of the interface, the read-only refresh and the two switches: to run the checks and to record human decisions. Both are off by default; the automatic refresh only reads the map and never runs anything.</figcaption>
 </figure>
-
 <figure class="shot">
 <p class="shot-title">the confirmation before a run</p>
-<a href="assets/shots/run-confirmation.png"><img src="assets/shots/run-confirmation.png" width="706" height="268" loading="lazy" alt="The confirmation before the run: it names the scale of the run, five claims and eight check commands, and warns that the verifiers execute project code."></a>
-<figcaption><strong>The confirmation before a run.</strong> The scale is named
-before anything is executed: five claims and eight check commands. The controls
-run in isolated copies; the verifiers still execute the code of the project.</figcaption>
+<a href="assets/shots/run-confirmation.webp"><img src="assets/shots/run-confirmation.webp" loading="lazy" alt="The confirmation before the run: five claims and seven check commands will run; the controls use isolated copies; the verifiers still execute project code; the choice between the full gate and the partial run."></a>
+<figcaption><strong>The confirmation before a run.</strong> The scale is named before anything is executed: five claims and seven check commands. The controls run in isolated copies; the verifiers still execute the code of the project. The partial run is the default; the full gate is a separate choice.</figcaption>
 </figure>
 
 <p class="callout">The console is a view over the tool, never a second copy of

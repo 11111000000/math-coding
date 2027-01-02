@@ -444,6 +444,25 @@ print("check: no source of the site names a version by hand")
 PY
 }
 
+# The pictures of the console show the interface of this tree. A script
+# takes them from the built page; a change of the interface after the last
+# take makes a picture the picture of another interface. The dates are the
+# dates of the commits, so a fresh checkout reads the same as an old one. A
+# history too shallow to date them says so and holds nobody.
+pictures_check () {
+  shots_at=$1
+  sources_at=$2
+  if [ -z "$shots_at" ] || [ -z "$sources_at" ]; then
+    echo "check: the history is too shallow to date the pictures of the console"
+    return 0
+  fi
+  if [ "$shots_at" -lt "$sources_at" ]; then
+    echo "check: the pictures of the console are older than its interface; take them again: sh console/scripts/shoot.sh"
+    return 1
+  fi
+  echo "check: the pictures of the console are not older than its interface"
+}
+
 # The verbs of the workflow pages are the verbs of the tool, in both
 # directions: a verb the tables name is a verb the tool answers for, and a
 # verb the tool names in its summary is a verb the pages name. A page that
@@ -521,6 +540,11 @@ if [ "${1:-}" = "--verbs" ]; then
   exit 0
 fi
 
+if [ "${1:-}" = "--pictures" ]; then
+  pictures_check "$2" "$3"
+  exit $?
+fi
+
 if [ "${1:-}" = "--pages" ]; then
   if [ -z "${5:-}" ]; then
     printf 'check: --pages needs the tool version and the states of the domain: --pages DIR TOOL_VERSION STATES VERDICTS\n' >&2
@@ -541,4 +565,17 @@ sh "$ROOT/site/build.sh" >/dev/null
 pages_check "$ROOT/site/dist" "$(tool_version)" "$STATES" "$VERDICTS"
 sources_check "$ROOT/site"
 verbs_check "$ROOT/site/dist" "$ROOT/_build/default/bin/mathc.exe"
+# The pictures date by the commits that last touched them and the interface.
+# Pictures or an interface still uncommitted have no date yet: the check
+# waits for the commit instead of dating what may still change.
+PICTURES=site/src/assets/shots
+INTERFACE="plugin/math-coding-console/client plugin/math-coding-console/shared console/src console/scripts/shoot.ts site/demo-project.sh"
+# shellcheck disable=SC2086
+if [ -n "$(git -C "$ROOT" status --porcelain -- $PICTURES $INTERFACE 2>/dev/null)" ]; then
+  echo "check: the pictures of the console or its interface are not committed; their dates are not known yet"
+else
+  pictures_check \
+    "$(git -C "$ROOT" log -1 --format=%ct -- $PICTURES 2>/dev/null || true)" \
+    "$(git -C "$ROOT" log -1 --format=%ct -- $INTERFACE 2>/dev/null || true)"
+fi
 sh "$ROOT/site/negative-controls.sh"

@@ -235,6 +235,18 @@ if sh "$ROOT/site/check.sh" --verbs "$WORK/no-verbs" >"$WORK/err" 2>&1; then
   exit 1
 fi
 
+# Pictures older than the interface they show are refused, and pictures taken
+# after it are not.
+if sh "$ROOT/site/check.sh" --pictures 100 200 >"$WORK/err" 2>&1; then
+  echo "negative-control: the check passed on pictures older than the interface" >&2
+  exit 1
+fi
+if ! sh "$ROOT/site/check.sh" --pictures 200 100 >"$WORK/err" 2>&1; then
+  echo "negative-control: the check refused pictures newer than the interface" >&2
+  cat "$WORK/err" >&2
+  exit 1
+fi
+
 for preview in no-preview small-preview; do
   if "$ROOT/_build/default/site/render.exe" check "$ROOT" "$WORK/$preview" "$MAP" \
        >/dev/null 2>"$WORK/err"; then
