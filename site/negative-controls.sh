@@ -19,6 +19,17 @@ fi
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 TOOL_VERSION=$("$ROOT/_build/default/bin/mathc.exe" --version | head -n 1)
+names_of_type () {
+  file=$1
+  kind=$2
+  sed -n "s/^type $kind = //p" "$file" \
+    | tr '|' '\n' \
+    | tr -d ' \t' \
+    | sed 's/\([a-z0-9]\)\([A-Z]\)/\1-\2/g; y/ABCDEFGHIJKLMNOPQRSTUVWXYZ/abcdefghijklmnopqrstuvwxyz/' \
+    | grep -v '^$'
+}
+STATES=$(names_of_type "$ROOT/lib/domain.ml" state | tr '\n' ' ')
+VERDICTS=$(names_of_type "$ROOT/lib/domain.ml" verdict | tr '\n' ' ')
 
 expect_fail () {
   label=$1
@@ -34,7 +45,8 @@ expect_fail () {
 expect_fail_pages () {
   label=$1
   copy=$2
-  if sh "$ROOT/site/check.sh" --pages "$copy" "$TOOL_VERSION" >"$WORK/err" 2>&1; then
+  if sh "$ROOT/site/check.sh" --pages "$copy" "$TOOL_VERSION" \
+       "$STATES" "$VERDICTS" >"$WORK/err" 2>&1; then
     echo "negative-control: the check passed on a broken site ($label)" >&2
     cat "$WORK/err" >&2
     exit 1
@@ -136,6 +148,13 @@ patch(os.path.join(legend, "methodology.html"),
       r'(<tr><td><span class="v-pill v-[a-z-]+">[^<]*</span></td><td>)[^<]*(</td>)',
       r"\1\2")
 
+# The legend loses the state the tool gained: the row of observed is gone,
+# and the check must name the state it no longer sees.
+noobserved = copy("no-observed")
+patch(os.path.join(noobserved, "methodology.html"),
+      r'<tr><td><span class="v-pill v-observed">[^<]*</span></td><td>[^<]*</td></tr>',
+      "")
+
 # The navigation names a page that the site does not have.
 extra = copy("extra-page")
 patch(os.path.join(extra, "index.html"), r'(<div class="nav-inner">)',
@@ -194,6 +213,7 @@ PY
 expect_fail_pages "the Russian page lost a section heading" "$WORK/ru-heading"
 expect_fail_pages "the home page lost the tool of the map" "$WORK/no-tool"
 expect_fail_pages "the legend lost the reason of a state" "$WORK/no-reason"
+expect_fail_pages "the legend lost the observed state" "$WORK/no-observed"
 expect_fail_pages "the navigation named a page that is not there" \
   "$WORK/extra-page"
 expect_fail_pages "the navigation missed a page that is there" \

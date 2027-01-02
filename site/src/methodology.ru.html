@@ -111,6 +111,7 @@ HEAD. Смена источника требует человеческого п
 <tr><td><span class="v-pill v-holds">holds</span></td><td>все обязательные условия подтверждены свежими, достаточно независимыми записями; для verifier доказан control предмета</td></tr>
 <tr><td><span class="v-pill v-refuted">refuted</span></td><td>применимое наблюдение отклонило утверждение</td></tr>
 <tr><td><span class="v-pill v-inconclusive">inconclusive</span></td><td>наблюдения не подтверждают и не опровергают утверждение; сюда входят слабый или отсутствующий control</td></tr>
+<tr><td><span class="v-pill v-observed">observed</span></td><td>проверка прошла, но её чувствительность ничем не доказана: отрицательный контроль не отверг нарушение, и наблюдаемое утверждение не даёт green</td></tr>
 <tr><td><span class="v-pill v-outdated">outdated</span></td><td>изменились материалы, определение, проверка, среда или источник; либо истёк срок</td></tr>
 <tr><td><span class="v-pill v-never-checked">never-checked</span></td><td>подходящих наблюдений ещё не было</td></tr>
 <tr><td><span class="v-pill v-waived">waived</span></td><td>действующее человеческое принятие неопределённого риска; не <code>pass</code> и не покрытие опровержения</td></tr>
@@ -123,7 +124,7 @@ HEAD. Смена источника требует человеческого п
 <tbody>
 <tr><td><span class="v-pill v-green">green</span></td><td>непустой набор claims, все <code>holds</code></td></tr>
 <tr><td><span class="v-pill v-red">red</span></td><td>хотя бы один claim <code>refuted</code>; опровержение доминирует</td></tr>
-<tr><td><span class="v-pill v-unknown">unknown</span></td><td>опровержений нет, но не все claims <code>holds</code></td></tr>
+<tr><td><span class="v-pill v-unknown">unknown</span></td><td>опровержений нет, но не все claims <code>holds</code>; наблюдаемое (<code>observed</code>) считается здесь, а не в green</td></tr>
 <tr><td><span class="v-pill v-vacant">vacant</span></td><td>claims отсутствуют</td></tr>
 </tbody>
 </table>

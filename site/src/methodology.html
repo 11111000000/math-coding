@@ -111,6 +111,7 @@ Trust is never raised by fallback.</p>
 <tr><td><span class="v-pill v-holds">holds</span></td><td>every required condition has fresh, sufficiently independent evidence; a machine verifier also has a proven subject control</td></tr>
 <tr><td><span class="v-pill v-refuted">refuted</span></td><td>an applicable observation rejected the claim</td></tr>
 <tr><td><span class="v-pill v-inconclusive">inconclusive</span></td><td>observations neither establish nor refute the claim; a weak or missing control belongs here</td></tr>
+<tr><td><span class="v-pill v-observed">observed</span></td><td>the check passed, but nothing has proven its sensitivity: no negative control rejected the change, and an observed claim never gives green</td></tr>
 <tr><td><span class="v-pill v-outdated">outdated</span></td><td>materials, definition, verifier, environment or source changed, or validity expired</td></tr>
 <tr><td><span class="v-pill v-never-checked">never-checked</span></td><td>no applicable observation has been recorded</td></tr>
 <tr><td><span class="v-pill v-waived">waived</span></td><td>an active human acceptance of an uncertain risk; neither a pass nor a cover for refutation</td></tr>
@@ -123,7 +124,7 @@ Trust is never raised by fallback.</p>
 <tbody>
 <tr><td><span class="v-pill v-green">green</span></td><td>a non-empty set of claims, all <code>holds</code></td></tr>
 <tr><td><span class="v-pill v-red">red</span></td><td>at least one claim is <code>refuted</code>; refutation dominates</td></tr>
-<tr><td><span class="v-pill v-unknown">unknown</span></td><td>no refutation, but not every claim <code>holds</code></td></tr>
+<tr><td><span class="v-pill v-unknown">unknown</span></td><td>no refutation, but not every claim <code>holds</code>; an <code>observed</code> claim counts here, not in green</td></tr>
 <tr><td><span class="v-pill v-vacant">vacant</span></td><td>there are no claims</td></tr>
 </tbody>
 </table>

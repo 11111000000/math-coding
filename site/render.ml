@@ -243,6 +243,7 @@ let pill_class = function
   | "refuted" -> "v-refuted"
   | "outdated" -> "v-outdated"
   | "waived" -> "v-waived"
+  | "observed" -> "v-observed"
   | "inconclusive" -> "v-inconclusive"
   | "never-checked" -> "v-never-checked"
   | "vacant" -> "v-vacant"
@@ -412,7 +413,7 @@ let fragment labels map claims =
                "<span><span class=\"v-pill %s\">%s</span> &times;%d</span>"
                (pill_class state) (escape state) count])
         [ "holds"; "refuted"; "inconclusive"; "outdated"; "never-checked";
-          "waived" ]
+          "observed"; "waived" ]
     @ [Printf.sprintf "<span>%d %s &middot; %d %s</span>" (List.length claims)
          (escape labels.claims_word) map.uncovered (escape labels.uncovered)]
   in

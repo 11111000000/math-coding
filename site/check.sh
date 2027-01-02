@@ -25,6 +25,22 @@ tool_version () {
   "$ROOT/_build/default/bin/mathc.exe" --version | head -n 1
 }
 
+# The states and the verdicts the legend must name are the ones the domain
+# defines. The lists are read from lib/domain.ml: a state the tool gains is
+# a state the legend of the methodology page has to name and explain.
+names_of_type () {
+  file=$1
+  kind=$2
+  sed -n "s/^type $kind = //p" "$file" \
+    | tr '|' '\n' \
+    | tr -d ' \t' \
+    | sed 's/\([a-z0-9]\)\([A-Z]\)/\1-\2/g; y/ABCDEFGHIJKLMNOPQRSTUVWXYZ/abcdefghijklmnopqrstuvwxyz/' \
+    | grep -v '^$'
+}
+DOMAIN="$ROOT/lib/domain.ml"
+STATES=$(names_of_type "$DOMAIN" state)
+VERDICTS=$(names_of_type "$DOMAIN" verdict)
+
 # The shape of the published pages.
 #
 # The English page and the Russian page of one page are written by hand,
@@ -33,7 +49,7 @@ tool_version () {
 # not the words: the same headings in the same order, the same number of
 # table rows, the same number of list items.
 pages_check () {
-  python3 - "$1" "$2" <<'PY'
+  python3 - "$1" "$2" "$3" "$4" <<'PY'
 import json
 import os
 import re
@@ -50,13 +66,6 @@ PAIRS = [
     ("interfaces", "interfaces.html", "interfaces.ru.html"),
     ("measurements", "measurements.html", "measurements.ru.html"),
 ]
-
-# The states and the verdicts the tool can report (lib/domain.ml). The
-# legend of the methodology page must name every one of them and must say
-# why each of them means what it means.
-STATES = ["holds", "refuted", "inconclusive", "outdated", "never-checked",
-          "waived"]
-VERDICTS = ["green", "red", "unknown", "vacant"]
 
 HEADINGS = ("h1", "h2", "h3", "h4", "h5", "h6")
 
@@ -219,7 +228,7 @@ def tool_problems(dist, map_document):
     return problems
 
 
-def legend_problems(dist):
+def legend_problems(dist, states, verdicts):
     """The legend must name every state of the tool and say why."""
     problems = []
     for name in ("methodology.html", "methodology.ru.html"):
@@ -231,7 +240,7 @@ def legend_problems(dist):
             problems.append("the page %s has no legend of the states" % name)
             continue
         named = [state for state, _, _ in rows]
-        for state in STATES + VERDICTS:
+        for state in states + verdicts:
             if state not in named:
                 problems.append(
                     "the legend of %s does not name the state %s" % (name, state))
@@ -343,6 +352,8 @@ def alternates_problems(dist):
 def main():
     dist = sys.argv[1]
     tool_version = sys.argv[2] if len(sys.argv) > 2 else ""
+    states = sys.argv[3].split() if len(sys.argv) > 3 else []
+    verdicts = sys.argv[4].split() if len(sys.argv) > 4 else []
     problems = []
     for pair, en_name, ru_name in PAIRS:
         if not os.path.isfile(os.path.join(dist, en_name)) or \
@@ -358,7 +369,9 @@ def main():
             problems.extend(tool_problems(dist, json.load(handle)))
     else:
         problems.append("the site has no map to show")
-    problems.extend(legend_problems(dist))
+    problems.extend(legend_problems(dist, states, verdicts))
+    if not states or not verdicts:
+        problems.append("the states of the domain were not given to the check")
     problems.extend(metadata_problems(dist))
     problems.extend(alternates_problems(dist))
     if tool_version:
@@ -432,11 +445,11 @@ PY
 }
 
 if [ "${1:-}" = "--pages" ]; then
-  if [ -z "${3:-}" ]; then
-    printf 'check: --pages needs the version of the tool: --pages DIR TOOL_VERSION\n' >&2
+  if [ -z "${5:-}" ]; then
+    printf 'check: --pages needs the tool version and the states of the domain: --pages DIR TOOL_VERSION STATES VERDICTS\n' >&2
     exit 2
   fi
-  pages_check "$2" "$3"
+  pages_check "$2" "$3" "$4" "$5"
   exit 0
 fi
 
@@ -448,6 +461,6 @@ fi
 sh "$ROOT/site/build.sh" >/dev/null
 "$ROOT/_build/default/site/render.exe" check "$ROOT" "$ROOT/site/dist" \
   "$ROOT/site/dist/map.json"
-pages_check "$ROOT/site/dist" "$(tool_version)"
+pages_check "$ROOT/site/dist" "$(tool_version)" "$STATES" "$VERDICTS"
 sources_check "$ROOT/site"
 sh "$ROOT/site/negative-controls.sh"
