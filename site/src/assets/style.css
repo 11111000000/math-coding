@@ -1053,6 +1053,8 @@ footer.site-footer a:hover { color: var(--accent); border-bottom-color: var(--ac
 }
 .level p { margin: 0 0 0.4rem; font-size: 0.93rem; line-height: 1.45; }
 .level p:last-child { margin-bottom: 0; }
+.level ul { margin: 0.4rem 0 0; padding-left: 1.25rem; }
+.level li { margin: 0.3rem 0; font-size: 0.93rem; line-height: 1.45; }
 
 /* --- the chain the kernel checks, in HTML and not in SVG -----------------
  *

@@ -707,25 +707,163 @@ let png_size path =
     in
     Some (big_endian 16, big_endian 20)
 
-(* The link preview is a picture the build draws from its source on every
-   run; it is never carried in the repository. A preview that is missing,
-   of another size or older than its source was not drawn by this build:
-   it would show the versions of the day it was drawn. *)
-let check_preview root dist fail =
-  let preview = Filename.concat dist "assets/og-image.png" in
-  let source = Filename.concat root "site/preview/og.html" in
-  if not (Sys.file_exists preview) then
-    fail "the link preview assets/og-image.png was not drawn by the build"
-  else
-    (match png_size preview with
-    | Some (1200, 630) -> ()
-    | Some (width, height) ->
-        fail (Printf.sprintf "the link preview is %dx%d, not 1200x630" width height)
-    | None -> fail "the link preview is not a PNG");
-  if Sys.file_exists source
-     && (Unix.stat preview).st_mtime < (Unix.stat source).st_mtime then
-    fail "the link preview is older than its source"
+(* A string the way JSON writes it. *)
+let json_string text =
+  let buffer = Buffer.create (String.length text + 8) in
+  Buffer.add_char buffer '"';
+  String.iter
+    (fun ch ->
+      match ch with
+      | '"' -> Buffer.add_string buffer "\\\""
+      | '\\' -> Buffer.add_string buffer "\\\\"
+      | '\n' -> Buffer.add_char buffer ' '
+      | '\r' -> Buffer.add_char buffer ' '
+      | '\t' -> Buffer.add_char buffer ' '
+      | c when Char.code c < 0x20 ->
+          Buffer.add_string buffer (Printf.sprintf "\\u%04x" (Char.code c))
+      | c -> Buffer.add_char buffer c)
+    text;
+  Buffer.add_char buffer '"';
+  Buffer.contents buffer
 
+(* The first value of an attribute of the page, when the page declares it. *)
+let attribute_of page marker =
+  match Links.attributes page marker with
+  | first :: _ -> Some first
+  | [] -> None
+
+(* The text between two markers, when both are there. *)
+let text_between opening closing page =
+  match index_of_sub opening page with
+  | None -> None
+  | Some at ->
+      let start = at + String.length opening in
+      (match Links.index_of_sub_from closing page start with
+       | None -> None
+       | Some stop -> Some (String.sub page start (stop - start)))
+
+(* The structured description of a page, for a machine that reads the page
+   without drawing it. It is derived from the title, the description and the
+   canonical address the page already declares, so it cannot say another
+   thing than the page says. The home pages also describe the software. *)
+let jsonld basename page =
+  let title = Option.value (text_between "<title>" "</title>" page) ~default:"" in
+  let description =
+    Option.value (attribute_of page "name=\"description\" content=\"") ~default:""
+  in
+  let url = Option.value (attribute_of page "rel=\"canonical\" href=\"") ~default:origin in
+  let lang = Option.value (text_between "<html lang=\"" "\">" page) ~default:"en" in
+  let web_page =
+    Printf.sprintf
+      "{\"@type\":\"WebPage\",\"name\":%s,\"description\":%s,\"url\":%s,\
+       \"inLanguage\":%s,\"isPartOf\":{\"@type\":\"WebSite\",\"name\":\"math-coding\",\
+       \"url\":%s}}"
+      (json_string title) (json_string description) (json_string url)
+      (json_string lang) (json_string origin)
+  in
+  let software =
+    if basename = "index.html" || basename = "index.ru.html" then
+      [ "{\"@type\":\"SoftwareSourceCode\",\"name\":\"math-coding\",\
+         \"description\":\"A checking layer between requirements, decisions, code and evidence\",\
+         \"codeRepository\":\"https://github.com/11111000000/math-coding\",\
+         \"programmingLanguage\":\"OCaml\",\"runtimePlatform\":\"Linux\",\
+         \"license\":\"https://github.com/11111000000/math-coding/blob/main/LICENSE\"}" ]
+    else []
+  in
+  Printf.sprintf
+    "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\
+     \"@graph\":[%s]}</script>"
+    (String.concat "," (web_page :: software))
+
+(* The link preview is a picture the build draws on every run from its
+   template and its manifest; it is never carried in the repository. Every
+   page declares the picture of its preview, and the picture must be there,
+   of the size a preview has, and not older than its template: a picture
+   that is missing, of another size or older was not drawn by this build. *)
+let check_preview root dist fail =
+  let newest =
+    List.fold_left
+      (fun newest part ->
+        let path = Filename.concat root part in
+        if Sys.file_exists path then max newest (Unix.stat path).st_mtime else newest)
+      0.0 [ "site/preview/og.html"; "site/preview/og.json" ]
+  in
+  let pictures =
+    List.sort_uniq compare
+      (List.concat_map
+         (fun name ->
+           Links.attributes (Io.read_file (Filename.concat dist name))
+             "property=\"og:image\" content=\""
+           |> List.filter_map (fun url ->
+                  let size = String.length origin in
+                  if String.length url > size && String.sub url 0 size = origin then
+                    Some (String.sub url size (String.length url - size))
+                  else if url = "" then None
+                  else (
+                    fail (Printf.sprintf "the page %s declares a preview outside the site: %s" name url);
+                    None)))
+         (published_pages "" dist))
+  in
+  if pictures = [] then fail "no page declares the picture of its preview";
+  List.iter
+    (fun picture ->
+      let path = Filename.concat dist picture in
+      if not (Sys.file_exists path) then
+        fail (Printf.sprintf "the preview %s is missing: a page declares it and the build did not draw it" picture)
+      else (
+        (match png_size path with
+         | Some (1200, 630) -> ()
+         | Some (width, height) ->
+             fail (Printf.sprintf "the preview %s is %dx%d, not 1200x630" picture width height)
+         | None -> fail (Printf.sprintf "the preview %s is not a PNG" picture));
+        if (Unix.stat path).st_mtime < newest then
+          fail (Printf.sprintf "the preview %s is older than its template" picture)))
+    pictures
+
+(* Every published page carries one structured description, and it is the
+   page: its name is the title of the page. *)
+let check_jsonld dist fail =
+  let opening = "<script type=\"application/ld+json\">" in
+  List.iter
+    (fun name ->
+      let page = Io.read_file (Filename.concat dist name) in
+      if count_of opening page <> 1 then
+        fail (Printf.sprintf "the page %s carries %d structured descriptions, one is enough"
+                name (count_of opening page))
+      else
+        match text_between opening "</script>" page with
+        | None -> fail (Printf.sprintf "the page %s carries no structured description" name)
+        | Some json -> (
+            match Yojson.Safe.from_string json with
+            | exception Yojson.Json_error message ->
+                fail (Printf.sprintf "the structured description of %s is not JSON: %s" name message)
+            | `Assoc fields -> (
+                let graph =
+                  match List.assoc_opt "@graph" fields with
+                  | Some (`List nodes) -> nodes
+                  | _ -> []
+                in
+                let names =
+                  List.filter_map
+                    (fun node ->
+                      match node with
+                      | `Assoc pairs when List.assoc_opt "@type" pairs = Some (`String "WebPage") ->
+                          List.assoc_opt "name" pairs
+                      | _ -> None)
+                    graph
+                in
+                let title =
+                  Option.value (text_between "<title>" "</title>" page) ~default:""
+                in
+                (match names with
+                 | [ `String named ] when named = title -> ()
+                 | _ ->
+                     fail
+                       (Printf.sprintf
+                          "the structured description of %s does not name the page as its title does"
+                          name)))
+            | _ -> fail (Printf.sprintf "the structured description of %s is not an object" name)))
+    (published_pages "" dist)
 
 (* The text of a heading without its markup, in one line. *)
 let strip_tags text =
@@ -885,6 +1023,7 @@ let exits_html help =
            (escape meaning))
        help.exits)
 
+
 let build root dist meta map_path tool_version =
   (* The site shows the active map: the claims that were archived left it,
      and the map states no state for them. *)
@@ -934,6 +1073,9 @@ let build root dist meta map_path tool_version =
         |> finish labels
         |> stamp versions
       in
+      (* The structured description is written last: it names the title and
+         the description of the page as they are published. *)
+      let page = replace_marker "<!-- @JSONLD@ -->" (jsonld (Filename.basename path) page) page in
       Io.write_atomic path page)
     (html_files dist);
   let templates = Filename.concat root "site/templates" in
@@ -950,6 +1092,12 @@ let build root dist meta map_path tool_version =
         claim_page labels_en template_en claim state records meta versions in
       let page_ru =
         claim_page labels_ru template_ru claim state records meta versions in
+      (* The structured description names the title of the page as it is
+         published: the id of the claim is in it by now. *)
+      let page_en =
+        replace_marker "<!-- @JSONLD@ -->" (jsonld "claim" page_en) page_en in
+      let page_ru =
+        replace_marker "<!-- @JSONLD@ -->" (jsonld "claim" page_ru) page_ru in
       Io.write_atomic
         (Filename.concat claims_dir (Printf.sprintf "%s.html" claim.id))
         page_en;
@@ -1128,7 +1276,7 @@ let check root dist map_path =
             fail
               (Printf.sprintf "the page %s still carries the marker %s" name marker))
         [ "@FORMAT_VERSION@"; "@TOOL_VERSION@"; "@JOURNAL_DIR@"; "@TOC@"; "@CANON@";
-          "@VERBS@"; "@EXITS@"; "@HELP@" ])
+          "@VERBS@"; "@EXITS@"; "@HELP@"; "@JSONLD@" ])
     (published_pages "" dist);
   (* The reference pages carry every verb of the tool, in the words of the
      tool: they are rendered from the help the build collected. *)
@@ -1158,6 +1306,7 @@ let check root dist map_path =
     [ ("russian", "METHODOLOGY.md", "methodology.ru.html");
       ("english", "METHODOLOGY.en.md", "methodology.html") ];
   check_preview root dist fail;
+  check_jsonld dist fail;
   List.iter
     (fun (claim : claim) ->
       List.iter
@@ -1205,7 +1354,7 @@ let check root dist map_path =
   Printf.printf "check: the site renders the map of the tool for %d claims\n"
     (List.length claims);
   Printf.printf "check: canonical methodology and local links are in place\n";
-  Printf.printf "check: the link preview was drawn by this build\n";
+  Printf.printf "check: the link previews of every page were drawn by this build\n";
   Printf.printf "check: the sitemap names the published pages and the robots file points at it\n"
 
 let () =

@@ -13,15 +13,21 @@
 <link rel="alternate" hreflang="en" href="https://11111000000.github.io/math-coding/workflow.html">
 <link rel="alternate" hreflang="ru" href="https://11111000000.github.io/math-coding/workflow.ru.html">
 <link rel="alternate" hreflang="x-default" href="https://11111000000.github.io/math-coding/workflow.html">
-<meta property="og:image" content="https://11111000000.github.io/math-coding/assets/og-image.png">
+<meta property="og:image" content="https://11111000000.github.io/math-coding/assets/og-workflow.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Get started — math-coding">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://11111000000.github.io/math-coding/assets/og-image.png">
+<meta name="twitter:image" content="https://11111000000.github.io/math-coding/assets/og-workflow.png">
 <meta name="theme-color" content="#fbfaf6">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a1a1a">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="preload" href="assets/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<!-- @JSONLD@ -->
 </head>
 <body>
 <a class="skip-link" href="#main">skip to the content</a>
@@ -47,6 +53,36 @@
 <code>next</code> names one concrete next action. Reading verbs never modify
 the working tree; controls run in isolated copies; human decisions are
 recorded explicitly, with an author and the data of that decision.</p>
+
+<h2>When to use it, and when not</h2>
+<div class="levels">
+<div class="level"><p class="level-name">Use it when</p>
+<ul>
+<li>a wrong result would cost something: money, data, safety or the trust of
+a customer;</li>
+<li>work is handed over &mdash; to another agent, to another person, to you in
+three months;</li>
+<li>decisions live in records (ADRs, plans) and the code has to follow
+them;</li>
+<li>an agent writes and a human answers for the result;</li>
+<li>somebody has to show what is actually confirmed: an owner, an auditor, a
+reviewer.</li>
+</ul></div>
+<div class="level"><p class="level-name">Leave it when</p>
+<ul>
+<li>the work is a spike or a prototype that will be thrown away;</li>
+<li>a failing test is enough and nobody asks what the passing one
+proved;</li>
+<li>you want a replacement for tests or CI &mdash; it runs them and never
+replaces them;</li>
+<li>you want a proof that the program is correct &mdash; it never claims
+one;</li>
+<li>the map is red and the way out looks like more paperwork: a claim that
+cannot be made to hold is withdrawn, not decorated.</li>
+</ul></div>
+</div>
+<p>In between, the risk decides how much of the method a claim gets:
+<a href="index.html">the four levels, on the home page</a>.</p>
 
 <h2>Install</h2>
 <p>The installer provides the static <code>mathc</code> and

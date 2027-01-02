@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@OG_LANG@">
 <head>
 <meta charset="utf-8">
-<title>math-coding — link preview</title>
-<!-- The link preview of the site. The build draws assets/og-image.png from
-     this page (site/og-render.py); the page itself is not published.
+<title>math-coding — @OG_TITLE@</title>
+<!-- The link preview of a page of the site. The build draws one picture
+     per page and per language from this template (site/og-render.py, from
+     the manifest site/preview/og.json); the page itself is not published.
 
      The text is HTML and not SVG on purpose: a browser draws the text of
      a page in the typefaces the page declares, and the same text inside an
@@ -19,12 +20,32 @@
   font-style: normal;
   font-weight: 200 900;
   src: url("../src/assets/fonts/source-serif-4-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 200 900;
+  src: url("../src/assets/fonts/source-serif-4-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 @font-face {
   font-family: "JetBrains Mono";
   font-style: normal;
   font-weight: 100 800;
   src: url("../src/assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  src: url("../src/assets/fonts/jetbrains-mono-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 html, body {
   margin: 0;
@@ -34,52 +55,61 @@ html, body {
   background: #fbfaf6;
   color: #1a1a1a;
 }
-body { position: relative; }
-.mark {
+.brand {
   position: absolute;
   left: 96px;
-  top: 214px;
+  top: 74px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
 }
-.name {
-  position: absolute;
-  left: 440px;
-  top: 216px;
-  font-family: "Source Serif 4", Georgia, serif;
-  font-size: 96px;
-  font-weight: 400;
-  line-height: 96px;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-.tagline {
-  position: absolute;
-  left: 443px;
-  top: 334px;
+.brand svg { display: block; }
+.brand span {
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 30px;
-  font-weight: 400;
-  line-height: 30px;
+  font-size: 28px;
+  font-weight: 500;
   color: #5a5a5a;
-  white-space: nowrap;
+}
+.sheet {
+  position: absolute;
+  left: 96px;
+  top: 164px;
+  width: 1008px;
+}
+.title {
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: @OG_SIZE@px;
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+  color: #1a1a1a;
+  margin: 0;
+}
+.line {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 27px;
+  line-height: 1.4;
+  color: #5a5a5a;
+  margin: 28px 0 0;
+  max-width: 960px;
 }
 .pills {
   position: absolute;
   left: 96px;
-  top: 430px;
+  top: 466px;
   display: flex;
-  gap: 20px;
+  gap: 18px;
 }
 .pill {
   display: flex;
   align-items: center;
   height: 52px;
-  padding: 0 30px;
+  padding: 0 28px;
   border: 1px solid #d4d0c8;
   border-radius: 26px;
   background: #f1ede5;
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 26px;
-  font-weight: 400;
+  font-size: 25px;
   color: #5a5a5a;
   white-space: nowrap;
 }
@@ -90,31 +120,34 @@ body { position: relative; }
 .lede {
   position: absolute;
   left: 96px;
-  top: 540px;
+  top: 552px;
   font-family: "Source Serif 4", Georgia, serif;
-  font-size: 30px;
-  font-weight: 400;
-  line-height: 30px;
+  font-size: 29px;
   color: #8a8a8a;
   white-space: nowrap;
 }
 </style>
 </head>
 <body>
-<svg class="mark" width="288" height="88" viewBox="0 0 288 88" aria-hidden="true">
-  <g fill="none" stroke="#8b3a3a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M54 0 L0 44 L54 88"/>
-    <path d="M234 0 L288 44 L234 88"/>
-    <path d="M100 86 L162 18"/>
-  </g>
-</svg>
-<div class="name">math-coding</div>
-<div class="tagline">linked, fresh, independent evidence</div>
+<div class="brand">
+  <svg width="96" height="30" viewBox="0 0 288 88" aria-hidden="true">
+    <g fill="none" stroke="#8b3a3a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M54 0 L0 44 L54 88"/>
+      <path d="M234 0 L288 44 L234 88"/>
+      <path d="M100 86 L162 18"/>
+    </g>
+  </svg>
+  <span>math-coding</span>
+</div>
+<div class="sheet">
+  <h1 class="title">@OG_TITLE@</h1>
+  <p class="line">@OG_LINE@</p>
+</div>
 <div class="pills">
   <span class="pill">format version @FORMAT_VERSION@</span>
   <span class="pill">tool: @TOOL_VERSION@</span>
-  <span class="pill accent">evidence, not claims</span>
+  <span class="pill accent">@OG_TAG@</span>
 </div>
-<div class="lede">A checking layer between requirements, decisions, code and evidence.</div>
+<div class="lede">@OG_LEDE@</div>
 </body>
 </html>
