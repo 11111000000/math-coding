@@ -8,11 +8,11 @@ The plugin reads the project in the schema its own generation wrote it in: the c
 
 ## What it shows
 
-The workspace panel has three top-level views:
+The workspace panel has three views, and its interface speaks English and Russian; the language follows the host until the human chooses another one in the settings.
 
-- **Attention** separates human-only decisions, grouped work an agent can perform, and risks already accepted by a human.
-- **Explore** contains the searchable claim list, the proof graph, and declared scope and coverage.
-- **Evidence** shows observation outcomes and their provenance. Observation outcomes remain separate from current claim states.
+- **Now** is the first screen: the queue of the human (the decisions that cannot be delegated), the manual steps a person can take, the standing obligations of the goal, the acceptance of the result, the work an agent can do by itself, and the risks a human already accepted. Above them the frame names the verdict, the counts, the goal with its owner, why the verdict is not a plain green, and the one next action of the map.
+- **Shape** shows the project by its areas, the worst state of each first.
+- **Catalog** holds the searchable claim list, the proof graph, the declared scope and coverage, and the evidence: observation outcomes with their provenance, kept separate from the current claim states.
 
 A changed source, refutation, unmet human review, missing acceptance criterion, or an expired waiver that is still part of an unresolved claim requires a human decision. Outdated or unchecked claims, inconclusive observations, and uncovered paths are work an agent can investigate without changing the intended contract. A canonical `waived` state is shown as an already accepted risk, never as permission to hide a refutation. Identical work is grouped into one item.
 

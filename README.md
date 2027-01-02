@@ -300,6 +300,12 @@ the format from `spec.json` and the version of the tool from the tool itself,
 and the link preview is drawn on every build by a browser (`CHROME=/path`
 names one outside the usual places).
 
+The pictures of the console on the interfaces page are taken by a script from
+the local page over a demonstration project the tool computes
+(`site/demo-project.sh`): `sh console/scripts/shoot.sh` takes them again in
+both languages. The check of the site refuses pictures older than the
+interface they show.
+
 `site/dist` is an ignored build output.
 
 ## Current status
