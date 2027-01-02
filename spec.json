@@ -1640,6 +1640,30 @@
       "catches": null,
       "control_twin": null,
       "waiver": null
+    },
+    {
+      "id": "methodology-pair",
+      "text": "the canonical methodology is one text in two languages: the Russian original and the English translation have the same headings, lists, table rows, code blocks, code spans and numbers",
+      "scope": [
+        "skills/math-coding/references/METHODOLOGY.md",
+        "skills/math-coding/references/METHODOLOGY.en.md",
+        "test/methodology_sync.sh"
+      ],
+      "source": null,
+      "owner": "owner",
+      "risk": "high",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        { "kind": "verifier", "spec": "sh test/methodology_sync.sh" }
+      ],
+      "falsifier": "the English text lost a section, a list item, a table row, a code span or a number, or added one",
+      "register": "fact",
+      "control": "sed -i '/^## 17\\./,$d' skills/math-coding/references/METHODOLOGY.en.md",
+      "catches": null,
+      "control_twin": null,
+      "waiver": null
     }
   ]
 }

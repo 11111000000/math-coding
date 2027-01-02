@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>math-coding — linked, fresh, independent evidence</title>
-<meta name="description" content="A checking layer between requirements, decisions, code and evidence: what is confirmed, what is stale, what is still unknown.">
-<meta property="og:title" content="math-coding — linked, fresh, independent evidence">
-<meta property="og:description" content="A checking layer between requirements, decisions, code and evidence: what is confirmed, what is stale, what is still unknown.">
+<title>math-coding — evidence that knows when it went stale</title>
+<meta name="description" content="A checking layer between requirements, decisions, code and evidence: what is confirmed, what went stale, and what is still unknown. For teams where agents write and a human answers.">
+<meta property="og:title" content="math-coding — evidence that knows when it went stale">
+<meta property="og:description" content="A checking layer between requirements, decisions, code and evidence: what is confirmed, what went stale, and what is still unknown. For teams where agents write and a human answers.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://11111000000.github.io/math-coding/">
+<meta property="og:url" content="https://11111000000.github.io/math-coding/index.html">
 <link rel="canonical" href="https://11111000000.github.io/math-coding/index.html">
 <link rel="alternate" hreflang="en" href="https://11111000000.github.io/math-coding/index.html">
 <link rel="alternate" hreflang="ru" href="https://11111000000.github.io/math-coding/index.ru.html">
@@ -29,124 +29,113 @@
 <a class="brand" href="index.html"><img class="brand-logo" src="assets/logo.svg" alt="" aria-hidden="true"><span class="brand-text">math-coding</span></a>
 <div class="nav-inner">
 <a class="nav-link active" href="index.html">home</a>
+<a class="nav-link" href="workflow.html">start</a>
 <a class="nav-link" href="methodology.html">methodology</a>
-<a class="nav-link" href="workflow.html">workflow</a>
-<a class="nav-link" href="interfaces.html">interfaces</a>
+<a class="nav-link" href="reference.html">reference</a>
+<a class="nav-link" href="interfaces.html">console</a>
 <a class="nav-link" href="measurements.html">measurements</a>
 <a class="nav-link" href="https://github.com/11111000000/math-coding">github</a>
 </div>
 <a class="lang-toggle" href="index.ru.html">ru</a>
 </nav>
 <main id="main">
-
 <section class="hero">
-<img class="hero-logo" src="assets/logo.svg" alt="" aria-hidden="true">
-<h1>math-coding</h1>
-<p class="version">format version @FORMAT_VERSION@ &middot; tool @TOOL_VERSION@ &middot; one active model &middot; OCaml kernel</p>
-<p class="tagline">Built against vibe coding: a checking layer between requirements, decisions, code and
-evidence. It answers four questions: what must be true, what proves it and
-how independently, what changed and must be re-checked, and what is still
-unknown.</p>
+<div class="hero-text">
+<h1>The test passed.<br>What did it prove?</h1>
+<p class="tagline">math-coding binds every requirement to a check that has
+proved it can fail, and shows honestly what is confirmed, what went stale
+when the code or the decision changed, and what is still unknown. For teams
+where agents write and a human answers.</p>
 <div class="cta">
-<a class="cta-primary" href="workflow.html">the working loop</a>
-<a class="cta-secondary" href="methodology.html">the methodology</a>
+<a class="cta-primary" href="workflow.html">get started</a>
+<a class="cta-secondary" href="#how">one claim, end to end</a>
+</div>
+</div>
+<div class="hero-example">
+<p class="example-title">one requirement, three states</p>
+<article class="ex-card ex-holds">
+<header><span class="v-pill v-holds">holds</span><code>retry-safety</code></header>
+<p>A retried charge is never applied twice.</p>
+<dl>
+<dt>check</dt><dd><code>dune runtest test/payments</code> passed</dd>
+<dt>control</dt><dd>the dedupe was removed in an isolated copy, and the check failed, as it must</dd>
+</dl>
+<p class="ex-why">confirmed: the check passed <em>and</em> proved that it can fail.</p>
+</article>
+<article class="ex-card ex-outdated">
+<header><span class="v-pill v-outdated">outdated</span><code>retry-policy</code></header>
+<p>The retry budget follows the decision record.</p>
+<p class="ex-why">the record changed yesterday, so the old evidence no longer counts. A person reviews the source; then <code>mathc run</code>.</p>
+</article>
+<article class="ex-card ex-never">
+<header><span class="v-pill v-never-checked">never-checked</span><code>refund-ceiling</code></header>
+<p>A refund never exceeds the paid total.</p>
+<p class="ex-why">declared, not run yet. The map says so instead of guessing.</p>
+</article>
 </div>
 </section>
 
-<section>
-<h2>The chain the kernel checks</h2>
-<p class="lede">Every claim names its scope, falsifier, evidence requirements
-and control; a source is linked when present. Evidence records the subject,
-definition, verifier and environment digests &mdash; so the map below is
-computed, not declared.</p>
+<section id="how">
+<h2>How one claim is checked</h2>
+<p class="lede">The same example, from the command that declares it to the line
+the map prints. Four moves, and no paperwork per file.</p>
+<div class="terminal"><span class="t-dim">$</span> mathc add retry-safety <span class="t-amber">"a retried charge is never applied twice"</span> \
+    src/payments.ml,test/payments.ml <span class="t-amber">"a duplicate charge passes the suite"</span> fact --risk high \
+    --requirement <span class="t-amber">"verifier:dune runtest test/payments.exe"</span> \
+    --control <span class="t-amber">"sed -i 's/dedupe//g' src/payments.ml"</span>
+<span class="t-dim">$</span> mathc run
+<span class="t-dim">$</span> mathc map
+verdict: <span class="t-green">green</span>
+  retry-safety                 <span class="t-green">holds</span> (current)</div>
+<ol class="steps">
+<li><strong>Say what must be true, and what would show it false.</strong> The
+claim names its subject, its scope and its falsifier: the observation that
+is incompatible with it.</li>
+<li><strong>Name the check and the control.</strong> The check confirms the
+claim. The control is a change that must make the check fail, tried in an
+isolated copy. A check that cannot fail proves nothing.</li>
+<li><strong>Run.</strong> The control runs in the copy; the live tree is never
+touched. The evidence record keeps the digests of the subject, the
+definition, the check and the environment.</li>
+<li><strong>Read the map.</strong> Every claim is <code>holds</code>,
+<code>outdated</code>, <code>never-checked</code> or one of the other states,
+and the map names one next action. When the code, the decision record or the
+environment changes, the evidence goes stale by itself.</li>
+</ol>
 <figure class="figure">
-<svg viewBox="0 0 760 205" role="img" aria-label="The chain the kernel checks: source, claim, code, evidence and verdict, with a gap arc back">
-<defs>
-<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-<path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
-</marker>
-</defs>
-<g font-family="JetBrains Mono, ui-monospace, monospace" font-size="12" fill="#1a1a1a">
-<rect x="10" y="60" width="120" height="46" fill="#ffffff" stroke="#1a1a1a"/>
-<text x="70" y="87" text-anchor="middle">source</text>
-<rect x="165" y="60" width="120" height="46" fill="#ffffff" stroke="#1a1a1a"/>
-<text x="225" y="87" text-anchor="middle">claim</text>
-<rect x="320" y="60" width="120" height="46" fill="#ffffff" stroke="#1a1a1a"/>
-<text x="380" y="87" text-anchor="middle">code</text>
-<rect x="475" y="60" width="120" height="46" fill="#ffffff" stroke="#1a1a1a"/>
-<text x="535" y="87" text-anchor="middle">evidence</text>
-<rect x="630" y="60" width="120" height="46" fill="#ffffff" stroke="#8b3a3a"/>
-<text x="690" y="87" text-anchor="middle">verdict</text>
-<line x1="130" y1="83" x2="160" y2="83" stroke="#5a5a5a" marker-end="url(#arr)"/>
-<line x1="285" y1="83" x2="315" y2="83" stroke="#5a5a5a" marker-end="url(#arr)"/>
-<line x1="440" y1="83" x2="470" y2="83" stroke="#5a5a5a" marker-end="url(#arr)"/>
-<line x1="595" y1="83" x2="625" y2="83" stroke="#5a5a5a" marker-end="url(#arr)"/>
-<path d="M690,106 C690,170 225,170 225,110" fill="none" stroke="#8b3a3a" stroke-dasharray="5 4" marker-end="url(#arr)"/>
-<text x="455" y="172" text-anchor="middle" fill="#8b3a3a" font-size="11">gap &#8594; run / waive / review</text>
-</g>
-<g font-family="Source Serif 4, Georgia, serif" font-style="italic" font-size="10.5" fill="#6a6a6a">
-<text x="70" y="126" text-anchor="middle">SourceRef + digest</text>
-<text x="225" y="126" text-anchor="middle">scope + falsifier</text>
-<text x="380" y="126" text-anchor="middle">materials</text>
-<text x="535" y="126" text-anchor="middle">fresh + independent</text>
-<text x="690" y="126" text-anchor="middle">green / red / unknown</text>
-</g>
-</svg>
-<figcaption>Execution-cost observations are separate from Evidence about
+<div class="chain" role="img" aria-label="The chain the kernel checks: source, claim, code, evidence, verdict. A gap goes back to the claim through run, waive or review.">
+<div class="node"><span class="name">source</span><span class="sub">decision record + digest</span></div>
+<div class="node"><span class="name">claim</span><span class="sub">scope + falsifier</span></div>
+<div class="node"><span class="name">code</span><span class="sub">materials</span></div>
+<div class="node"><span class="name">evidence</span><span class="sub">fresh + independent</span></div>
+<div class="node last"><span class="name">verdict</span><span class="sub">green / red / unknown</span></div>
+</div>
+<p class="chain-gap">a gap goes back: run &middot; waive &middot; review</p>
+<figcaption>Execution-cost observations are separate from evidence about
 correctness. They never mix and never raise confidence in a claim.</figcaption>
 </figure>
 </section>
 
 <section>
-<h2>Quick start</h2>
-<p class="lede">The installer provides static <code>mathc</code> and
-<code>mathc-stand</code> binaries. Nix is needed to build; running them needs
-Git, a POSIX shell and the verifier commands declared by the project.</p>
-<ol class="steps">
-<li><code>git clone https://github.com/11111000000/math-coding &amp;&amp; cd math-coding &amp;&amp; ./install.sh</code><br>
-Installs the binaries, user-scope skill and complete methodology. It refuses
-to overwrite a foreign file; <code>--force</code> keeps backups.</li>
-<li><code>mathc init &amp;&amp; mathc goal "GOAL" "src/,test/" "OWNER"</code><br>
-The human states the goal and the owner. The tool never invents either.</li>
-<li><code>mathc add ID "REQUIREMENT" SCOPE "FALSIFIER" fact --requirement "verifier:COMMAND" --control "BREAKS_THE_SUBJECT"</code><br>
-The claim receives a subject, a verifier and a control of its sensitivity.</li>
-<li><code>mathc run</code> executes the verifier on the candidate and the
-control in an isolated copy. Then <code>mathc map</code> computes the states,
-and <code>mathc next</code> names the next action.</li>
-</ol>
-<div class="terminal"><span class="t-dim">$</span> mathc map
-verdict: <span class="t-green">green</span>
-  core-laws                    <span class="t-green">holds</span>
-  strict-codecs                <span class="t-green">holds</span>
-  cli-evidence                 <span class="t-green">holds</span>
-  <span class="t-dim">&hellip;</span>
-goal scope: lib/ format/ bin/
-uncovered: 0 file(s)</div>
-<p>This is the output of a project whose declared claims are all confirmed.
-The live map below shows the actual state of this repository, not an
-example.</p>
-<p>A project of an earlier format is moved by <code>mathc migrate</code>. The
-journals of a current project live in <code>@JOURNAL_DIR@</code>, and the
-specification and the evidence carry the schema version @FORMAT_VERSION@.</p>
-</section>
-
-<section>
-<h2>The live map</h2>
-<p class="lede">This grid is not written by hand. The page renders the output
-of <code>mathc map --json</code> &mdash; the same output CI uses. The states on
-the page always match the map of the tool: if a claim&rsquo;s evidence goes
-stale, this page says so after the next build.</p>
+<h2>The map of this repository, at a glance</h2>
+<p class="lede">Not an example: the output of <code>mathc map --json</code> of
+this repository, the same output CI reads, rendered at every build. A red or
+an unknown map is shown exactly as honestly as a green one.</p>
 <!-- @CLAIMS:en@ -->
 </section>
 
 <section>
-<h2>Where the map is read</h2>
-<p class="lede">The map is text, and it is meant to be read by a machine. The
-console is the human-facing view over the same output: the plugin for Paseo
-puts it into a panel of the workspace, the local page puts it into the
-browser. Both show exactly what <code>mathc map --json</code> returns, and
-neither of them computes a state.</p>
-<p><a href="interfaces.html">the interfaces, piece by piece &rarr;</a></p>
+<h2>Use as much of it as the risk deserves</h2>
+<p class="lede">The method has four levels. Most code needs none of them:
+a claim is declared where a wrong result would cost something.</p>
+<div class="levels">
+<div class="level"><p class="level-name">L0 &middot; CI</p><p>Build, lint, tests. No claims.</p></div>
+<div class="level"><p class="level-name">L1 &middot; observed</p><p>An existing check closes a low- or medium-risk claim. The state is <code>observed</code>; it never makes the map green.</p></div>
+<div class="level"><p class="level-name">L2 &middot; sensitive</p><p>A high-risk claim gets a check and a negative control. Only this level can reach <code>holds</code>.</p></div>
+<div class="level"><p class="level-name">L3 &middot; audit</p><p>L2 plus a portable evidence bundle and a pinned environment, for an outside audit.</p></div>
+</div>
+<p>Start with one to three claims about the change, not with a map of the
+whole repository. <a href="methodology.html">The method, in full</a>.</p>
 </section>
 
 <section>
@@ -155,26 +144,43 @@ neither of them computes a state.</p>
 <li><code>Unknown</code> is never shown as success; a waiver is never a pass.</li>
 <li>Machine evidence never installs a <code>judgment</code> &mdash; only an
 external human review can.</li>
-<li>A changed ADR makes its claims <code>outdated</code>, never silently
-green; history is never rewritten.</li>
+<li>A changed decision record makes its claims <code>outdated</code>, never
+silently green; history is never rewritten.</li>
 <li>Reading verbs (<code>map</code>, <code>next</code>, <code>context</code>)
 never touch the working tree; controls run in isolated copies.</li>
 <li>An agent cannot confirm its own claim by declaration alone.</li>
 </ul>
+<p class="aside"><strong>Why &ldquo;math&rdquo;.</strong> The name is a
+discipline, not a claim. The method borrows from mathematics only the order
+of a proof &mdash; a statement, what would refute it, an argument anyone can
+recheck &mdash; and never calls its evidence a proof that a program is
+correct.</p>
+</section>
+
+<section>
+<h2>Measured, not promised</h2>
+<p class="lede">A green map says the declared claims hold. It says nothing
+about whether the method is worth its cost, so the cost is measured.</p>
+<p>In two controlled comparisons the full protocol cost more than a short
+checklist and did not win on the handover of work; the final report of the
+second comparison is not ready yet. That is why requirements scale with risk,
+and why the benefit of the method is called unproven until a comparison
+shows it. <a href="measurements.html">The measurements, as they stand</a>.</p>
 </section>
 
 <p class="callout">Every claim on this page is checked by the tool the page
 describes. The methodology is the artifact; the artifact follows the
 methodology.</p>
-
 </main>
 <footer class="site-footer">
 <p><a href="https://github.com/11111000000/math-coding">math-coding</a>
 &middot; format version @FORMAT_VERSION@ &middot; @TOOL_VERSION@ &middot;
-&middot; <a href="methodology.html">methodology</a> &middot;
-<a href="workflow.html">workflow</a> &middot;
+<a href="workflow.html">start</a> &middot;
+<a href="methodology.html">methodology</a> &middot;
+<a href="reference.html">reference</a> &middot;
+<a href="interfaces.html">console</a> &middot;
+<a href="measurements.html">measurements</a> &middot;
 <a href="index.ru.html">&#1088;&#1091;&#1089;&#1089;&#1082;&#1080;&#1081;</a></p>
 <p class="meta"><!-- @META@ --></p>
-</footer>
-</body>
+</footer></body>
 </html>

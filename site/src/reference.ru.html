@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Справочник — math-coding</title>
+<meta name="description" content="Каждый глагол mathc словами самого инструмента, коды выхода, файлы проекта и сводка его справки: отрисовывается из бинаря при каждой сборке.">
+<meta property="og:title" content="Справочник — math-coding">
+<meta property="og:description" content="Каждый глагол mathc словами самого инструмента, коды выхода, файлы проекта и сводка его справки: отрисовывается из бинаря при каждой сборке.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://11111000000.github.io/math-coding/reference.ru.html">
+<link rel="canonical" href="https://11111000000.github.io/math-coding/reference.ru.html">
+<link rel="alternate" hreflang="en" href="https://11111000000.github.io/math-coding/reference.html">
+<link rel="alternate" hreflang="ru" href="https://11111000000.github.io/math-coding/reference.ru.html">
+<link rel="alternate" hreflang="x-default" href="https://11111000000.github.io/math-coding/reference.html">
+<meta property="og:image" content="https://11111000000.github.io/math-coding/assets/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://11111000000.github.io/math-coding/assets/og-image.png">
+<meta name="theme-color" content="#fbfaf6">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a1a1a">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="preload" href="assets/fonts/source-serif-4-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/jetbrains-mono-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip-link" href="#main">к содержанию</a>
+<nav class="site-nav">
+<a class="brand" href="index.ru.html"><img class="brand-logo" src="assets/logo.svg" alt="" aria-hidden="true"><span class="brand-text">math-coding</span></a>
+<div class="nav-inner">
+<a class="nav-link" href="index.ru.html">главная</a>
+<a class="nav-link" href="workflow.ru.html">начать</a>
+<a class="nav-link" href="methodology.ru.html">методология</a>
+<a class="nav-link active" href="reference.ru.html">справочник</a>
+<a class="nav-link" href="interfaces.ru.html">консоль</a>
+<a class="nav-link" href="measurements.ru.html">измерения</a>
+<a class="nav-link" href="https://github.com/11111000000/math-coding">github</a>
+</div>
+<a class="lang-toggle" href="reference.html">en</a>
+</nav>
+<main id="main" class="layout">
+<!-- @TOC@ -->
+<div class="content">
+<h1>Справочник</h1>
+<p class="lede">Слова инструмента &mdash; так, как их печатает сам инструмент.
+Страница отрисовывается при каждой сборке из <code>mathc --help</code> и из
+страницы каждого глагола, поэтому она не может описать глагол, которого у
+инструмента нет. Инструмент говорит по-английски; страница вокруг его слов их
+не переводит.</p>
+
+<h2>Глаголы</h2>
+<table class="verbs">
+<thead><tr><th scope="col">глагол</th><th scope="col">вызов</th><th scope="col">что делает</th></tr></thead>
+<tbody>
+<!-- @VERBS@ -->
+</tbody>
+</table>
+<p>У каждого глагола есть своя страница: <code>mathc help ГЛАГОЛ</code>.
+<a href="workflow.ru.html">«Начать»</a> проходит пять глаголов ежедневного
+цикла.</p>
+
+<h2>Коды выхода</h2>
+<table>
+<thead><tr><th scope="col">код</th><th scope="col">значение</th></tr></thead>
+<tbody>
+<!-- @EXITS@ -->
+</tbody>
+</table>
+<p>Код 3 и код 5 &mdash; не один и тот же ответ. Код 3 говорит, что состояние
+пока не установлено; код 5 &mdash; что инструмент не смог ответить вовсе.
+Потребитель, который читает сломанный инструмент как невыполненный проект,
+будет ждать работы, которая не придёт никогда.</p>
+
+<h2>Файлы проекта</h2>
+<table>
+<thead><tr><th scope="col">путь</th><th scope="col">что там живёт</th></tr></thead>
+<tbody>
+<tr><td><code>spec.json</code></td><td>цель и каждое утверждение с его областью, опровергателем, регистром, риском, условиями, контролем и жизненным циклом</td></tr>
+<tr><td><code>@JOURNAL_DIR@/evidence.jsonl</code></td><td>доказательства: одно наблюдение на строку; журнал дополняют и никогда не правят ради желаемого исхода</td></tr>
+<tr><td><code>@JOURNAL_DIR@/runs.jsonl</code></td><td>цену каждого прогона: машинные секунды по утверждениям</td></tr>
+<tr><td><code>@JOURNAL_DIR@/approval.json</code></td><td>команды, которые человек одобрил для поверхности агента</td></tr>
+<tr><td><code>@JOURNAL_DIR@/authorization.json</code></td><td>разрешения защищённых переходов</td></tr>
+<tr><td><code>policy.json</code></td><td>защищённые переходы проекта, объявленные заранее; без него разрешать нечего</td></tr>
+<tr><td><code>AGENTS.md</code></td><td>страница для агентов; <code>mathc install</code> пишет только её маркированный блок</td></tr>
+</tbody>
+</table>
+<p>Доказательства локальны и не входят в Git. В свежем клоне проверки
+выполняются заново, пока доказательства не перенесены явно командой
+<code>mathc bundle</code>.</p>
+
+<h2>Слова инструмента</h2>
+<p>Сводка, которую печатает <code>mathc --help</code>, вместе с переменными
+среды, которые инструмент читает:</p>
+<!-- @HELP@ -->
+</div>
+</main>
+<footer class="site-footer">
+<p><a href="https://github.com/11111000000/math-coding">math-coding</a>
+&middot; версия формата @FORMAT_VERSION@ &middot; @TOOL_VERSION@ &middot;
+<a href="workflow.ru.html">начать</a> &middot;
+<a href="methodology.ru.html">методология</a> &middot;
+<a href="reference.ru.html">справочник</a> &middot;
+<a href="interfaces.ru.html">консоль</a> &middot;
+<a href="measurements.ru.html">измерения</a> &middot;
+<a href="reference.html">english</a></p>
+<p class="meta"><!-- @META@ --></p>
+</footer></body>
+</html>

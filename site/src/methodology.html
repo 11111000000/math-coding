@@ -25,17 +25,21 @@
 <a class="brand" href="index.html"><img class="brand-logo" src="assets/logo.svg" alt="" aria-hidden="true"><span class="brand-text">math-coding</span></a>
 <div class="nav-inner">
 <a class="nav-link" href="index.html">home</a>
+<a class="nav-link" href="workflow.html">start</a>
 <a class="nav-link active" href="methodology.html">methodology</a>
-<a class="nav-link" href="workflow.html">workflow</a>
-<a class="nav-link" href="interfaces.html">interfaces</a>
+<a class="nav-link" href="reference.html">reference</a>
+<a class="nav-link" href="interfaces.html">console</a>
 <a class="nav-link" href="measurements.html">measurements</a>
 <a class="nav-link" href="https://github.com/11111000000/math-coding">github</a>
 </div>
 <a class="lang-toggle" href="methodology.ru.html">ru</a>
 </nav>
-<main id="main">
+<main id="main" class="layout">
+<!-- @TOC@ -->
+<div class="content">
 
 <h1>Methodology</h1>
+<p class="lede">The method in two parts: an overview for a first reading, then the whole canonical text.</p>
 <p>Math Coding is a methodology of provable development for agents and
 humans: every claim about a result gets a machine check and a negative
 control, and the knowledge of what works and why stays recorded, fresh and
@@ -45,9 +49,9 @@ when something works but nobody knows why, or with what guarantees.</p>
 falsifier and explicit acceptance conditions. It does not replace requirements,
 ADRs, tests or the development process: it links them and shows what is
 confirmed, stale or still unknown.</p>
-<p class="callout"><a href="METHODOLOGY.md">The complete standalone canonical
-methodology</a> (Russian). This page is an overview, not a second source of
-normative rules.</p>
+<p class="callout">The complete canonical methodology follows on this page,
+after the overview. The overview is not a second source of normative
+rules.</p>
 
 <h2>From a claim to a verdict</h2>
 <ol>
@@ -175,15 +179,26 @@ control are never recomputed outside the kernel: an observation
 green and <code>not-run</code> does not become <code>refuted</code>.</p>
 <p>On this site the same rule holds: the grid on the home page is rendered from
 the live map, and it shows a red or an unknown map exactly as honestly as a
-green one. <a href="interfaces.html">The console, piece by piece</a>.</p>
-<p><small>Technical parameters: the format of specifications and evidence is
-version @FORMAT_VERSION@; the tool is <code>@TOOL_VERSION@</code>.</small></p>
+green one. <a href="interfaces.html">The console, picture by picture</a>.</p>
 
+<hr>
+<h2>The canonical text</h2>
+<p class="lede">The methodology defines the method on its own. What follows
+is the whole normative text in English; the Russian original and this
+translation are one document in two languages.
+<a href="METHODOLOGY.en.md">Download the English text (Markdown)</a> &middot;
+<a href="METHODOLOGY.md">the Russian original</a>.</p>
+<!-- @CANON@ -->
+</div>
 </main>
 <footer class="site-footer">
 <p><a href="https://github.com/11111000000/math-coding">math-coding</a>
-&middot; format version @FORMAT_VERSION@ &middot; @TOOL_VERSION@ &middot; <a href="index.html">home</a> &middot;
-<a href="workflow.html">workflow</a> &middot; <a href="METHODOLOGY.md">canonical text (RU)</a> &middot;
+&middot; format version @FORMAT_VERSION@ &middot; @TOOL_VERSION@ &middot;
+<a href="workflow.html">start</a> &middot;
+<a href="methodology.html">methodology</a> &middot;
+<a href="reference.html">reference</a> &middot;
+<a href="interfaces.html">console</a> &middot;
+<a href="measurements.html">measurements</a> &middot;
 <a href="methodology.ru.html">&#1088;&#1091;&#1089;&#1089;&#1082;&#1080;&#1081;</a></p>
 <p class="meta"><!-- @META@ --></p>
 </footer>

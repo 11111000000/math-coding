@@ -25,17 +25,21 @@
 <a class="brand" href="index.ru.html"><img class="brand-logo" src="assets/logo.svg" alt="" aria-hidden="true"><span class="brand-text">math-coding</span></a>
 <div class="nav-inner">
 <a class="nav-link" href="index.ru.html">главная</a>
+<a class="nav-link" href="workflow.ru.html">начать</a>
 <a class="nav-link active" href="methodology.ru.html">методология</a>
-<a class="nav-link" href="workflow.ru.html">цикл</a>
-<a class="nav-link" href="interfaces.ru.html">интерфейсы</a>
+<a class="nav-link" href="reference.ru.html">справочник</a>
+<a class="nav-link" href="interfaces.ru.html">консоль</a>
 <a class="nav-link" href="measurements.ru.html">измерения</a>
 <a class="nav-link" href="https://github.com/11111000000/math-coding">github</a>
 </div>
 <a class="lang-toggle" href="methodology.html">en</a>
 </nav>
-<main id="main">
+<main id="main" class="layout">
+<!-- @TOC@ -->
+<div class="content">
 
 <h1>Методология</h1>
+<p class="lede">Метод в двух частях: обзор для первого чтения, затем весь канонический текст.</p>
 <p>Math Coding &mdash; методология доказуемой разработки для агентов и людей:
 каждое утверждение о результате получает машинную проверку и отрицательный
 контроль, а знание о том, что и почему работает, остаётся записанным, свежим
@@ -45,9 +49,8 @@
 опровергателем и условиями подтверждения. Метод не заменяет требования, ADR,
 тесты или процесс разработки: он связывает их и показывает, что именно
 подтверждено, устарело или остаётся неизвестным.</p>
-<p class="callout"><a href="METHODOLOGY.md">Полный самостоятельный нормативный
-текст методологии</a>. Эта страница — краткое введение, а не второй источник
-правил.</p>
+<p class="callout">Полная каноническая методология идёт на этой странице
+после обзора. Обзор — не второй источник правил.</p>
 
 <h2>От утверждения к вердикту</h2>
 <ol>
@@ -123,14 +126,14 @@ HEAD. Смена источника требует человеческого п
 <table>
 <thead><tr><th scope="col">вердикт</th><th scope="col">условие</th></tr></thead>
 <tbody>
-<tr><td><span class="v-pill v-green">green</span></td><td>непустой набор claims, все <code>holds</code></td></tr>
-<tr><td><span class="v-pill v-red">red</span></td><td>хотя бы один claim <code>refuted</code>; опровержение доминирует</td></tr>
-<tr><td><span class="v-pill v-unknown">unknown</span></td><td>опровержений нет, но не все claims <code>holds</code>; наблюдаемое (<code>observed</code>) считается здесь, а не в green</td></tr>
-<tr><td><span class="v-pill v-vacant">vacant</span></td><td>claims отсутствуют</td></tr>
+<tr><td><span class="v-pill v-green">green</span></td><td>непустой набор утверждений, все <code>holds</code></td></tr>
+<tr><td><span class="v-pill v-red">red</span></td><td>хотя бы одно утверждение <code>refuted</code>; опровержение доминирует</td></tr>
+<tr><td><span class="v-pill v-unknown">unknown</span></td><td>опровержений нет, но не все утверждения <code>holds</code>; наблюдаемое (<code>observed</code>) считается здесь, а не в green</td></tr>
+<tr><td><span class="v-pill v-vacant">vacant</span></td><td>утверждений нет</td></tr>
 </tbody>
 </table>
 <p><code>Green</code> не означает полного покрытия и не доказывает правильность
-всей программы. Пути области вне claims показываются отдельно как
+всей программы. Пути области вне утверждений показываются отдельно как
 <code>uncovered</code>. Подтверждение обязательств, разбор всей области и
 человеческая приёмка — три разных итога.</p>
 
@@ -174,15 +177,26 @@ review. Запись ревью содержит автора и исход; п�
 <code>not-run</code> не становится <code>refuted</code>.</p>
 <p>На этом сайте правило то же: сетка на главной рендерится из живой карты и
 показывает красную или неизвестную карту ровно так же честно, как зелёную.
-<a href="interfaces.ru.html">Консоль по частям</a>.</p>
-<p><small>Технические параметры: формат спецификации и доказательств &mdash;
-версия @FORMAT_VERSION@; инструмент &mdash; <code>@TOOL_VERSION@</code>.</small></p>
+<a href="interfaces.ru.html">Консоль, картина за картиной</a>.</p>
 
+<hr>
+<h2>Канонический текст</h2>
+<p class="lede">Методология самостоятельно определяет метод. Ниже &mdash;
+полный нормативный текст; его английский близнец и этот текст &mdash; один
+документ на двух языках.
+<a href="METHODOLOGY.md">Скачать текст (Markdown)</a> &middot;
+<a href="METHODOLOGY.en.md">английский текст</a>.</p>
+<!-- @CANON@ -->
+</div>
 </main>
 <footer class="site-footer">
 <p><a href="https://github.com/11111000000/math-coding">math-coding</a>
-&middot; версия формата @FORMAT_VERSION@ &middot; @TOOL_VERSION@ &middot; <a href="index.ru.html">главная</a> &middot;
-<a href="workflow.ru.html">цикл</a> &middot; <a href="METHODOLOGY.md">полный текст</a> &middot;
+&middot; версия формата @FORMAT_VERSION@ &middot; @TOOL_VERSION@ &middot;
+<a href="workflow.ru.html">начать</a> &middot;
+<a href="methodology.ru.html">методология</a> &middot;
+<a href="reference.ru.html">справочник</a> &middot;
+<a href="interfaces.ru.html">консоль</a> &middot;
+<a href="measurements.ru.html">измерения</a> &middot;
 <a href="methodology.html">english</a></p>
 <p class="meta"><!-- @META@ --></p>
 </footer>

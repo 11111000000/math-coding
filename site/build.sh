@@ -19,6 +19,11 @@ rm -rf "$DIST"
 mkdir -p "$DIST"
 cp -R "$ROOT/site/src/." "$DIST/"
 cp "$ROOT/skills/math-coding/references/METHODOLOGY.md" "$DIST/METHODOLOGY.md"
+cp "$ROOT/skills/math-coding/references/METHODOLOGY.en.md" "$DIST/METHODOLOGY.en.md"
+
+# The words of the tool for the reference pages: its summary and the page of
+# every verb, collected from the binary. The site writes none of them itself.
+python3 "$ROOT/site/help-dump.py" "$ROOT/_build/default/bin/mathc.exe" > "$DIST/help.json"
 
 # `mathc map` prints the map and exits 0, 1 or 3 depending on the verdict.
 # All three carry the same JSON, and the site must render a red or unknown

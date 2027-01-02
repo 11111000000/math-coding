@@ -25,15 +25,18 @@
 <a class="brand" href="index.ru.html"><img class="brand-logo" src="assets/logo.svg" alt="" aria-hidden="true"><span class="brand-text">math-coding</span></a>
 <div class="nav-inner">
 <a class="nav-link" href="index.ru.html">главная</a>
+<a class="nav-link" href="workflow.ru.html">начать</a>
 <a class="nav-link" href="methodology.ru.html">методология</a>
-<a class="nav-link" href="workflow.ru.html">цикл</a>
-<a class="nav-link" href="interfaces.ru.html">интерфейсы</a>
+<a class="nav-link" href="reference.ru.html">справочник</a>
+<a class="nav-link" href="interfaces.ru.html">консоль</a>
 <a class="nav-link active" href="measurements.ru.html">измерения</a>
 <a class="nav-link" href="https://github.com/11111000000/math-coding">github</a>
 </div>
 <a class="lang-toggle" href="measurements.html">en</a>
 </nav>
-<main id="main">
+<main id="main" class="layout">
+<!-- @TOC@ -->
+<div class="content">
 
 <h1>Измерения</h1>
 <p class="lede">Метод оценивается по принятому результату, а не по числу
@@ -46,9 +49,9 @@
 <thead><tr><th scope="col">Наблюдение</th><th scope="col">Результат</th><th scope="col">Где</th></tr></thead>
 <tbody>
 <tr><td>Независимый onboarding: агенту дали только бинарь, skill и пустой репозиторий</td><td><span class="done">проведено</span> &mdash; первый проход зелёный; найдено и исправлено пять пробелов; второй агент подтвердил</td><td><a href="https://github.com/11111000000/math-coding/blob/main/docs/measurements/v5-agent-onboarding.md">отчёт</a></td></tr>
-<tr><td>Каждое обязательство этого репозитория, с отрицательным контролем, обязанным сломать предмет</td><td><span class="done">проведено</span> &mdash; живая карта на главной и есть текущий результат</td><td><a href="index.ru.html">живая карта</a></td></tr>
+<tr><td>Каждое утверждение этого репозитория, с отрицательным контролем, обязанным сломать предмет</td><td><span class="done">проведено</span> &mdash; живая карта на главной и есть текущий результат</td><td><a href="index.ru.html">живая карта</a></td></tr>
 <tr><td>Поставка: чистый clone, полная сборка, принудительные тесты, статический portable-бинарь, установка и doctor</td><td><span class="done">проведено</span> &mdash; на каждом пуше</td><td><a href="https://github.com/11111000000/math-coding/actions">CI</a></td></tr>
-<tr><td>Консоль как представление над инструментом: плагин для Paseo и локальная страница рисуют один интерфейс, а в бандле лежит одна копия интерфейса и одна копия слоя данных</td><td><span class="done">проведено</span> &mdash; проверка страницы собирает бандл, считает копии по sourcemap и открывает страницу в браузере</td><td><a href="interfaces.ru.html">интерфейсы</a></td></tr>
+<tr><td>Консоль как представление над инструментом: плагин для Paseo и локальная страница рисуют один интерфейс, а в бандле лежит одна копия интерфейса и одна копия слоя данных</td><td><span class="done">проведено</span> &mdash; проверка страницы собирает бандл, считает копии по sourcemap и открывает страницу в браузере</td><td><a href="interfaces.ru.html">консоль</a></td></tr>
 <tr><td>Три руки на одинаковых задачах: обычная работа, короткий чек-лист, полный протокол</td><td><span class="done">выполнено</span> &mdash; 2026-11-22, девять прогонов в ledger; гипотеза не подтвердилась, окно наблюдения закрылось 2026-11-29</td><td><a href="#three-arms">сравнение</a></td></tr>
 </tbody>
 </table>
@@ -114,7 +117,7 @@ preregistered порогам ещё не написан и не принят в�
 <tbody>
 <tr><td>Снижение escaped defects и возвратов не менее чем на 30%</td><td><span class="pending">повторное сравнение выполнено; отчёт не принят</span></td><td>это цель приёмки проекта, а не результат</td></tr>
 <tr><td>Рост полной стоимости не более 10&ndash;15%</td><td><span class="pending">критерий</span></td><td>метод должен окупать себя</td></tr>
-<tr><td>Полный граф зависимостей между ADR</td><td><span class="pending">частично</span></td><td>переоценка следует за изменёнными источниками, обязательствами и evidence; полный граф &mdash; отдельная работа</td></tr>
+<tr><td>Полный граф зависимостей между ADR</td><td><span class="pending">частично</span></td><td>переоценка следует за изменёнными источниками, утверждениями и доказательствами; полный граф &mdash; отдельная работа</td></tr>
 <tr><td>Сколько времени консоль экономит человеку по сравнению с чтением карты в терминале</td><td><span class="pending">не выполнено</span></td><td>интерфейс &mdash; средство, а не результат; его польза измеряется так же, как и остальное</td></tr>
 </tbody>
 </table>
@@ -142,18 +145,21 @@ preregistered порогам ещё не написан и не принят в�
 </ol>
 </section>
 
-<p class="callout">Зелёная карта говорит, что объявленные обязательства
-holds. Она ничего не говорит о том, стоит ли метод своих затрат &mdash;
+<p class="callout">Зелёная карта говорит, что объявленные утверждения
+держатся (holds). Она ничего не говорит о том, стоит ли метод своих затрат &mdash;
 первое сравнение метода не подтвердило гипотезу, а финальный вердикт
 повторного сравнения ещё не готов.</p>
 
+</div>
 </main>
 <footer class="site-footer">
 <p><a href="https://github.com/11111000000/math-coding">math-coding</a>
 &middot; версия формата @FORMAT_VERSION@ &middot; @TOOL_VERSION@ &middot;
-<a href="index.ru.html">главная</a> &middot;
+<a href="workflow.ru.html">начать</a> &middot;
 <a href="methodology.ru.html">методология</a> &middot;
-<a href="workflow.ru.html">цикл</a> &middot;
+<a href="reference.ru.html">справочник</a> &middot;
+<a href="interfaces.ru.html">консоль</a> &middot;
+<a href="measurements.ru.html">измерения</a> &middot;
 <a href="measurements.html">english</a></p>
 <p class="meta"><!-- @META@ --></p>
 </footer>

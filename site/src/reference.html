@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reference — math-coding</title>
+<meta name="description" content="Every verb of mathc in the words of the tool, its exit codes, the files of a project and the summary of its help: rendered from the binary at every build.">
+<meta property="og:title" content="Reference — math-coding">
+<meta property="og:description" content="Every verb of mathc in the words of the tool, its exit codes, the files of a project and the summary of its help: rendered from the binary at every build.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://11111000000.github.io/math-coding/reference.html">
+<link rel="canonical" href="https://11111000000.github.io/math-coding/reference.html">
+<link rel="alternate" hreflang="en" href="https://11111000000.github.io/math-coding/reference.html">
+<link rel="alternate" hreflang="ru" href="https://11111000000.github.io/math-coding/reference.ru.html">
+<link rel="alternate" hreflang="x-default" href="https://11111000000.github.io/math-coding/reference.html">
+<meta property="og:image" content="https://11111000000.github.io/math-coding/assets/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://11111000000.github.io/math-coding/assets/og-image.png">
+<meta name="theme-color" content="#fbfaf6">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a1a1a">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="preload" href="assets/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip-link" href="#main">skip to the content</a>
+<nav class="site-nav">
+<a class="brand" href="index.html"><img class="brand-logo" src="assets/logo.svg" alt="" aria-hidden="true"><span class="brand-text">math-coding</span></a>
+<div class="nav-inner">
+<a class="nav-link" href="index.html">home</a>
+<a class="nav-link" href="workflow.html">start</a>
+<a class="nav-link" href="methodology.html">methodology</a>
+<a class="nav-link active" href="reference.html">reference</a>
+<a class="nav-link" href="interfaces.html">console</a>
+<a class="nav-link" href="measurements.html">measurements</a>
+<a class="nav-link" href="https://github.com/11111000000/math-coding">github</a>
+</div>
+<a class="lang-toggle" href="reference.ru.html">ru</a>
+</nav>
+<main id="main" class="layout">
+<!-- @TOC@ -->
+<div class="content">
+<h1>Reference</h1>
+<p class="lede">The words of the tool, as the tool prints them. This page is
+rendered at every build from <code>mathc --help</code> and from the page of
+every verb, so it cannot describe a verb the tool does not have. The tool
+speaks English; the page around its words does not translate them.</p>
+
+<h2>Verbs</h2>
+<table class="verbs">
+<thead><tr><th scope="col">verb</th><th scope="col">usage</th><th scope="col">what it does</th></tr></thead>
+<tbody>
+<!-- @VERBS@ -->
+</tbody>
+</table>
+<p>Every verb has a page of its own: <code>mathc help VERB</code>.
+<a href="workflow.html">Get started</a> walks the five of the daily loop.</p>
+
+<h2>Exit codes</h2>
+<table>
+<thead><tr><th scope="col">code</th><th scope="col">meaning</th></tr></thead>
+<tbody>
+<!-- @EXITS@ -->
+</tbody>
+</table>
+<p>Code 3 and code 5 are not the same answer. Code 3 says that the state is
+not established yet; code 5 says that the tool could not answer at all. A
+consumer that reads a broken tool as an unfinished project will wait for work
+that will never arrive.</p>
+
+<h2>Files of a project</h2>
+<table>
+<thead><tr><th scope="col">path</th><th scope="col">what lives there</th></tr></thead>
+<tbody>
+<tr><td><code>spec.json</code></td><td>the goal and every claim with its scope, falsifier, register, risk, conditions, control and lifecycle</td></tr>
+<tr><td><code>@JOURNAL_DIR@/evidence.jsonl</code></td><td>the evidence: one observation per line, appended to and never edited towards a desired outcome</td></tr>
+<tr><td><code>@JOURNAL_DIR@/runs.jsonl</code></td><td>what every run cost: the machine seconds, claim by claim</td></tr>
+<tr><td><code>@JOURNAL_DIR@/approval.json</code></td><td>the commands a human approved for the agent surface</td></tr>
+<tr><td><code>@JOURNAL_DIR@/authorization.json</code></td><td>the authorizations of protected transitions</td></tr>
+<tr><td><code>policy.json</code></td><td>the protected transitions of the project, declared in advance; without it there is nothing to authorize</td></tr>
+<tr><td><code>AGENTS.md</code></td><td>the page for agents; <code>mathc install</code> writes only its marked block</td></tr>
+</tbody>
+</table>
+<p>Evidence is local and does not enter Git. A fresh clone runs the checks
+anew unless the evidence is carried over explicitly with
+<code>mathc bundle</code>.</p>
+
+<h2>The words of the tool</h2>
+<p>The summary <code>mathc --help</code> prints, including the variables of
+the environment the tool reads:</p>
+<!-- @HELP@ -->
+</div>
+</main>
+<footer class="site-footer">
+<p><a href="https://github.com/11111000000/math-coding">math-coding</a>
+&middot; format version @FORMAT_VERSION@ &middot; @TOOL_VERSION@ &middot;
+<a href="workflow.html">start</a> &middot;
+<a href="methodology.html">methodology</a> &middot;
+<a href="reference.html">reference</a> &middot;
+<a href="interfaces.html">console</a> &middot;
+<a href="measurements.html">measurements</a> &middot;
+<a href="reference.ru.html">&#1088;&#1091;&#1089;&#1089;&#1082;&#1080;&#1081;</a></p>
+<p class="meta"><!-- @META@ --></p>
+</footer></body>
+</html>
