@@ -48,7 +48,7 @@ is still only a criterion.</p>
 <tr><td>Every claim of this repository, with a negative control that must break the subject</td><td><span class="done">done</span> &mdash; the live map on the home page is the current result</td><td><a href="index.html">live map</a></td></tr>
 <tr><td>Delivery: clean clone, full build, forced tests, portable static binary, install and doctor</td><td><span class="done">done</span> &mdash; every push</td><td><a href="https://github.com/11111000000/math-coding/actions">CI</a></td></tr>
 <tr><td>The console as a view over the tool: the plugin for Paseo and the local page draw one interface, and the bundle carries one copy of the interface and one copy of the data layer</td><td><span class="done">done</span> &mdash; the page check builds the bundle, counts the copies through the source map and loads the page in a browser</td><td><a href="interfaces.html">interfaces</a></td></tr>
-<tr><td>Three arms on equal tasks: plain work, a short checklist, the full protocol</td><td><span class="done">run</span> &mdash; 2026-11-22, nine runs in the ledger; the hypothesis did not hold and the window of the observation is still open</td><td><a href="#three-arms">the comparison</a></td></tr>
+<tr><td>Three arms on equal tasks: plain work, a short checklist, the full protocol</td><td><span class="done">run</span> &mdash; 2026-11-22, nine runs in the ledger; the hypothesis did not hold, and the window of the observation closed on 2026-11-29</td><td><a href="#three-arms">the comparison</a></td></tr>
 </tbody>
 </table>
 </section>
@@ -84,10 +84,10 @@ arm was accepted twice of three, so it had fewer accepted results in which a
 defect could still be found. What did show up is the qualitative advantage of
 the method: a negative control catches a broken verifier that an exit code
 cannot.</p>
-<p>The observation window of seven days is still open, so this is a direction
-and not an effect; the sample is three tasks and one model. The honest
-statement is therefore: the method is verified to work mechanically, its
-benefit is still unproven, and the first comparison points at the checklist.
+<p>The observation window of this comparison closed on 2026-11-29, so this is
+a direction and not an effect; the sample is three tasks and one model. The
+honest statement is therefore: the method is verified to work mechanically,
+its benefit is still unproven, and the first comparison points at the checklist.
 The protocol of the comparison lives in this repository:
 <a href="https://github.com/11111000000/math-coding/blob/main/docs/measurements/BENCHMARK-PROTOCOL.md">docs/measurements/BENCHMARK-PROTOCOL.md</a>.</p>
 <p>The repeat controlled comparison (2026-12-03 &mdash; 2026-12-11):
@@ -98,12 +98,13 @@ direction and the cost, not a stable effect: the protocol&rsquo;s median
 handoff is 55 % higher than the checklist&rsquo;s against a &minus;20 %
 threshold; the executor wall cost is 2.3&times; higher, and the full cost
 with the method&rsquo;s own gate is 3.3&times; against a &le; +15 % cap;
-the primary outcome &mdash; post-acceptance reopens &mdash; is not measured
-until the window closes, and the owner&rsquo;s decision waits for the
-closed window. A live dashboard with charts is maintained in the
+the primary outcome &mdash; post-acceptance reopens &mdash; was not measured
+while the window was open. A live dashboard with charts is maintained in the
 <a href="https://11111000000.github.io/field-lab-site/experiment.html">laboratory</a>; the final verdict will be published after the window
 closes, in the <a href="https://github.com/11111000000/math-coding/blob/main/docs/measurements/REPORT-TEMPLATE.md">honest-report form</a> (facts and conclusions apart, the unmeasured named).</p>
-<p class="muted" data-experiment-status>The observation window of the repeat comparison closed on 2026-12-11; the verdict against the preregistered thresholds is being prepared (updated 2026-12-20).</p>
+<p>The window closed on 2026-12-11. The final report is not ready: the
+verdict against the preregistered thresholds has not been written and
+accepted by the owner yet, and this page says so instead of waiting.</p>
 </section>
 
 <section>
@@ -111,7 +112,7 @@ closes, in the <a href="https://github.com/11111000000/math-coding/blob/main/doc
 <table class="status-table">
 <thead><tr><th>Claim under test</th><th>State</th><th>Why it matters</th></tr></thead>
 <tbody>
-<tr><td>Escaped defects and returns reduced by at least 30%</td><td><span class="pending">second comparison, window until 2026-12-11</span></td><td>the acceptance target of the project, not a result</td></tr>
+<tr><td>Escaped defects and returns reduced by at least 30%</td><td><span class="pending">the repeat comparison ran; the final report is not accepted</span></td><td>the acceptance target of the project, not a result</td></tr>
 <tr><td>Total cost growth within 10&ndash;15%</td><td><span class="pending">criterion</span></td><td>the method must pay for itself</td></tr>
 <tr><td>Full dependency graph between ADRs</td><td><span class="pending">partial</span></td><td>re-evaluation follows changed sources, claims and evidence; the full graph is separate work</td></tr>
 <tr><td>How much time the console saves a human against reading the map from the terminal</td><td><span class="pending">not run</span></td><td>the interface is a means and not a result; its benefit has to be measured like any other</td></tr>
@@ -119,9 +120,9 @@ closes, in the <a href="https://github.com/11111000000/math-coding/blob/main/doc
 </table>
 <p>Unit, integration and package checks do not prove a gain in development
 speed. The three-arm comparison was executed on 2026-11-22 and it did not
-confirm the hypothesis; the window of its observation is still open. The honest
-statement is: the method is verified to work mechanically, its benefit is
-still unproven, and the first comparison points at the checklist.</p>
+confirm the hypothesis; its observation window closed on 2026-11-29. The
+honest statement is: the method is verified to work mechanically, its benefit
+is still unproven, and the first comparison points at the checklist.</p>
 </section>
 
 <section>
@@ -143,8 +144,8 @@ removed &mdash; not extended.</li>
 
 <p class="callout">A green map says the declared claims hold. It says
 nothing about whether the method is worth its cost &mdash; the first
-comparison of the method did not confirm the hypothesis, and its window is
-still open.</p>
+comparison of the method did not confirm the hypothesis, and the final
+verdict of the repeat comparison is not ready yet.</p>
 
 </main>
 <footer class="site-footer">
