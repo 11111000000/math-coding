@@ -157,7 +157,7 @@ start_control \
   control_check \
   "the canonical schema must name the current generation" \
   "shared/domain.ts" \
-  's/z.literal(7)/z.literal(6)/g' \
+  's/z.literal(8)/z.literal(6)/g' \
   "test/contracts.test.ts"
 
 start_control \
@@ -176,6 +176,53 @@ start_control \
   "shared/schema.ts" \
   's/schema_version: z.literal(7)/schema_version: z.number().int()/g; s/if (version === 7) return { generation: 7, value: readSpecV7(json) };/if (version >= 7) return { generation: 7, value: readSpecV7(json) };/' \
   "test/generations.test.ts"
+
+# The eighth generation is the current one, and it is read by its own reader.
+# A console that reads it with the reader of the seventh shows a project of
+# the current release as a project of a format it does not know.
+start_control \
+  control_check \
+  "the current generation is read by its own reader of the specification" \
+  "shared/schema.ts" \
+  's/if (version === 8) return { generation: 8, value: readSpecV8(json) };//' \
+  "test/generations.test.ts"
+
+start_control \
+  control_check \
+  "a map of the current generation cannot be read by the reader of the generation before it" \
+  "shared/schema.ts" \
+  's/parseWith(mapFileV8, /parseWith(mapFileV7, /' \
+  "test/generations.test.ts"
+
+# The eighth generation kept the journal of the seventh where it lay. A
+# console that looks for it in another place reads an empty journal and shows
+# a project as if nothing had ever been observed in it.
+start_control \
+  control_check \
+  "the journal of the current generation is read where that generation keeps it" \
+  "shared/schema.ts" \
+  's|if (generation === 8) return `${root}/.math/v7/evidence.jsonl`;|if (generation === 8) return `${root}/.math/v6/evidence.jsonl`;|' \
+  "test/generations.test.ts"
+
+# The program of the current line names itself with the major of the current
+# generation. A console that accepts the major of the line before hands a
+# project to a program that cannot read it.
+start_control \
+  control_check \
+  "the program of the current line must name the major of the current generation" \
+  "server/project.ts" \
+  's/if (!namesTheLineOfTheProject \&\& generation === CURRENT_GENERATION) {/if (false) {/' \
+  "test/project.test.ts"
+
+# A program of another line that reads a project of an earlier generation
+# named no version of that project's line. A console that shows its version
+# anyway names a program that does not serve the project.
+start_control \
+  control_check \
+  "the version of a program of another line is not carried as the version of the project's program" \
+  "server/project.ts" \
+  's/const programVersion = namesTheLineOfTheProject ? versionLine : "";/const programVersion = versionLine;/' \
+  "test/project.test.ts"
 
 # The map of a previous generation names no observer. The console says that
 # it does not know which build wrote it; it never names a build of its own.

@@ -7,20 +7,24 @@ import {
   claimLegacyV4,
   claimV5,
   claimV7,
+  claimV8,
   evidenceLegacyV3,
   evidenceLegacyV4,
   evidenceV5,
   evidenceV7,
+  evidenceV8,
   map,
   mapLegacy,
   mapV5,
   mapV6,
   mapV7,
+  mapV8,
   rawEvidence,
   specLegacy,
   specV5,
   specV6,
   specV7,
+  specV8,
 } from "./fixtures";
 
 /**
@@ -33,7 +37,43 @@ import {
  * error, not silence.
  */
 
-test("the specification of the current generation is read", () => {
+test("the specification of the current generation is read with what its claims name", () => {
+  const read = readSpec(specV8());
+  assert.equal(read.generation, 8);
+  assert.equal(read.value.schema_version, 8);
+  const claim8 = read.value.claims[0];
+  assert.equal(claim8?.id, "hello");
+  assert.equal(claim8?.risk, "high");
+  assert.equal(claim8?.status, "active");
+  // The eighth generation names what the control catches, the twin control
+  // and the artifact, and the console keeps all three as they are written.
+  assert.equal(claim8?.catches, "the dedupe of a retry is removed");
+  assert.equal(claim8?.control_twin, "sed -i 's/log //' scripts/hello.sh");
+  assert.deepEqual(claim8?.artifact, { path: "dist/checksums.txt", digest: "f".repeat(64) });
+  // The budget of the active map and the roads of the isolated copies belong
+  // to the program: the reader accepts them and carries nothing of them.
+  assert.equal("claim_budget" in read.value, false);
+  assert.equal("copy_excludes" in read.value, false);
+});
+
+test("a claim of the eighth generation without its new fields is still a claim of that generation", () => {
+  const read = readSpec(specV8([{ ...claimV7(), status: "active" }]));
+  assert.equal(read.generation, 8);
+  assert.equal(read.value.claims[0]?.catches, undefined);
+  assert.equal(read.value.claims[0]?.artifact, undefined);
+});
+
+test("a field of the eighth generation is refused by the reader of the seventh", () => {
+  assert.throws(() => readSpec({ ...specV7(), claims: [{ ...claimV7(), catches: "anything" }] }), /validation/);
+  assert.throws(() => readSpec({ ...specV7(), claims: [{ ...claimV7(), control_twin: "anything" }] }), /validation/);
+  assert.throws(
+    () => readSpec({ ...specV7(), claims: [{ ...claimV7(), artifact: { path: "a", digest: "b" } }] }),
+    /validation/,
+  );
+  assert.throws(() => readSpec({ ...specV7(), claim_budget: 60 }), /validation/);
+});
+
+test("the specification of the generation before the current one is read", () => {
   const read = readSpec(specV7());
   assert.equal(read.generation, 7);
   assert.equal(read.value.claims.length, 1);
@@ -93,7 +133,7 @@ test("a specification of the generations before the fifth without claims is the 
 });
 
 test("a specification of a generation the console does not know is refused", () => {
-  assert.throws(() => readSpec({ schema_version: 8, goal: null, claims: [] }), /unsupported schema_version 8/);
+  assert.throws(() => readSpec({ schema_version: 9, goal: null, claims: [] }), /unsupported schema_version 9/);
   assert.throws(() => readSpec({ schema_version: 2, goal: null, claims: [] }), /unsupported schema_version 2/);
 });
 
@@ -111,7 +151,58 @@ test("a field of another generation is refused instead of ignored", () => {
   assert.throws(() => readSpec({ ...specLegacy(), surprise: true }), /validation/);
 });
 
-test("the map of the current generation is read with the observer it names", () => {
+test("the map of the eighth generation is read with its hints and its stale waivers", () => {
+  const read = readMap(mapV8([claimV8()], "outdated"));
+  assert.equal(read.generation, 8);
+  assert.equal(read.value.schema_version, 8);
+  // The eighth generation counts the waivers that cover nothing and derives
+  // its hints from the evidence; the console carries both as the map wrote them.
+  assert.equal(read.value.coverage?.stale_waivers, 0);
+  assert.equal(read.value.hints?.length, 1);
+  assert.equal(read.value.hints?.[0]?.id, "freshness.batch");
+  assert.equal(read.value.hints?.[0]?.command, "mathc run");
+  assert.equal(read.value.hints?.[0]?.needs_human, false);
+  assert.equal(read.value.states[0]?.reason, "materials-changed");
+});
+
+test("a map of the eighth generation without its hints is not a map of that generation", () => {
+  const { hints: _hints, ...withoutHints } = mapV8();
+  assert.throws(() => readMap(withoutHints), /validation/);
+  const { stale_waivers: _stale, ...coverage } = (mapV8() as { coverage: Record<string, unknown> }).coverage;
+  assert.throws(() => readMap({ ...mapV8(), coverage }), /validation/);
+});
+
+test("a hint of the eighth generation is read as it is written", () => {
+  const read = readMap({
+    ...mapV8(),
+    hints: [{
+      id: "coverage.test/a.ml",
+      severity: "warning",
+      trigger: ["uncovered:test/a.ml"],
+      cause: "the file is inside the aim and outside every active claim",
+      effect: "a change there is checked by nothing",
+      closure: "declare a claim or narrow the aim",
+      command: null,
+      claims: [],
+      needs_human: true,
+    }],
+  });
+  assert.equal(read.value.hints?.[0]?.severity, "warning");
+  assert.equal(read.value.hints?.[0]?.command, null);
+  assert.equal(read.value.hints?.[0]?.needs_human, true);
+  // A severity the generation does not write is refused, not read.
+  const unknown = { ...mapV8(), hints: [{ ...(mapV8() as { hints: Record<string, unknown>[] }).hints[0] }] };
+  (unknown.hints[0] as Record<string, unknown>).severity = "urgent";
+  assert.throws(() => readMap(unknown), /validation/);
+});
+
+test("the reason of a control that could not run is read in every generation that writes it", () => {
+  const state = { id: "hello", state: "inconclusive", source_changed: false, reason: "copy-failed" };
+  assert.equal(readMap({ ...mapV8(), states: [state] }).value.states[0]?.reason, "copy-failed");
+  assert.equal(readMap({ ...mapV7(), states: [state] }).value.states[0]?.reason, "copy-failed");
+});
+
+test("the map of the seventh generation is read with the observer it names", () => {
   const read = readMap(map([claim()]));
   assert.equal(read.generation, 7);
   assert.equal(read.value.tool.class, "mathc");
@@ -176,10 +267,26 @@ test("the map of the fourth generation keeps the words of that generation", () =
 });
 
 test("a map of a generation the console does not know is refused", () => {
-  assert.throws(() => readMap({ ...map([claim()]), schema_version: 8 }), /unsupported schema_version 8/);
+  assert.throws(() => readMap({ ...map([claim()]), schema_version: 9 }), /unsupported schema_version 9/);
 });
 
-test("the record of the current generation is read with the producer it names", () => {
+test("the record of the eighth generation is read with the reach of the twin control", () => {
+  const read = readEvidence(evidenceV8(), [claim()]);
+  assert.equal(read.generation, 8);
+  assert.equal(read.value.schema_version, 8);
+  assert.equal(read.value.twin_reach, "invisible");
+  assert.equal(read.value.tool.fingerprint.length, 64);
+  // A record of that generation without the reach of the twin is still a
+  // record of that generation: the reach is written only when there is a twin.
+  const { twin_reach: _twin, ...withoutTwin } = evidenceV8();
+  assert.equal(readEvidence(withoutTwin, [claim()]).value.twin_reach, null);
+});
+
+test("a record of the eighth generation is refused by the reader of the seventh", () => {
+  assert.throws(() => readEvidence({ ...evidenceV7(), twin_reach: "invisible" }, [claim()]), /validation/);
+});
+
+test("the record of the seventh generation is read with the producer it names", () => {
   const read = readEvidence(evidenceV7(), [claim()]);
   assert.equal(read.generation, 7);
   assert.equal(read.value.tool.fingerprint.length, 64);
@@ -217,10 +324,13 @@ test("the record of the fourth generation names its condition and its reach", ()
 });
 
 test("a record of a generation the console does not know is refused", () => {
-  assert.throws(() => readEvidence({ ...rawEvidence(), schema_version: 8 }, [claim()]), /unsupported evidence schema_version 8/);
+  assert.throws(() => readEvidence({ ...rawEvidence(), schema_version: 9 }, [claim()]), /unsupported evidence schema_version 9/);
 });
 
 test("the journal of a project is read in the place of its generation", () => {
+  // The eighth generation changed the format of the records and kept the
+  // journal where the seventh one lay.
+  assert.equal(journalPath("/project", 8), "/project/.math/v7/evidence.jsonl");
   assert.equal(journalPath("/project", 7), "/project/.math/v7/evidence.jsonl");
   assert.equal(journalPath("/project", 6), "/project/.math/v6/evidence.jsonl");
   assert.equal(journalPath("/project", 5), "/project/.math/v5/evidence.jsonl");

@@ -50,13 +50,23 @@ export const CLAIM_RISKS = ["low", "medium", "high"] as const;
 /**
  * The generations a project can be written in.
  *
- * The current generation is the seventh. The sixth is the line before it,
- * the fifth is the line before that, and the third and the fourth are the
- * generations that wrote their files without numbering them.
+ * The current generation is the eighth. The seventh and the sixth are the
+ * lines before it, the fifth is the line before that, and the third and the
+ * fourth are the generations that wrote their files without numbering them.
  */
-export const GENERATIONS = [3, 4, 5, 6, 7] as const;
+export const GENERATIONS = [3, 4, 5, 6, 7, 8] as const;
 
 export type Generation = (typeof GENERATIONS)[number];
+
+/**
+ * The newest generation the console reads.
+ *
+ * The program of the current line names itself with the major of its product
+ * version, and that major is the number of the generation it serves. The
+ * number is written once, here: the reader of a version line and the text of
+ * the settings read it, and none of them writes it again.
+ */
+export const CURRENT_GENERATION: Generation = 8;
 
 /** The generation a file declares. */
 export const generationSchema = z.union([
@@ -65,6 +75,7 @@ export const generationSchema = z.union([
   z.literal(5),
   z.literal(6),
   z.literal(7),
+  z.literal(8),
 ]);
 
 /**
@@ -91,6 +102,9 @@ export const STATE_REASONS = [
   // The current generation added this reason: the check observed the claim
   // and carried no negative control, so the claim is observed and not held.
   "observed",
+  // The check of a control could not run in the isolated copy at all: a
+  // copy that cannot run the check proves nothing by failing.
+  "copy-failed",
   // The fifth generation knew this reason and the current one does not: a
   // claim that no check can settle.
   "not-checkable",
@@ -162,6 +176,12 @@ export const coverageSchema = z.strictObject({
    * does not carry the counter, so the field stays optional.
    */
   stale_dormant_claims: z.number().int().nonnegative().optional(),
+  /**
+   * The waivers that cover nothing anymore: one that expired, or one whose
+   * claim holds on its own. The eighth generation counts them; a map of an
+   * earlier build does not carry the counter.
+   */
+  stale_waivers: z.number().int().nonnegative().optional(),
   file_uncovered: z.number().int().nonnegative(),
   semantic_risks: z.array(
     z.strictObject({
@@ -178,6 +198,26 @@ export const riskCoverageSchema = z.strictObject({
   medium: z.number().int().nonnegative(),
   high: z.number().int().nonnegative(),
   high_risk_open: z.array(z.string()),
+});
+
+/**
+ * A hint of the map of the eighth generation.
+ *
+ * A hint is derived, not invented: it names the evidence that triggered it,
+ * the effect it has and the closure that changes the next decision. It never
+ * changes the verdict and never replaces the one next action. The console
+ * carries it as the map wrote it.
+ */
+export const hintSchema = z.strictObject({
+  id: z.string().min(1),
+  severity: z.enum(["action", "warning"]),
+  trigger: z.array(z.string()),
+  cause: z.string(),
+  effect: z.string(),
+  closure: z.string(),
+  command: z.string().nullable(),
+  claims: z.array(z.string()),
+  needs_human: z.boolean(),
 });
 
 export const mapSchema = z.strictObject({
@@ -205,6 +245,10 @@ export const mapSchema = z.strictObject({
   dormant_claims: z.number().int().nonnegative().optional(),
   coverage: coverageSchema.optional(),
   risk_coverage: riskCoverageSchema.optional(),
+  // The eighth derivation of the map: the hints name what triggered them.
+  // A map of an earlier generation carries none, and the console does not
+  // invent one.
+  hints: z.array(hintSchema).optional(),
 });
 
 const sourceReviewSchema = z.strictObject({
@@ -276,6 +320,17 @@ export const claimSchema = z.strictObject({
   status: z.enum(["active", "dormant", "archived"]).optional(),
   // The semantic risks of the claim, as the current generation names them.
   risks: z.array(z.string()).default([]),
+  // The violation a negative control is declared to catch, and the control
+  // that breaks a neighbouring class and must stay invisible to the
+  // verifier. The eighth generation names both; a claim of an earlier one
+  // carries neither.
+  catches: z.string().nullable().optional(),
+  control_twin: z.string().nullable().optional(),
+  // An external artifact the claim is bound to, by its path and its digest.
+  artifact: z
+    .strictObject({ path: z.string().min(1), digest: z.string().min(1) })
+    .nullable()
+    .optional(),
 });
 
 export const specSchema = z.strictObject({
@@ -327,6 +382,9 @@ export const evidenceSchema = z.strictObject({
   valid_until: z.number().int().nullable().default(null),
   evidence_ref: nullableString,
   control_reach: nullableString,
+  // What the twin control reached. The eighth generation writes it beside
+  // control_reach; a record of an earlier one carries nothing of it.
+  twin_reach: z.string().nullable().optional(),
 });
 
 export const evidenceRecordSchema = evidenceSchema.extend({
